@@ -3,9 +3,12 @@ package com.alfrededison.aerolauncher
 import android.annotation.SuppressLint
 import android.app.StatusBarManager
 import android.app.role.RoleManager
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -17,6 +20,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import com.alfrededison.aerolauncher.badges.BadgeService
 import com.alfrededison.aerolauncher.model.LauncherActions
 import com.alfrededison.aerolauncher.widgets.WidgetBinder
 import com.alfrededison.aerolauncher.widgets.WidgetRequest
@@ -75,6 +79,11 @@ class MainActivity : ComponentActivity(), LauncherActions {
         app.widgets.host.startListening()
     }
 
+    override fun onResume() {
+        super.onResume()
+        app.badges.refresh()
+    }
+
     override fun onStop() {
         app.widgets.host.stopListening()
         super.onStop()
@@ -100,6 +109,19 @@ class MainActivity : ComponentActivity(), LauncherActions {
     override fun bindWidget(request: WidgetRequest) = binder.bind(request)
 
     override fun configureWidget(appWidgetId: Int) = binder.reconfigure(appWidgetId)
+
+    override fun askNotificationAccess() {
+        val listener = ComponentName(this, BadgeService::class.java).flattenToString()
+        val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+            .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, listener)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            startActivity(detail)
+        } catch (e: ActivityNotFoundException) {
+            Log.w("AeroBadges", "Máy không có màn hình riêng cho từng app, mở danh sách chung", e)
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
 
     /** Android không có lệnh công khai cho việc này, nên mọi launcher đều phải gọi qua reflection. */
     @SuppressLint("DiscouragedPrivateApi")

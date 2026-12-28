@@ -38,4 +38,6 @@ data class Settings(
     /** Kết quả tốt nhất nằm dưới cùng, sát ngón cái. */
     val bestAtBottom: Boolean = true,
     val showLabels: Boolean = true,
+    /** Chỉ có tác dụng khi máy đã cho đọc thông báo. */
+    val showBadges: Boolean = true,
 )

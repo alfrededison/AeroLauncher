@@ -230,6 +230,9 @@ private fun ItemView(
     val selected = model.editing && model.selected == item.id && !lifted
     val label = model.labelOf(item)
     val app = item.app
+    // Đang sắp xếp thì ẩn, vì góc đó là chỗ của nút gỡ
+    val badge = if (app == null || model.editing) 0 else model.badge(app)
+    val spoken = if (badge > 0) stringResource(R.string.badge_label, label, badge) else label
     val remove = stringResource(R.string.menu_remove)
     val configure = stringResource(R.string.widget_configure)
     val configurable = remember(item.content) { item.widget?.let(model.widgets::canConfigure) == true }
@@ -254,7 +257,7 @@ private fun ItemView(
             }
             .itemSemantics(whole = app != null) {
                 if (page != model.desktop.page || model.overview || model.panel != null) hideFromAccessibility()
-                contentDescription = label
+                contentDescription = spoken
                 if (app != null) {
                     role = Role.Button
                     onClick {
@@ -280,6 +283,7 @@ private fun ItemView(
                 model,
                 content,
                 label,
+                badge,
                 framed = model.editing && !model.overview && !selected,
             )
             is ItemContent.Widget -> WidgetContent(
@@ -301,7 +305,7 @@ private fun Modifier.itemSemantics(whole: Boolean, properties: SemanticsProperty
     if (whole) clearAndSetSemantics(properties) else semantics(properties = properties)
 
 @Composable
-private fun IconContent(model: LauncherModel, content: ItemContent.App, label: String, framed: Boolean) {
+private fun IconContent(model: LauncherModel, content: ItemContent.App, label: String, badge: Int, framed: Boolean) {
     Column(
         Modifier
             .fillMaxSize()
@@ -315,7 +319,7 @@ private fun IconContent(model: LauncherModel, content: ItemContent.App, label: S
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Tokens.Desktop.iconLabelGap),
     ) {
-        AppIcon(model.app(content.key)?.icon, Tokens.Desktop.icon, Tokens.Radius.desktopIcon)
+        AppIcon(model.app(content.key)?.icon, Tokens.Desktop.icon, Tokens.Radius.desktopIcon, badge = badge)
         if (model.settings.showLabels) {
             BasicText(
                 label,

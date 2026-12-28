@@ -63,6 +63,7 @@ class StorageTest {
             autoOpen = true,
             bestAtBottom = false,
             showLabels = false,
+            showBadges = false,
         )
         store.saveSettings(settings)
         assertEquals(settings, store.settings())

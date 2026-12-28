@@ -1,25 +1,27 @@
 package com.alfrededison.aerolauncher.model
 
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.net.Uri
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
+import com.alfrededison.aerolauncher.FakeBadges
 import com.alfrededison.aerolauncher.FakeCatalog
 import com.alfrededison.aerolauncher.FakeWidgets
 import com.alfrededison.aerolauncher.Sample
 import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.data.Backup
+import com.alfrededison.aerolauncher.data.Settings
+import com.alfrededison.aerolauncher.data.WallpaperChoice
 import com.alfrededison.aerolauncher.desktop.DesktopGeometry
 import com.alfrededison.aerolauncher.layout.Cell
 import com.alfrededison.aerolauncher.layout.DesktopItem
 import com.alfrededison.aerolauncher.layout.Layout
 import com.alfrededison.aerolauncher.widgets.WidgetRequest
-import android.graphics.Bitmap
-import android.graphics.Color
-import android.net.Uri
-import com.alfrededison.aerolauncher.data.Settings
-import com.alfrededison.aerolauncher.data.WallpaperChoice
 import java.io.File
 import java.time.Duration
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -37,7 +39,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper.idleMainLooper
-import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "vi")
@@ -160,7 +161,7 @@ class LauncherModelTest {
             if (saved != null) store.saveLayout(saved)
             Sample.usages(time).forEach { store.saveUsage(it) }
         }
-        return LauncherModel(context, catalog, widgets, store, scope) { time }.also {
+        return LauncherModel(context, catalog, widgets, FakeBadges(), store, scope) { time }.also {
             it.measured(geometry)
             repeat(200) { _ -> if (!it.ready) settle() }
             assertTrue(it.ready)

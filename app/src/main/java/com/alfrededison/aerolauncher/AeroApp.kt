@@ -2,6 +2,7 @@ package com.alfrededison.aerolauncher
 
 import android.app.Application
 import com.alfrededison.aerolauncher.apps.LauncherAppsCatalog
+import com.alfrededison.aerolauncher.badges.NotificationBadges
 import com.alfrededison.aerolauncher.data.LauncherStore
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.widgets.AppWidgets
@@ -14,6 +15,7 @@ class AeroApp : Application() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val store by lazy { LauncherStore(this) }
     val widgets by lazy { AppWidgets(this) }
+    val badges by lazy { NotificationBadges(this) }
     val catalog by lazy { LauncherAppsCatalog(this, scope) }
-    val model by lazy { LauncherModel(this, catalog, widgets, store, scope) }
+    val model by lazy { LauncherModel(this, catalog, widgets, badges, store, scope) }
 }

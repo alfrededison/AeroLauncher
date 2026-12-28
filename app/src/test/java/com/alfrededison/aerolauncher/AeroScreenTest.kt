@@ -12,8 +12,11 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
@@ -76,6 +79,7 @@ class AeroScreenTest {
 
     private val catalog = FakeCatalog()
     private val widgets = FakeWidgets()
+    private val badges = FakeBadges()
     private var now = 0L
     private val files = CoroutineScope(Dispatchers.IO)
     private val scope = CoroutineScope(Dispatchers.Main)
@@ -90,7 +94,7 @@ class AeroScreenTest {
             store.saveLayout(Sample.layout)
             Sample.usages(now).forEach { store.saveUsage(it) }
         }
-        model = LauncherModel(compose.activity, catalog, widgets, store, scope) { now }
+        model = LauncherModel(compose.activity, catalog, widgets, badges, store, scope) { now }
         compose.setContent { AeroScreen(model, Dispatchers.Unconfined) }
         compose.waitUntil(5_000) {
             ShadowLooper.idleMainLooper()
@@ -394,6 +398,7 @@ class AeroScreenTest {
     fun `chinh sua widget da them`() {
         val opened = mutableListOf<Int>()
         model.actions = object : LauncherActions {
+            override fun askNotificationAccess() = Unit
             override fun openNotifications() = true
             override val pendingWidgetId = null
             override fun bindWidget(request: WidgetRequest) = Unit
@@ -473,12 +478,65 @@ class AeroScreenTest {
     }
 
     @Test
+    fun `so thong bao tren icon`() {
+        badges.set("Gmail" to 3, "Zalo" to 128, "Google Maps" to 1, "Shopee" to 12, "ACB ONE" to 5)
+        compose.waitForIdle()
+        capture("19-so-thong-bao")
+        compose.onNodeWithContentDescription("Shopee, 12 thông báo").assertIsDisplayed()
+        compose.onAllNodes(hasContentDescription("128 thông báo")).assertCountEquals(1)
+        start.performClick()
+        compose.waitForIdle()
+        capture("19b-so-thong-bao-start")
+        start.performClick()
+
+        // Đang sắp xếp thì ẩn số, để không lẫn với nút gỡ
+        compose.runOnUiThread { model.startEditing() }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Shopee, 12 thông báo").assertDoesNotExist()
+        compose.onNodeWithText("Xong").performClick()
+
+        compose.runOnUiThread { model.showBadges(false) }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Shopee, 12 thông báo").assertDoesNotExist()
+        compose.onAllNodes(hasContentDescription("128 thông báo")).assertCountEquals(0)
+    }
+
+    @Test
+    fun `bat so thong bao khi chua co quyen thi mo cai dat cua may`() {
+        var asked = 0
+        model.actions = object : LauncherActions {
+            override fun bindWidget(request: WidgetRequest) = Unit
+            override fun configureWidget(appWidgetId: Int) = Unit
+            override fun openNotifications() = true
+            override fun askNotificationAccess() {
+                asked++
+            }
+            override val pendingWidgetId: Int? = null
+        }
+        badges.allowed = false
+        compose.runOnUiThread { model.openSettings() }
+        tab("Desktop").performClick()
+        val toggle = compose.onNodeWithContentDescription("Hiện số thông báo trên icon")
+        toggle.assertIsOff()
+        capture("17b-chua-cho-doc-thong-bao")
+        toggle.performClick()
+        assertEquals(1, asked)
+        toggle.assertIsOff()
+        badges.allowed = true
+        toggle.assertIsOn()
+        toggle.performClick()
+        assertEquals(1, asked)
+        toggle.assertIsOff()
+    }
+
+    @Test
     fun `vuot xuong mo bang thong bao`() {
         var opened = 0
         var works = true
         model.actions = object : LauncherActions {
             override fun bindWidget(request: WidgetRequest) = Unit
             override fun configureWidget(appWidgetId: Int) = Unit
+            override fun askNotificationAccess() = Unit
             override fun openNotifications(): Boolean {
                 opened++
                 return works

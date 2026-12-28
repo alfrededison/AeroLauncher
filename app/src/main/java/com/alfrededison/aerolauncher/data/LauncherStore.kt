@@ -72,6 +72,7 @@ private object Keys {
     val autoOpen = booleanPreferencesKey("auto_open")
     val bestAtBottom = booleanPreferencesKey("best_at_bottom")
     val showLabels = booleanPreferencesKey("show_labels")
+    val showBadges = booleanPreferencesKey("show_badges")
     val askedHome = booleanPreferencesKey("asked_home")
 }
 
@@ -90,6 +91,7 @@ private fun MutablePreferences.put(settings: Settings) {
     this[Keys.autoOpen] = settings.autoOpen
     this[Keys.bestAtBottom] = settings.bestAtBottom
     this[Keys.showLabels] = settings.showLabels
+    this[Keys.showBadges] = settings.showBadges
 }
 
 private fun Preferences.toSettings(): Settings {
@@ -112,6 +114,7 @@ private fun Preferences.toSettings(): Settings {
         autoOpen = this[Keys.autoOpen] ?: default.autoOpen,
         bestAtBottom = this[Keys.bestAtBottom] ?: default.bestAtBottom,
         showLabels = this[Keys.showLabels] ?: default.showLabels,
+        showBadges = this[Keys.showBadges] ?: default.showBadges,
     )
 }
 

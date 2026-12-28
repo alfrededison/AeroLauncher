@@ -478,6 +478,12 @@ private fun DesktopTab(model: LauncherModel) {
     ToggleRow(R.string.desktop_labels, null, model.settings.showLabels) {
         model.change(model.settings.copy(showLabels = it))
     }
+    ToggleRow(
+        R.string.desktop_badges,
+        if (model.badgesAllowed) R.string.desktop_badges_note else R.string.desktop_badges_ask,
+        model.settings.showBadges && model.badgesAllowed,
+        model::showBadges,
+    )
     SectionTitle(R.string.desktop_layout)
     Row(horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.gap)) {
         BarButton({ save.launch(BACKUP_NAME) }) { BasicText(stringResource(R.string.desktop_backup), style = AeroText.button) }

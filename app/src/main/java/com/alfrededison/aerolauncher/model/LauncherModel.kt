@@ -18,6 +18,8 @@ import com.alfrededison.aerolauncher.R
 import com.alfrededison.aerolauncher.apps.AppCatalog
 import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.apps.AppShortcut
+import com.alfrededison.aerolauncher.badges.BadgeOwner
+import com.alfrededison.aerolauncher.badges.Badges
 import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.data.AppUsage
 import com.alfrededison.aerolauncher.data.Backup
@@ -58,6 +60,9 @@ interface LauncherActions {
     /** Mở màn hình cài đặt mà app làm cho widget này. */
     fun configureWidget(appWidgetId: Int)
 
+    /** Mở chỗ cho phép đọc thông báo trong cài đặt của máy. */
+    fun askNotificationAccess()
+
     /** Kéo bảng thông báo và cài đặt nhanh của máy xuống. False nếu máy không cho. */
     fun openNotifications(): Boolean
 
@@ -74,6 +79,7 @@ class LauncherModel(
     private val context: Context,
     private val catalog: AppCatalog,
     val widgets: Widgets,
+    private val badges: Badges,
     private val store: LauncherStore,
     private val scope: CoroutineScope,
     private val now: () -> Long = System::currentTimeMillis,
@@ -253,6 +259,16 @@ class LauncherModel(
     /** Nâng cấp app có thể đổi tên màn hình chính, khi đó lấy màn hình còn lại của cùng gói. */
     fun app(key: AppKey): AppEntry? =
         appsByKey[key] ?: appsByPackage[key.packageName to key.user]?.firstOrNull()
+
+    val badgesAllowed get() = badges.allowed
+
+    fun badge(key: AppKey): Int =
+        if (settings.showBadges) badges.counts[BadgeOwner(key.packageName, key.user)] ?: 0 else 0
+
+    fun showBadges(on: Boolean) {
+        change(settings.copy(showBadges = on))
+        if (on && !badges.allowed) actions?.askNotificationAccess()
+    }
 
     fun openNotifications() {
         if (actions?.openNotifications() == false) say(text(R.string.notice_no_shade))

@@ -149,7 +149,7 @@ private fun AppRow(
         horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.rowGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppIcon(app.icon, Tokens.StartMenu.listIcon, Tokens.Radius.listIcon)
+        AppIcon(app.icon, Tokens.StartMenu.listIcon, Tokens.Radius.listIcon, badge = model.badge(app.key))
         BasicText(
             highlighted(app.label, row.matched),
             Modifier.weight(1f),

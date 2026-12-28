@@ -3,9 +3,17 @@ package com.alfrededison.aerolauncher.ui
 import android.graphics.BitmapShader
 import android.graphics.Matrix
 import android.graphics.Shader
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -15,12 +23,20 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
+import com.alfrededison.aerolauncher.R
+import com.alfrededison.aerolauncher.design.AeroText
 import com.alfrededison.aerolauncher.design.Tokens
 
-/** Icon của app trong khung vuông bo góc, viền sáng mảnh. Icon chưa nạp xong thì để khung trống. */
+/**
+ * Icon của app trong khung vuông bo góc, viền sáng mảnh. Icon chưa nạp xong thì để khung trống.
+ * [badge] là số thông báo, 0 thì không hiện.
+ */
 @Composable
-fun AppIcon(icon: ImageBitmap?, size: Dp, radius: Dp, modifier: Modifier = Modifier) {
+fun AppIcon(icon: ImageBitmap?, size: Dp, radius: Dp, modifier: Modifier = Modifier, badge: Int = 0) {
     Box(
         modifier.size(size).drawWithCache {
             val image = icon?.let {
@@ -45,5 +61,25 @@ fun AppIcon(icon: ImageBitmap?, size: Dp, radius: Dp, modifier: Modifier = Modif
                 )
             }
         },
-    )
+    ) {
+        if (badge > 0) Badge(badge, Modifier.align(Alignment.TopEnd))
+    }
+}
+
+@Composable
+private fun Badge(count: Int, modifier: Modifier) {
+    val label = stringResource(R.string.badge_count, count)
+    val shape = RoundedCornerShape(percent = 50)
+    Box(
+        modifier
+            .offset(x = Tokens.Badge.overhang, y = -Tokens.Badge.overhang)
+            .defaultMinSize(Tokens.Badge.height, Tokens.Badge.height)
+            .background(Tokens.Badge.fill, shape)
+            .border(Tokens.Glass.borderWidth, Tokens.Badge.border, shape)
+            .padding(horizontal = Tokens.Badge.paddingHorizontal)
+            .clearAndSetSemantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(if (count > Tokens.Badge.MAX) "${Tokens.Badge.MAX}+" else "$count", style = AeroText.badge, maxLines = 1)
+    }
 }

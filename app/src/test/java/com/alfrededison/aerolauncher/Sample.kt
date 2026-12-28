@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.DpSize
@@ -22,6 +25,8 @@ import androidx.room.Room
 import com.alfrededison.aerolauncher.apps.AppCatalog
 import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.apps.AppShortcut
+import com.alfrededison.aerolauncher.badges.BadgeOwner
+import com.alfrededison.aerolauncher.badges.Badges
 import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.data.AppUsage
 import com.alfrededison.aerolauncher.data.IconStyle
@@ -160,6 +165,15 @@ class FakeCatalog : AppCatalog {
     override fun defaultShortcuts() = listOf("Điện thoại", "Máy ảnh").map(Sample::key)
 
     override fun defaultPins() = listOf(Sample.key("Chrome"))
+}
+
+class FakeBadges : Badges {
+    override var allowed by mutableStateOf(true)
+    override var counts by mutableStateOf<Map<BadgeOwner, Int>>(emptyMap())
+
+    fun set(vararg apps: Pair<String, Int>) {
+        counts = apps.associate { (app, count) -> Sample.key(app).let { BadgeOwner(it.packageName, it.user) } to count }
+    }
 }
 
 class FakeWidgets : Widgets {

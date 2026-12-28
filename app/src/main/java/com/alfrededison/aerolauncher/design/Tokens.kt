@@ -292,6 +292,18 @@ object Tokens {
         val editGap = 8.dp
     }
 
+    /** Số thông báo ở góc icon. Chưa có trong bản thiết kế, màu và viền theo nút gỡ. */
+    object Badge {
+        const val MAX = 99
+        val fill = Edit.remove
+        val border = Edit.removeBorder
+        val height = 18.dp
+        val paddingHorizontal = 5.dp
+
+        /** Nhô ra ngoài góc icon. */
+        val overhang = 5.dp
+    }
+
     /** Menu hiện khi giữ. */
     object ContextMenu {
         val width = 226.dp
@@ -512,6 +524,7 @@ object Tokens {
         val body = 14.sp
         val small = 13.sp
         val label = 12.sp
+        val badge = 11.sp
         val labelLine = 16.sp
         val noteLine = 19.sp
         val emptyLine = 25.sp

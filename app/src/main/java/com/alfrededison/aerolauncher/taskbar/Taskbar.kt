@@ -147,6 +147,7 @@ private fun RowScope.Tasks(
         app,
         size,
         recent,
+        model.badge(app.key),
         onOpen = { model.open(app.key) },
         onHold = { at ->
             onHaptic()
@@ -164,7 +165,7 @@ private fun RowScope.Tasks(
     // App mới mở nhảy lên đầu, nên quay về đầu để thấy nó
     LaunchedEffect(rest.firstOrNull()?.key) { list.scrollToItem(0) }
     LazyRow(
-        // Lấn sang khoảng trống hai bên, để icon trôi tới sát mép
+        // Lấn sang khoảng trống hai bên, để số thông báo nhô ra không bị xén
         Modifier.weight(1f).bleed(start = Tokens.Taskbar.cellGap, end = Tokens.Taskbar.paddingHorizontal),
         state = list,
         contentPadding = PaddingValues(start = Tokens.Taskbar.cellGap, end = Tokens.Taskbar.paddingHorizontal),
@@ -194,6 +195,7 @@ private fun TaskButton(
     app: AppEntry,
     size: TaskbarSize,
     recent: Boolean,
+    badge: Int,
     onOpen: () -> Unit,
     onHold: (Offset) -> Unit,
 ) {
@@ -201,14 +203,14 @@ private fun TaskButton(
     Box(
         Modifier
             .size(size.cellWidth, size.cellHeight)
-            .semantics {
+            .semantics(mergeDescendants = true) {
                 contentDescription = label
                 role = Role.Button
             }
             .tapOrHold(onOpen, onHold),
         contentAlignment = Alignment.Center,
     ) {
-        AppIcon(app.icon, size.icon, size.iconRadius, Modifier.offset(y = -Tokens.Taskbar.iconLift / 2))
+        AppIcon(app.icon, size.icon, size.iconRadius, Modifier.offset(y = -Tokens.Taskbar.iconLift / 2), badge)
         // Launcher không biết app ghim đã bị đóng chưa, nên chỉ app không ghim mới có vạch
         if (recent) {
             Box(

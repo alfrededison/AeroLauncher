@@ -26,6 +26,8 @@
     <string name="overview_add">Thêm desktop</string>
 
     <!-- Taskbar -->
+    <string name="badge_count">%1$d thông báo</string>
+    <string name="badge_label">%1$s, %2$d thông báo</string>
     <string name="task_recent">%1$s, vừa mở</string>
     <string name="edit_widget">Widget</string>
     <string name="edit_app">App</string>
@@ -109,6 +111,9 @@
     <string name="search_bottom_note">Gần ngón cái hơn</string>
     <string name="search_category_note">Để đổi danh mục, giữ app trong menu Start rồi chọn Đổi danh mục.</string>
     <string name="desktop_labels">Hiện tên dưới icon</string>
+    <string name="desktop_badges">Hiện số thông báo trên icon</string>
+    <string name="desktop_badges_note">Chỉ đếm số, không lưu nội dung</string>
+    <string name="desktop_badges_ask">Cần cho AeroLauncher đọc thông báo. Bật mục này để mở cài đặt của máy.</string>
     <string name="desktop_layout">Bố cục</string>
     <string name="desktop_backup">Sao lưu</string>
     <string name="desktop_restore">Khôi phục</string>
