@@ -1,0 +1,41 @@
+package com.alfrededison.aerolauncher.data
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Immutable
+import com.alfrededison.aerolauncher.R
+import com.alfrededison.aerolauncher.design.TaskbarSize
+import com.alfrededison.aerolauncher.design.Tokens
+import com.alfrededison.aerolauncher.glass.GlassStyle
+
+enum class IconStyle { Original, Glass }
+
+enum class WallpaperChoice(
+    /** Null là ảnh của người dùng, xem [Settings.ownWallpaper]. */
+    @param:DrawableRes val image: Int?,
+    @param:StringRes val label: Int,
+) {
+    Dai(R.drawable.wallpaper_dai, R.string.wallpaper_dai),
+    Bien(R.drawable.wallpaper_bien, R.string.wallpaper_bien),
+    Chieu(R.drawable.wallpaper_chieu, R.string.wallpaper_chieu),
+    Own(null, R.string.wallpaper_own),
+}
+
+/** Những gì người dùng chỉnh trong bảng Cài đặt launcher. */
+@Immutable
+data class Settings(
+    val glass: GlassStyle = GlassStyle(),
+    val iconStyle: IconStyle = IconStyle.Original,
+    val wallpaper: WallpaperChoice = WallpaperChoice.Dai,
+    /** Tên file các ảnh nền người dùng đã thêm, theo thứ tự thêm. */
+    val ownWallpapers: List<String> = emptyList(),
+    /** Ảnh đang dùng trong [ownWallpapers] khi [wallpaper] là [WallpaperChoice.Own]. */
+    val ownWallpaper: String? = null,
+    val taskbarSize: TaskbarSize = Tokens.Taskbar.defaultSize,
+    val showRecents: Boolean = true,
+    /** Tự mở khi bấm chữ mà chỉ còn một app. */
+    val autoOpen: Boolean = false,
+    /** Kết quả tốt nhất nằm dưới cùng, sát ngón cái. */
+    val bestAtBottom: Boolean = true,
+    val showLabels: Boolean = true,
+)

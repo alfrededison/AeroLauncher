@@ -1,0 +1,61 @@
+package com.alfrededison.aerolauncher.model
+
+import androidx.compose.ui.geometry.Offset
+import com.alfrededison.aerolauncher.apps.AppEntry
+import com.alfrededison.aerolauncher.apps.AppShortcut
+import com.alfrededison.aerolauncher.data.AppCategory
+import com.alfrededison.aerolauncher.layout.AppKey
+
+/** Bảng đang mở phía trên taskbar. Mỗi lúc chỉ có một. */
+sealed interface Panel {
+    /** [pick] là chế độ chạm app để thêm vào desktop. */
+    data class Start(val pick: Boolean) : Panel
+    data object Widgets : Panel
+    data object Settings : Panel
+}
+
+enum class SettingsTab { Look, Taskbar, Search, Desktop }
+
+/** Nhóm ở cột phải của menu Start. */
+sealed interface StartGroup {
+    data object Frequent : StartGroup
+    data class Category(val category: AppCategory) : StartGroup
+    data object All : StartGroup
+
+    companion object {
+        val entries: List<StartGroup> = listOf(Frequent) + AppCategory.entries.map(::Category) + All
+    }
+}
+
+/** Một dòng trong danh sách app. [best] là kết quả tốt nhất khi đang tìm. */
+data class StartRow(val app: AppEntry, val matched: List<Int>, val best: Boolean)
+
+/** Menu hiện khi giữ. [anchor] là chỗ ngón tay, px. */
+sealed interface HoldMenu {
+    val anchor: Offset
+
+    data class Blank(override val anchor: Offset) : HoldMenu
+
+    /** [itemId] khác null khi giữ icon trên desktop. */
+    data class App(
+        override val anchor: Offset,
+        val key: AppKey,
+        val itemId: Long?,
+        val shortcuts: List<AppShortcut>,
+        val choosingCategory: Boolean = false,
+    ) : HoldMenu
+}
+
+/** Ô đang được kéo. [grab] là khoảng từ góc ô lưới tới ngón tay, px. */
+data class Lift(val id: Long, val grab: Offset, val finger: Offset) {
+    val corner get() = finger - grab
+}
+
+/** Chỗ ngón tay đang ở khi kéo một ô. */
+enum class DropZone { Grid, Pin, Remove }
+
+/** Cạnh đang kéo để đổi cỡ widget. */
+enum class Edge { Left, Top, Right, Bottom }
+
+/** Thông báo ngắn. Hết giờ mà không bấm Hoàn tác thì chạy [onExpire]. */
+class Notice(val text: String, val undo: (() -> Unit)? = null, val onExpire: () -> Unit = {})

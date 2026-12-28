@@ -1,0 +1,242 @@
+package com.alfrededison.aerolauncher.apps
+
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.LauncherActivityInfo
+import android.content.pm.LauncherApps
+import android.content.pm.PackageManager.NameNotFoundException
+import android.content.pm.ShortcutInfo
+import android.graphics.Rect
+import android.os.Process
+import android.os.UserHandle
+import android.os.UserManager
+import android.provider.MediaStore
+import android.provider.Settings
+import android.util.Log
+import com.alfrededison.aerolauncher.data.IconStyle
+import com.alfrededison.aerolauncher.design.Tokens
+import com.alfrededison.aerolauncher.layout.AppKey
+import java.text.Collator
+import java.util.Locale
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+
+class LauncherAppsCatalog(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val background: CoroutineDispatcher = Dispatchers.Default,
+) : AppCatalog {
+    private val launcherApps = context.getSystemService(LauncherApps::class.java)
+    private val users = context.getSystemService(UserManager::class.java)
+    private val iconSize = (Tokens.Desktop.icon.value * context.resources.displayMetrics.density).roundToInt()
+
+    private val state = MutableStateFlow<List<AppEntry>?>(null)
+    override val apps: StateFlow<List<AppEntry>?> = state.asStateFlow()
+
+    private sealed interface Change {
+        data class Packages(val names: Set<String>, val user: UserHandle) : Change
+        data object Everything : Change
+    }
+
+    private val changes = Channel<Change>(Channel.UNLIMITED)
+    private var locale = context.resources.configuration.locales
+
+    override var iconStyle = IconStyle.Original
+        set(value) {
+            if (field == value) return
+            field = value
+            if (started) changes.trySend(Change.Everything)
+        }
+
+    private var started = false
+
+    override fun start() {
+        if (started) return
+        started = true
+        launcherApps.registerCallback(object : LauncherApps.Callback() {
+            override fun onPackageRemoved(packageName: String, user: UserHandle) = changed(user, packageName)
+            override fun onPackageAdded(packageName: String, user: UserHandle) = changed(user, packageName)
+            override fun onPackageChanged(packageName: String, user: UserHandle) = changed(user, packageName)
+            override fun onPackagesAvailable(names: Array<String>, user: UserHandle, replacing: Boolean) =
+                changed(user, *names)
+            override fun onPackagesUnavailable(names: Array<String>, user: UserHandle, replacing: Boolean) =
+                changed(user, *names)
+        })
+        // Xử lý lần lượt, nên không bao giờ có hai lượt đọc ghi đè nhau
+        scope.launch {
+            reload(Change.Everything)
+            for (change in changes) reload(change)
+        }
+    }
+
+    private fun changed(user: UserHandle, vararg names: String) {
+        changes.trySend(Change.Packages(names.toSet(), user))
+    }
+
+    /** Gọi khi cấu hình máy đổi. Đổi ngôn ngữ thì tên app cũng đổi. */
+    fun onConfigurationChanged() {
+        val now = context.resources.configuration.locales
+        if (now == locale) return
+        locale = now
+        changes.trySend(Change.Everything)
+    }
+
+    private suspend fun reload(change: Change) {
+        val style = iconStyle
+        val stale = mutableListOf<Pair<AppEntry, LauncherActivityInfo>>()
+        val known = state.value.orEmpty().associateBy { it.key }
+        val entries = withContext(background) {
+            val collator = Collator.getInstance(Locale.forLanguageTag("vi"))
+            launcherApps.profiles
+                .flatMap { user -> activities(null, user) }
+                .filter { it.componentName.packageName != context.packageName }
+                .map { info ->
+                    val key = info.key()
+                    val old = known[key]
+                    val touched = when (change) {
+                        Change.Everything -> true
+                        is Change.Packages -> info.user == change.user && key.packageName in change.names
+                    }
+                    if (old != null && !touched) return@map old
+                    val label = info.label?.toString()?.trim().orEmpty().ifEmpty { key.packageName }
+                    AppEntry(key, label, guessCategory(key.packageName, info.applicationInfo.category)).also {
+                        // Giữ icon cũ cho tới khi có icon mới, để không nháy
+                        it.icon = old?.icon
+                        stale += it to info
+                    }
+                }
+                .sortedWith { a, b -> collator.compare(a.label, b.label) }
+        }
+        state.value = entries
+        // Icon hiện dần. Danh sách thì dùng được ngay, không phải chờ
+        withContext(background) {
+            for ((entry, info) in stale) {
+                try {
+                    val icon = context.packageManager.getUserBadgedIcon(info.getIcon(0), info.user)
+                    // Có huy hiệu hồ sơ công việc thì không còn là icon thích ứng, nên vẽ từ icon gốc
+                    val source = if (info.user == Process.myUserHandle()) info.getIcon(0) else icon
+                    entry.icon = renderIcon(source, style, iconSize)
+                } catch (e: RuntimeException) {
+                    Log.w(TAG, "Không vẽ được icon của ${entry.key}", e)
+                }
+            }
+        }
+    }
+
+    private fun activities(packageName: String?, user: UserHandle): List<LauncherActivityInfo> = try {
+        launcherApps.getActivityList(packageName, user)
+    } catch (e: SecurityException) {
+        // Hồ sơ vừa bị xóa hoặc đang khóa
+        Log.w(TAG, "Không đọc được app của $user", e)
+        emptyList()
+    }
+
+    private fun LauncherActivityInfo.key() =
+        AppKey(componentName.packageName, componentName.className, users.getSerialNumberForUser(user))
+
+    private fun AppKey.userHandle(): UserHandle? = users.getUserForSerialNumber(user)
+
+    private fun AppKey.component() = ComponentName(packageName, className)
+
+    override fun isInstalled(key: AppKey): Boolean {
+        val user = key.userHandle() ?: return false
+        return try {
+            launcherApps.getApplicationInfo(key.packageName, 0, user).enabled
+        } catch (_: NameNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            true
+        }
+    }
+
+    override fun launch(key: AppKey, source: Rect?): Boolean = attempt(key) { user ->
+        launcherApps.startMainActivity(key.component(), user, source, null)
+    }
+
+    override fun openInfo(key: AppKey) {
+        attempt(key) { user -> launcherApps.startAppDetailsActivity(key.component(), user, null, null) }
+    }
+
+    override suspend fun shortcuts(key: AppKey): List<AppShortcut> = withContext(background) {
+        val user = key.userHandle() ?: return@withContext emptyList()
+        if (!launcherApps.hasShortcutHostPermission()) return@withContext emptyList()
+        val query = LauncherApps.ShortcutQuery()
+            .setPackage(key.packageName)
+            .setQueryFlags(
+                LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST,
+            )
+        try {
+            launcherApps.getShortcuts(query, user).orEmpty()
+                .filter { it.isEnabled && (it.activity == null || it.activity?.className == key.className) }
+                .sortedWith(compareBy<ShortcutInfo> { !it.isDeclaredInManifest }.thenBy { it.rank })
+                .take(Tokens.ContextMenu.MAX_SHORTCUTS)
+                .map { AppShortcut(key, it.id, (it.shortLabel ?: it.longLabel ?: it.id).toString()) }
+        } catch (e: IllegalStateException) {
+            // Hồ sơ đang khóa
+            Log.w(TAG, "Không đọc được lối tắt của $key", e)
+            emptyList()
+        }
+    }
+
+    override fun launch(shortcut: AppShortcut, source: Rect?): Boolean = attempt(shortcut.key) { user ->
+        launcherApps.startShortcut(shortcut.key.packageName, shortcut.id, source, null, user)
+    }
+
+    private inline fun attempt(key: AppKey, action: (UserHandle) -> Unit): Boolean {
+        val user = key.userHandle() ?: return false
+        return try {
+            action(user)
+            true
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "Không mở được $key", e)
+            false
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Không mở được $key", e)
+            false
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "Không mở được $key", e)
+            false
+        }
+    }
+
+    override fun defaultShortcuts(): List<AppKey> = resolve(
+        Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
+        appOf(Intent.CATEGORY_APP_GALLERY),
+        appOf(Intent.CATEGORY_APP_MAPS),
+        appOf(Intent.CATEGORY_APP_EMAIL),
+        appOf(Intent.CATEGORY_APP_CALENDAR),
+        appOf(Intent.CATEGORY_APP_MARKET),
+        Intent(Settings.ACTION_SETTINGS),
+    )
+
+    override fun defaultPins(): List<AppKey> = resolve(
+        Intent(Intent.ACTION_DIAL),
+        appOf(Intent.CATEGORY_APP_MESSAGING),
+        appOf(Intent.CATEGORY_APP_BROWSER),
+    )
+
+    private fun appOf(category: String) = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, category)
+
+    /** App mặc định của từng việc, đổi về đúng màn hình mở từ launcher của app đó. */
+    private fun resolve(vararg intents: Intent): List<AppKey> {
+        val me = Process.myUserHandle()
+        return intents
+            .mapNotNull { it.resolveActivity(context.packageManager)?.packageName }
+            .distinct()
+            .mapNotNull { activities(it, me).firstOrNull()?.key() }
+    }
+
+    private companion object {
+        const val TAG = "AeroApps"
+    }
+}

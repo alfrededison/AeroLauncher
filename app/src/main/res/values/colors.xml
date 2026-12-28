@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Màn hình chờ và icon cần màu ở dạng tài nguyên. Trùng Tokens.Palette.wallpaperFallback, TokensTest đối chiếu. -->
+    <color name="wallpaper_fallback">#16305E</color>
+</resources>

@@ -1,0 +1,111 @@
+package com.alfrededison.aerolauncher.layout
+
+import com.alfrededison.aerolauncher.design.Tokens
+import kotlin.math.abs
+
+/** Một app trong một hồ sơ người dùng (cá nhân, công việc, Secure Folder). */
+data class AppKey(val packageName: String, val className: String, val user: Long)
+
+/** Vị trí và cỡ trên lưới. [row] và [height] tính bằng nửa hàng. */
+data class Cell(val column: Int, val row: Int, val width: Int, val height: Int) {
+    fun overlaps(other: Cell) = column < other.column + other.width && other.column < column + width &&
+        row < other.row + other.height && other.row < row + height
+}
+
+data class GridSize(val columns: Int, val rows: Int) {
+    fun holds(cell: Cell) = cell.column >= 0 && cell.row >= 0 &&
+        cell.column + cell.width <= columns && cell.row + cell.height <= rows
+}
+
+sealed interface ItemContent {
+    data class App(val key: AppKey) : ItemContent
+
+    /** [appWidgetId] là null khi widget chưa được gắn, ví dụ sau khi khôi phục bố cục. */
+    data class Widget(val provider: AppKey, val appWidgetId: Int?) : ItemContent
+}
+
+data class DesktopItem(val id: Long, val desktop: Long, val cell: Cell, val content: ItemContent) {
+    val widget get() = content as? ItemContent.Widget
+    val app get() = (content as? ItemContent.App)?.key
+}
+
+data class Desktop(val id: Long, val name: String)
+
+/** Toàn bộ những gì người dùng tự sắp xếp. */
+data class Layout(
+    val desktops: List<Desktop>,
+    val items: List<DesktopItem>,
+    val pins: List<AppKey>,
+) {
+    fun itemsOn(desktop: Long) = items.filter { it.desktop == desktop }
+}
+
+/** Chỗ trống gần [wanted] nhất. Khoảng cách tính bằng số nửa hàng, cộng 2 lần số cột. */
+fun freeSpot(taken: List<Cell>, wanted: Cell, grid: GridSize): Cell? {
+    var best: Cell? = null
+    var bestDistance = Int.MAX_VALUE
+    for (row in 0..grid.rows - wanted.height) for (column in 0..grid.columns - wanted.width) {
+        val at = wanted.copy(column = column, row = row)
+        val distance = abs(row - wanted.row) + abs(column - wanted.column) * 2
+        if (distance < bestDistance && taken.none(at::overlaps)) {
+            best = at
+            bestDistance = distance
+        }
+    }
+    return best
+}
+
+/**
+ * Đặt [moved] vào chỗ mới, các ô bị đè dạt sang chỗ trống gần nhất, ô lớn trước.
+ * Trả về null khi có ô không còn chỗ. Bản tham chiếu: `layout/arrange.js`.
+ */
+fun arrange(items: List<DesktopItem>, moved: DesktopItem, grid: GridSize): List<DesktopItem>? {
+    val (pushed, still) = items
+        .filter { it.id != moved.id && it.desktop == moved.desktop }
+        .partition { it.cell.overlaps(moved.cell) }
+    val taken = still.mapTo(mutableListOf(moved.cell)) { it.cell }
+    val placed = mutableMapOf(moved.id to moved)
+    for (item in pushed.sortedByDescending { it.cell.width * it.cell.height }) {
+        val spot = freeSpot(taken, item.cell, grid) ?: return null
+        placed[item.id] = item.copy(cell = spot)
+        taken += spot
+    }
+    return items.map { placed[it.id] ?: it }
+}
+
+/** Tên của desktop thêm mới, và id lấy từ [newId]. */
+class DesktopFactory(private val newId: () -> Long, private val name: (Int) -> String) {
+    fun create(existing: Int) = Desktop(newId(), name(existing + 1))
+}
+
+/**
+ * Xếp [item] vào chỗ trống đầu tiên, bắt đầu từ desktop thứ [from] rồi tới các desktop sau.
+ * Không còn chỗ thì tạo desktop mới. Trả về null khi đã đủ số desktop.
+ */
+fun Layout.place(item: DesktopItem, from: Int, grid: GridSize, factory: DesktopFactory): Pair<Layout, DesktopItem>? {
+    val wanted = item.cell.copy(
+        column = item.cell.column.coerceAtLeast(0),
+        row = item.cell.row.coerceAtLeast(0),
+        width = item.cell.width.coerceIn(1, grid.columns),
+        height = item.cell.height.coerceIn(1, grid.rows),
+    )
+    for (step in desktops.indices) {
+        val desktop = desktops[(from + step) % desktops.size]
+        val spot = freeSpot(itemsOn(desktop.id).map { it.cell }, wanted, grid) ?: continue
+        val placed = item.copy(desktop = desktop.id, cell = spot)
+        return copy(items = items + placed) to placed
+    }
+    if (desktops.size >= Tokens.Desktop.MAX_DESKTOPS) return null
+    val desktop = factory.create(desktops.size)
+    val placed = item.copy(desktop = desktop.id, cell = wanted.copy(column = 0, row = 0))
+    return copy(desktops = desktops + desktop, items = items + placed) to placed
+}
+
+/** Dời những ô nằm ngoài lưới, khi màn hình đổi cỡ hoặc bố cục được khôi phục từ máy khác. */
+fun Layout.fitTo(grid: GridSize, factory: DesktopFactory): Layout {
+    val (inside, outside) = items.partition { grid.holds(it.cell) }
+    return outside.fold(copy(items = inside)) { layout, item ->
+        val from = layout.desktops.indexOfFirst { it.id == item.desktop }.coerceAtLeast(0)
+        layout.place(item, from, grid, factory)?.first ?: layout
+    }
+}

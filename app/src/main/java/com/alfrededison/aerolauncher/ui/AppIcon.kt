@@ -1,0 +1,49 @@
+package com.alfrededison.aerolauncher.ui
+
+import android.graphics.BitmapShader
+import android.graphics.Matrix
+import android.graphics.Shader
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
+import com.alfrededison.aerolauncher.design.Tokens
+
+/** Icon của app trong khung vuông bo góc, viền sáng mảnh. Icon chưa nạp xong thì để khung trống. */
+@Composable
+fun AppIcon(icon: ImageBitmap?, size: Dp, radius: Dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(size).drawWithCache {
+            val image = icon?.let {
+                val bitmap = it.asAndroidBitmap()
+                val shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+                val scale = this.size.width / bitmap.width
+                shader.setLocalMatrix(Matrix().apply { setScale(scale, scale) })
+                ShaderBrush(shader)
+            }
+            val corner = CornerRadius(radius.toPx())
+            val line = Tokens.Glass.borderWidth.toPx()
+            val rimSize = Size(this.size.width - line, this.size.height - line)
+            val rimCorner = CornerRadius((radius.toPx() - line / 2).coerceAtLeast(0f))
+            onDrawBehind {
+                if (image != null) drawRoundRect(image, cornerRadius = corner)
+                drawRoundRect(
+                    Tokens.Desktop.iconGlyphRim,
+                    topLeft = Offset(line / 2, line / 2),
+                    size = rimSize,
+                    cornerRadius = rimCorner,
+                    style = Stroke(line),
+                )
+            }
+        },
+    )
+}

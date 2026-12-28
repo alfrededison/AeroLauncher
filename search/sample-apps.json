@@ -1,0 +1,192 @@
+[
+ {
+  "name": "Zalo",
+  "category": "lienlac",
+  "usage": 9
+ },
+ {
+  "name": "Messenger",
+  "category": "lienlac",
+  "usage": 6
+ },
+ {
+  "name": "Telegram",
+  "category": "lienlac",
+  "usage": 5
+ },
+ {
+  "name": "Điện thoại",
+  "category": "lienlac",
+  "usage": 7
+ },
+ {
+  "name": "Danh bạ",
+  "category": "lienlac",
+  "usage": 3
+ },
+ {
+  "name": "Tin nhắn",
+  "category": "lienlac",
+  "usage": 4
+ },
+ {
+  "name": "Gmail",
+  "category": "viec",
+  "usage": 8
+ },
+ {
+  "name": "Lịch",
+  "category": "viec",
+  "usage": 6
+ },
+ {
+  "name": "Slack",
+  "category": "viec",
+  "usage": 5
+ },
+ {
+  "name": "GitHub",
+  "category": "viec",
+  "usage": 5
+ },
+ {
+  "name": "Google Drive",
+  "category": "viec",
+  "usage": 4
+ },
+ {
+  "name": "Tài liệu",
+  "category": "viec",
+  "usage": 2
+ },
+ {
+  "name": "MB Bank",
+  "category": "tien",
+  "usage": 8
+ },
+ {
+  "name": "Vietcombank",
+  "category": "tien",
+  "usage": 4
+ },
+ {
+  "name": "MoMo",
+  "category": "tien",
+  "usage": 5
+ },
+ {
+  "name": "Techcombank",
+  "category": "tien",
+  "usage": 2
+ },
+ {
+  "name": "YouTube",
+  "category": "choi",
+  "usage": 9
+ },
+ {
+  "name": "Spotify",
+  "category": "choi",
+  "usage": 6
+ },
+ {
+  "name": "Netflix",
+  "category": "choi",
+  "usage": 3
+ },
+ {
+  "name": "TikTok",
+  "category": "choi",
+  "usage": 3
+ },
+ {
+  "name": "Google Maps",
+  "category": "di",
+  "usage": 8
+ },
+ {
+  "name": "Grab",
+  "category": "di",
+  "usage": 5
+ },
+ {
+  "name": "Be",
+  "category": "di",
+  "usage": 2
+ },
+ {
+  "name": "Vietmap",
+  "category": "di",
+  "usage": 4
+ },
+ {
+  "name": "Shopee",
+  "category": "mua",
+  "usage": 7
+ },
+ {
+  "name": "Lazada",
+  "category": "mua",
+  "usage": 2
+ },
+ {
+  "name": "Tiki",
+  "category": "mua",
+  "usage": 2
+ },
+ {
+  "name": "Máy ảnh",
+  "category": "anh",
+  "usage": 8
+ },
+ {
+  "name": "Thư viện ảnh",
+  "category": "anh",
+  "usage": 6
+ },
+ {
+  "name": "CapCut",
+  "category": "anh",
+  "usage": 2
+ },
+ {
+  "name": "Cài đặt",
+  "category": "cu",
+  "usage": 5
+ },
+ {
+  "name": "Đồng hồ",
+  "category": "cu",
+  "usage": 4
+ },
+ {
+  "name": "Máy tính",
+  "category": "cu",
+  "usage": 4
+ },
+ {
+  "name": "Thời tiết",
+  "category": "cu",
+  "usage": 3
+ },
+ {
+  "name": "Chrome",
+  "category": "cu",
+  "usage": 9
+ },
+ {
+  "name": "Claude",
+  "category": "cu",
+  "usage": 5
+ },
+ {
+  "name": "File của bạn",
+  "category": "cu",
+  "usage": 3
+ },
+ {
+  "name": "Ghi chú",
+  "category": "cu",
+  "usage": 4
+ }
+]

@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AeroLauncher</string>
+    <string name="start_button">Mở danh sách app</string>
+    <string name="menu_open">Đang mở</string>
+    <string name="menu_closed">Đang đóng</string>
+    <string name="done">Xong</string>
+    <string name="close">Đóng</string>
+    <string name="add">Thêm</string>
+    <string name="undo">Hoàn tác</string>
+    <string name="percent">%1$d%%</string>
+    <string name="pixels">%1$d px</string>
+
+    <!-- Desktop -->
+    <string name="desktop">Desktop</string>
+    <string name="desktop_main">Chính</string>
+    <string name="desktop_default_name">Desktop %1$d</string>
+    <string name="desktop_empty">Desktop trống. Giữ vào chỗ trống để thêm app hoặc widget.</string>
+    <string name="widget">Widget</string>
+    <string name="widget_rebind">Chạm để gắn lại %1$s</string>
+    <string name="overview_button">Xem tất cả desktop</string>
+    <string name="overview_title">Các desktop</string>
+    <string name="overview_open">Mở desktop %1$s</string>
+    <string name="overview_rename">Đổi tên %1$s</string>
+    <string name="overview_delete">Xóa desktop %1$s</string>
+    <string name="overview_add">Thêm desktop</string>
+
+    <!-- Taskbar -->
+    <string name="task_recent">%1$s, vừa mở</string>
+    <string name="edit_widget">Widget</string>
+    <string name="edit_app">App</string>
+    <string name="drop_pin">Ghim taskbar</string>
+
+    <!-- Menu Start -->
+    <string name="start_search">Tìm app theo tên</string>
+    <string name="start_search_hint">Tìm app, ví dụ ytb</string>
+    <string name="start_backspace">Xóa một chữ</string>
+    <string name="start_no_match">Không có app nào khớp. Xóa bớt chữ rồi thử lại.</string>
+    <string name="start_pick_title">Chạm app để thêm vào desktop %1$s</string>
+    <string name="group_frequent">Hay dùng</string>
+    <string name="group_all">Tất cả</string>
+    <string name="category_contact">Liên lạc</string>
+    <string name="category_work">Công việc</string>
+    <string name="category_money">Tài chính</string>
+    <string name="category_fun">Giải trí</string>
+    <string name="category_travel">Đi lại</string>
+    <string name="category_shopping">Mua sắm</string>
+    <string name="category_photo">Ảnh</string>
+    <string name="category_tool">Công cụ</string>
+
+    <!-- Menu khi giữ -->
+    <string name="menu_add_widget">Thêm widget</string>
+    <string name="menu_add_app">Thêm app</string>
+    <string name="menu_arrange">Sắp xếp</string>
+    <string name="menu_personalize">Cá nhân hóa</string>
+    <string name="menu_pin">Ghim vào taskbar</string>
+    <string name="menu_unpin">Bỏ ghim taskbar</string>
+    <string name="widget_configure">Chỉnh sửa widget</string>
+    <string name="menu_remove">Gỡ khỏi desktop</string>
+    <string name="menu_add_to_desktop">Thêm vào desktop</string>
+    <string name="menu_category">Đổi danh mục</string>
+    <string name="menu_category_current">%1$s (đang chọn)</string>
+    <string name="menu_info">Thông tin app</string>
+    <string name="menu_back">Quay lại</string>
+
+    <!-- Bảng thêm widget -->
+    <string name="widgets_empty">Chưa có app nào trên máy có widget.</string>
+    <string name="widget_size">%1$d × %2$s ô</string>
+    <string name="widget_add">Thêm %1$s</string>
+
+    <!-- Cài đặt -->
+    <string name="settings_title">Cài đặt launcher</string>
+    <string name="settings_look">Giao diện</string>
+    <string name="settings_taskbar">Taskbar</string>
+    <string name="settings_search">Tìm app</string>
+    <string name="look_clear">Độ trong</string>
+    <string name="look_blur">Độ mờ</string>
+    <string name="look_shine">Vệt sáng</string>
+    <string name="look_spectrum">Dải màu</string>
+    <string name="look_tint">Màu kính</string>
+    <string name="look_icon">Icon</string>
+    <string name="look_wallpaper">Hình nền</string>
+    <string name="tint_night">Xanh đêm</string>
+    <string name="tint_sea">Xanh biển</string>
+    <string name="tint_plum">Mận</string>
+    <string name="tint_smoke">Khói</string>
+    <string name="icon_original">Màu gốc</string>
+    <string name="icon_glass">Kính</string>
+    <string name="wallpaper_dai">Dải màu</string>
+    <string name="wallpaper_bien">Biển sâu</string>
+    <string name="wallpaper_chieu">Chiều muộn</string>
+    <string name="wallpaper_own">Ảnh của bạn</string>
+    <string name="wallpaper_photo">Ảnh %1$d</string>
+    <string name="wallpaper_photo_remove">Xóa ảnh %1$d</string>
+    <string name="taskbar_size">Cỡ taskbar</string>
+    <string name="taskbar_small">Nhỏ</string>
+    <string name="taskbar_medium">Vừa</string>
+    <string name="taskbar_large">Lớn</string>
+    <string name="taskbar_recents">Hiện app vừa mở</string>
+    <string name="taskbar_recents_note">Lấp các ô còn trống sau app ghim</string>
+    <string name="taskbar_pins">App ghim, theo thứ tự trên taskbar</string>
+    <string name="taskbar_no_pins">Chưa ghim app nào.</string>
+    <string name="taskbar_pins_note">Để ghim thêm, giữ một app rồi chọn Ghim vào taskbar. Tối đa %1$d app.</string>
+    <string name="taskbar_pin_up">Đưa %1$s lên trước</string>
+    <string name="taskbar_pin_off">Bỏ ghim %1$s</string>
+    <string name="search_auto">Tự mở khi còn 1 app</string>
+    <string name="search_auto_note">Chỉ khi bấm chữ cái, không áp dụng khi gõ</string>
+    <string name="search_bottom">Kết quả tốt nhất ở dưới cùng</string>
+    <string name="search_bottom_note">Gần ngón cái hơn</string>
+    <string name="search_category_note">Để đổi danh mục, giữ app trong menu Start rồi chọn Đổi danh mục.</string>
+    <string name="desktop_labels">Hiện tên dưới icon</string>
+    <string name="desktop_layout">Bố cục</string>
+    <string name="desktop_backup">Sao lưu</string>
+    <string name="desktop_restore">Khôi phục</string>
+
+    <!-- Thông báo -->
+    <string name="notice_added">Đã thêm %1$s vào desktop</string>
+    <string name="notice_removed">Đã gỡ %1$s</string>
+    <string name="notice_pinned">Đã ghim %1$s</string>
+    <string name="notice_unpinned">Đã bỏ ghim %1$s</string>
+    <string name="notice_already_pinned">%1$s đã ở trên taskbar</string>
+    <string name="notice_pins_full">Taskbar đã đủ %1$d app ghim</string>
+    <string name="notice_category">%1$s vào nhóm %2$s</string>
+    <string name="notice_no_room">Desktop này không đủ chỗ</string>
+    <string name="notice_all_full">Các desktop đều đã đầy</string>
+    <string name="notice_desktop_removed">Đã xóa desktop %1$s</string>
+    <string name="notice_cannot_open">Không mở được %1$s</string>
+    <string name="notice_widget_failed">Không thêm được widget này</string>
+    <string name="notice_widget_configure_failed">Không mở được phần chỉnh sửa của widget này</string>
+    <string name="notice_widget_gone">App của widget này không còn trên máy</string>
+    <string name="notice_no_shade">Máy này không cho launcher mở bảng thông báo</string>
+    <string name="notice_wallpaper_removed">Đã xóa ảnh %1$d</string>
+    <string name="notice_wallpaper_failed">Không đọc được ảnh này</string>
+    <string name="notice_backup_done">Đã lưu bản sao bố cục</string>
+    <string name="notice_backup_failed">Không lưu được bản sao</string>
+    <string name="notice_restored">Đã khôi phục bố cục</string>
+    <string name="notice_restore_failed">File này không phải bản sao bố cục</string>
+</resources>

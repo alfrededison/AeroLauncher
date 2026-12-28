@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Desktop của launcher</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap">
+<style>
+body{margin:0}
+input::placeholder{color:rgba(255,255,255,.8)}
+@keyframes lnRise{from{opacity:0;transform:translateY(36px)}}
+@keyframes lnPop{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion: reduce){[data-rise]{animation:none!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 412px; height: 869px; overflow: hidden; background: {{wc.c0}}; font-family: 'Be Vietnam Pro', 'Open Sans', sans-serif; color: #ffffff; user-select: none; -webkit-user-select: none">
+<svg aria-hidden="true" viewBox="0 0 592 869" width="592" height="869" style="position: absolute; left: 0; top: 0; transform: {{wallTf}}; transition: {{move}}">
+<defs>
+<linearGradient id="w0" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="{{wc.c0}}"></stop><stop offset="1" stop-color="{{wc.c1}}"></stop></linearGradient>
+<linearGradient id="w1" x1="0" y1="0" x2="1" y2=".5"><stop offset="0" stop-color="{{wc.c2}}"></stop><stop offset="1" stop-color="{{wc.c3}}"></stop></linearGradient>
+<linearGradient id="w2" x1="0" y1="0" x2="1" y2=".4"><stop offset="0" stop-color="{{wc.c4}}"></stop><stop offset=".55" stop-color="{{wc.c5}}"></stop><stop offset="1" stop-color="{{wc.c6}}"></stop></linearGradient>
+<linearGradient id="w3" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="{{wc.c7}}"></stop><stop offset=".5" stop-color="{{wc.c8}}"></stop><stop offset="1" stop-color="{{wc.c9}}"></stop></linearGradient>
+<linearGradient id="w4" x1="0" y1="0" x2="1" y2=".6"><stop offset="0" stop-color="{{wc.c10}}"></stop><stop offset="1" stop-color="{{wc.c11}}"></stop></linearGradient>
+<linearGradient id="w5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{{wc.c12}}"></stop><stop offset="1" stop-color="{{wc.c13}}"></stop></linearGradient>
+<linearGradient id="wE" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".25"></stop><stop offset=".3" stop-color="#ffffff" stop-opacity=".95"></stop><stop offset=".55" stop-color="#ffffff" stop-opacity=".2"></stop><stop offset=".82" stop-color="#ffffff" stop-opacity=".9"></stop><stop offset="1" stop-color="#ffffff" stop-opacity=".3"></stop></linearGradient>
+<filter id="wG" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="11"></feGaussianBlur></filter>
+<filter id="wS" x="-10%" y="-20%" width="120%" height="140%"><feDropShadow dx="0" dy="-10" stdDeviation="16" flood-color="#04101c" flood-opacity=".32"></feDropShadow></filter>
+</defs>
+<rect width="592" height="869" fill="url(#w0)"></rect>
+<path filter="url(#wS)" d="M-20 210C90 90 190 250 330 210S520 40 620 60V869H-20Z" fill="url(#w1)"></path>
+<path d="M-20 210C90 90 190 250 330 210S520 40 620 60" fill="none" stroke="url(#wE)" stroke-width="2" opacity="0.3" transform="translate(0 1)"></path>
+<path d="M-20 210C90 90 190 250 330 210S520 40 620 60" fill="none" stroke="url(#wE)" stroke-width="26" opacity="0.11" transform="translate(0 14)" filter="url(#wG)"></path>
+<path filter="url(#wS)" d="M-20 330C80 230 170 380 310 330S500 150 620 190V869H-20Z" fill="url(#w2)"></path>
+<path d="M-20 330C80 230 170 380 310 330S500 150 620 190" fill="none" stroke="url(#wE)" stroke-width="2" opacity="0.5" transform="translate(0 1)"></path>
+<path d="M-20 330C80 230 170 380 310 330S500 150 620 190" fill="none" stroke="url(#wE)" stroke-width="26" opacity="0.19" transform="translate(0 14)" filter="url(#wG)"></path>
+<path filter="url(#wS)" d="M-20 520C90 400 190 540 320 480S500 300 620 350V869H-20Z" fill="url(#w3)"></path>
+<path d="M-20 520C90 400 190 540 320 480S500 300 620 350" fill="none" stroke="url(#wE)" stroke-width="2" opacity="0.75" transform="translate(0 1)"></path>
+<path d="M-20 520C90 400 190 540 320 480S500 300 620 350" fill="none" stroke="url(#wE)" stroke-width="26" opacity="0.29" transform="translate(0 14)" filter="url(#wG)"></path>
+<path filter="url(#wS)" d="M-20 590C100 480 200 620 330 560S510 400 620 440V869H-20Z" fill="url(#w4)"></path>
+<path d="M-20 590C100 480 200 620 330 560S510 400 620 440" fill="none" stroke="url(#wE)" stroke-width="2" opacity="0.4" transform="translate(0 1)"></path>
+<path d="M-20 590C100 480 200 620 330 560S510 400 620 440" fill="none" stroke="url(#wE)" stroke-width="26" opacity="0.15" transform="translate(0 14)" filter="url(#wG)"></path>
+<path filter="url(#wS)" d="M-20 740C110 640 210 760 350 710S520 590 620 610V869H-20Z" fill="url(#w5)"></path>
+<path d="M-20 740C110 640 210 760 350 710S520 590 620 610" fill="none" stroke="url(#wE)" stroke-width="2" opacity="0.3" transform="translate(0 1)"></path>
+<path d="M-20 740C110 640 210 760 350 710S520 590 620 610" fill="none" stroke="url(#wE)" stroke-width="26" opacity="0.11" transform="translate(0 14)" filter="url(#wG)"></path>
+</svg>
+<sc-if value="{{ over }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; background: rgba(5,16,28,.42)"></div></sc-if>
+<div onPointerDown="{{ pDown }}" onPointerMove="{{ pMove }}" onPointerUp="{{ pUp }}" onPointerCancel="{{ pUp }}" onContextMenu="{{ noMenu }}" style="position: absolute; inset: 0; touch-action: none; isolation: isolate">
+<sc-for list="{{frames}}" as="f" hint-placeholder-count="3">
+<div data-page="{{f.id}}" style="position: absolute; left: 0; top: 0; width: 412px; height: 780px; z-index: {{f.z}}; transform-origin: 0 0; transform: {{f.tf}}; transition: {{move}}; border-radius: {{frameR}}; background: {{f.bg}}; box-shadow: {{f.ring}}; display: grid; place-items: center"><sc-if value="{{ f.empty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; width: 270px; text-align: center; font-size: 16px; line-height: 25px; text-shadow: 0 0 6px rgba(6,14,40,.8)">Desktop trống. Giữ vào chỗ trống để thêm app hoặc widget.</p></sc-if></div>
+</sc-for>
+<sc-if value="{{ ghost }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; left: {{g.x}}; top: {{g.y}}; width: {{g.w}}; height: {{g.h}}; box-sizing: border-box; border: 2px solid #5cc3ec; border-radius: 12px; background: rgba(92,195,236,.18); z-index: 1"></div></sc-if>
+<sc-for list="{{items}}" as="it" hint-placeholder-count="12">
+<div data-item="{{it.id}}" style="position: absolute; left: 0; top: 0; width: {{it.w}}; height: {{it.h}}; z-index: {{it.z}}; opacity: {{it.op}}; transform-origin: 0 0; transform: {{it.tf}}; transition: {{it.move}}; border-radius: 12px; box-shadow: {{it.pick}}">
+<sc-if value="{{ it.ic }}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="{{it.label}}" onClick="{{ it.open }}" style="width: 100%; height: 100%; padding: 8px 0 0; border: 0; border-radius: 12px; background: none; box-shadow: {{it.frame}}; font: inherit; color: #ffffff; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer">
+<span style="width: 56px; height: 56px; flex: none; border-radius: 12px; display: grid; place-items: center; background: {{it.tile}}; box-shadow: {{iconRim}}"><svg aria-hidden="true" viewBox="0 0 24 24" width="27" height="27" fill="rgba(255,255,255,.3)" stroke="#ffffff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="overflow: visible; filter: {{glyphShade}}"><path d="{{it.d}}"></path></svg></span>
+<sc-if value="{{ it.labels }}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; text-shadow: 0 1px 3px rgba(4,14,26,.75)">{{it.label}}</span></sc-if>
+</button></sc-if>
+<sc-if value="{{ it.isWeather }}" hint-placeholder-val="{{ false }}"><section aria-label="Widget thời tiết" style="width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 10px; background: {{glass}}; backdrop-filter: {{blur}}; box-shadow: {{rim}}; text-shadow: 0 0 5px rgba(6,14,40,.55); padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 8px"><div style="min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Hà Nội</span><span style="font-size: 13px; line-height: 18px; color: rgba(255,255,255,.86)">Nhiều mây, 15–21°</span></div><span style="font-size: 50px; line-height: 54px; font-weight: 300; letter-spacing: -1.5px">19°</span></section></sc-if>
+<sc-if value="{{ it.isCal }}" hint-placeholder-val="{{ false }}"><section aria-label="Widget lịch" style="width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 10px; background: {{glass}}; backdrop-filter: {{blur}}; box-shadow: {{rim}}; text-shadow: 0 0 5px rgba(6,14,40,.55); padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 16px; font-weight: 600">Tháng 12, 2026</span><div style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 1fr; row-gap: 3px; align-items: center; text-align: center; font-size: 14px"><sc-for list="{{days}}" as="d" hint-placeholder-count="39"><span style="line-height: 33px; color: {{d.color}}; font-weight: {{d.weight}}; background: {{d.bg}}; text-shadow: {{d.ts}}; border-radius: 5px">{{d.t}}</span></sc-for></div></section></sc-if>
+<sc-if value="{{ it.isNext }}" hint-placeholder-val="{{ false }}"><section aria-label="Widget việc sắp tới" style="width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 10px; background: {{glass}}; backdrop-filter: {{blur}}; box-shadow: {{rim}}; text-shadow: 0 0 5px rgba(6,14,40,.55); padding: 0 20px; display: flex; align-items: center; gap: 14px"><span style="width: 4px; height: 46px; flex: none; border-radius: 2px; background: #ffb27a"></span><div style="min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 13px; color: rgba(255,255,255,.86)">Sắp tới, 19:00</span><span style="font-size: 16px; font-weight: 600; white-space: nowrap">Ăn tối cả nhà</span></div></section></sc-if>
+<sc-if value="{{ it.isMusic }}" hint-placeholder-val="{{ false }}"><section aria-label="Widget nghe nhạc" style="width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 10px; background: {{glass}}; backdrop-filter: {{blur}}; box-shadow: {{rim}}; text-shadow: 0 0 5px rgba(6,14,40,.55); padding: 0 16px 0 14px; display: flex; align-items: center; gap: 12px"><svg aria-hidden="true" viewBox="0 0 56 56" width="56" height="56" style="flex: none; border-radius: 6px"><rect width="56" height="56" fill="#f0a65a"></rect><circle cx="38" cy="20" r="9" fill="#fff1cf"></circle><path d="M0 44C14 28 24 34 34 42S50 44 56 38V56H0Z" fill="#8d3b2a"></path></svg><div style="flex: 1; min-width: 0"><div style="font-size: 15px; font-weight: 600">Chiều trên bến</div><div style="font-size: 13px; color: rgba(255,255,255,.86)">Không lời</div></div><button type="button" aria-label="Phát nhạc" style="width: 46px; height: 46px; flex: none; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.94); display: grid; place-items: center; cursor: pointer"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="#0d2133"><path d="M8 5l11 7-11 7z"></path></svg></button></section></sc-if>
+<sc-if value="{{ it.isTodo }}" hint-placeholder-val="{{ false }}"><section aria-label="Widget việc cần làm" style="width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 10px; background: {{glass}}; backdrop-filter: {{blur}}; box-shadow: {{rim}}; text-shadow: 0 0 5px rgba(6,14,40,.55); padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between"><span style="font-size: 16px; font-weight: 600">Việc hôm nay</span><div style="display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 22px"><span style="width: 20px; height: 20px; flex: none; border-radius: 4px; background: rgba(255,255,255,.92); display: grid; place-items: center"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#0d2133" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></span><span>Trả lời email khách hàng</span></div><div style="display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 22px"><span style="width: 20px; height: 20px; flex: none; box-sizing: border-box; border-radius: 4px; border: 1.5px solid rgba(255,255,255,.75)"></span><span>Xem lại pull request</span></div><div style="display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 22px"><span style="width: 20px; height: 20px; flex: none; box-sizing: border-box; border-radius: 4px; border: 1.5px solid rgba(255,255,255,.75)"></span><span>Cập nhật báo cáo ngày</span></div><div style="display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 22px"><span style="width: 20px; height: 20px; flex: none; box-sizing: border-box; border-radius: 4px; border: 1.5px solid rgba(255,255,255,.75)"></span><span>Đặt lịch họp tuần sau</span></div></section></sc-if>
+<sc-if value="{{ it.isNote }}" hint-placeholder-val="{{ false }}"><section aria-label="Widget ghi chú" style="width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 10px; background: linear-gradient(165deg, #fbe08a, #f3cf66); color: #35290a; box-shadow: {{rim}};  padding: 16px 18px; font-size: 14px; line-height: 22px"><div style="font-size: 15px; font-weight: 600">Cần mua</div><div>Bóng đèn bếp</div><div>Giấy in A4</div></section></sc-if>
+<sc-if value="{{ it.isBatt }}" hint-placeholder-val="{{ false }}"><section aria-label="Widget pin" style="width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 10px; background: {{glass}}; backdrop-filter: {{blur}}; box-shadow: {{rim}}; text-shadow: 0 0 5px rgba(6,14,40,.55); padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between"><span style="font-size: 14px; color: rgba(255,255,255,.86)">Pin</span><span style="font-size: 44px; line-height: 48px; font-weight: 300; letter-spacing: -1px">72%</span><span style="height: 8px; flex: none; border-radius: 4px; background: rgba(4,16,28,.4)"><span style="display: block; width: 72%; height: 8px; border-radius: 4px; background: #ffffff"></span></span></section></sc-if>
+<sc-if value="{{ it.isPhoto }}" hint-placeholder-val="{{ false }}"><section aria-label="Widget ảnh" style="position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 10px"><svg role="img" aria-label="Ảnh thuyền trên vịnh lúc chiều" viewBox="0 0 388 210" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" style="display: block"><rect width="388" height="210" fill="#e9b48a"></rect><circle cx="286" cy="74" r="26" fill="#fff0d2"></circle><path d="M0 128C24 70 52 60 78 104C96 60 132 48 160 112L190 128Z" fill="#7d8f9e"></path><path d="M200 128C226 84 250 80 274 110C296 74 330 70 356 106L388 120V132H200Z" fill="#93a3ad"></path><rect y="126" width="388" height="84" fill="#4f7486"></rect><path d="M120 126h60l-24 60h-60z" fill="#8a7b74" opacity=".35"></path><path d="M150 164h84l-14 16h-56z" fill="#2c2f38"></path><path d="M190 96v66h-32c4-26 14-50 32-66zM196 104c18 14 28 34 32 58h-32z" fill="#a8452c"></path><path d="M20 160h70M280 150h80M60 190h90M250 192h110" stroke="#dbe6e4" stroke-width="2" opacity=".5"></path></svg><span aria-hidden="true" style="position: absolute; inset: 0; border-radius: 10px; box-shadow: {{edge}}"></span><span style="position: absolute; left: 12px; bottom: 12px; padding: 6px 12px; border-radius: 5px; background: rgba(12,28,44,.66); font-size: 13px; line-height: 18px; font-weight: 500">Ngày này năm trước</span></section></sc-if>
+<sc-if value="{{ it.grip }}" hint-placeholder-val="{{ false }}"><span data-dir="n" style="position: absolute; left: 50%; top: -22px; margin-left: -22px; width: 44px; height: 44px; display: grid; place-items: center; touch-action: none"><span style="width: 14px; height: 14px; border-radius: 3px; background: #ffffff; box-shadow: 0 0 0 2px #1b6fa0"></span></span><span data-dir="s" style="position: absolute; left: 50%; bottom: -22px; margin-left: -22px; width: 44px; height: 44px; display: grid; place-items: center; touch-action: none"><span style="width: 14px; height: 14px; border-radius: 3px; background: #ffffff; box-shadow: 0 0 0 2px #1b6fa0"></span></span><span data-dir="w" style="position: absolute; left: -22px; top: 50%; margin-top: -22px; width: 44px; height: 44px; display: grid; place-items: center; touch-action: none"><span style="width: 14px; height: 14px; border-radius: 3px; background: #ffffff; box-shadow: 0 0 0 2px #1b6fa0"></span></span><span data-dir="e" style="position: absolute; right: -22px; top: 50%; margin-top: -22px; width: 44px; height: 44px; display: grid; place-items: center; touch-action: none"><span style="width: 14px; height: 14px; border-radius: 3px; background: #ffffff; box-shadow: 0 0 0 2px #1b6fa0"></span></span></sc-if>
+<sc-if value="{{ it.sel }}" hint-placeholder-val="{{ false }}"><button type="button" data-rm="1" aria-label="Gỡ khỏi desktop" onClick="{{ it.rm }}" style="position: absolute; right: -10px; top: -14px; width: 44px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer"><span style="width: 28px; height: 28px; border-radius: 6px; background: #c9403a; box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); display: grid; place-items: center"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></span></button></sc-if>
+</div>
+</sc-for>
+<sc-if value="{{ over }}" hint-placeholder-val="{{ false }}"><sc-for list="{{frames}}" as="f" hint-placeholder-count="3"><button type="button" data-thumb="{{f.id}}" aria-label="Mở desktop {{f.name}}" onClick="{{ f.go }}" style="position: absolute; left: 0; top: 0; width: 412px; height: 780px; z-index: 5; transform-origin: 0 0; transform: {{f.tf}}; border: 0; padding: 0; background: none; touch-action: none; cursor: pointer"></button></sc-for></sc-if>
+</div>
+<sc-if value="{{ over }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 26px; right: 18px; top: 40px; height: 44px; display: flex; align-items: center; justify-content: space-between"><h1 style="margin: 0; font-size: 22px; font-weight: 600">Các desktop</h1><button type="button" onClick="{{ closeAll }}" style="height: 44px; padding: 0 18px; border: 0; border-radius: 6px; background: rgba(255,255,255,.16); box-shadow: inset 0 0 0 1px rgba(255,255,255,.26); font: inherit; font-size: 15px; font-weight: 500; color: #ffffff; cursor: pointer">Xong</button></div>
+<sc-for list="{{thumbs}}" as="t" hint-placeholder-count="3">
+<sc-if value="{{ t.shown }}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="Đổi tên {{t.name}}" onClick="{{ t.edit }}" style="position: absolute; left: {{t.x}}; top: {{t.y}}; width: {{t.w}}; height: 28px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: {{t.fw}}; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: text">{{t.name}}</button></sc-if>
+<sc-if value="{{ t.naming }}" hint-placeholder-val="{{ false }}"><input type="text" aria-label="Tên desktop" autofocus value="{{t.name}}" onChange="{{ t.type }}" onBlur="{{ t.done }}" onKeyDown="{{ t.key }}" style="position: absolute; left: {{t.x}}; top: {{t.y}}; width: {{t.w}}; height: 28px; box-sizing: border-box; padding: 0 8px; border: 0; border-radius: 5px; background: rgba(4,16,28,.6); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3), inset 0 -2px 0 {{accent}}; font: inherit; font-size: 14px; text-align: center; color: #ffffff"></sc-if>
+<sc-if value="{{ t.can }}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="Xóa desktop {{t.name}}" onClick="{{ t.del }}" style="position: absolute; left: {{t.dx}}; top: {{t.dy}}; width: 44px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 6px; background: #c9403a; box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); display: grid; place-items: center"><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></span></button></sc-if>
+</sc-for>
+<sc-if value="{{ add.can }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ add.go }}" style="position: absolute; left: {{add.x}}; top: {{add.y}}; width: {{add.w}}; height: {{add.h}}; padding: 8px; border: 1.5px dashed rgba(255,255,255,.55); border-radius: 8px; background: rgba(255,255,255,.07); font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; color: #ffffff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; cursor: pointer"><svg aria-hidden="true" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg><span>Thêm desktop</span></button>
+</sc-if>
+</sc-if>
+<sc-if value="{{ open }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-label="Đóng menu" onClick="{{ close }}" style="position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: rgba(5,16,28,.3)"></button>
+<div data-rise style="position: absolute; left: 4px; right: 4px; bottom: {{panelBottom}}; height: {{panelH}}; max-height: {{panelMax}}; box-sizing: border-box; padding: 8px; border-radius: 10px 10px 0 0; background: {{panel}}; backdrop-filter: {{panelBlur}}; box-shadow: {{rim}}; display: flex; flex-direction: column; gap: 8px; animation: lnRise .2s cubic-bezier(.2,.8,.2,1)">
+<sc-if value="{{ pick }}" hint-placeholder-val="{{ false }}"><div style="flex: none; height: 32px; padding: 0 8px; display: flex; align-items: center; font-size: 15px; font-weight: 600">{{pickText}}</div></sc-if>
+<div style="flex: 1 1 auto; min-height: 0; display: flex; gap: 6px">
+<div onPointerDown="{{ hDown }}" onPointerMove="{{ hMove }}" onPointerUp="{{ hUp }}" onPointerCancel="{{ hUp }}" onContextMenu="{{ noMenu }}" style="flex: 1; min-width: 0; overflow-y: auto; scrollbar-width: none; box-sizing: border-box; padding: 4px; border-radius: 6px; background: {{pane}}; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); display: flex; flex-direction: {{listDir}}">
+<sc-for list="{{list}}" as="a" hint-placeholder-count="8">
+<button type="button" data-app="{{a.name}}" onClick="{{ a.open }}" style="flex: none; width: 100%; height: {{a.h}}; padding: 0 12px 0 7px; border: 0; border-radius: 5px; background: {{a.bg}}; box-shadow: {{a.ring}}; font: inherit; color: #ffffff; text-align: left; display: flex; align-items: center; gap: 12px; cursor: pointer">
+<span style="width: 36px; height: 36px; flex: none; border-radius: 8px; display: grid; place-items: center; background: {{a.tile}}; box-shadow: {{iconRim}}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="rgba(255,255,255,.3)" stroke="#ffffff" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" style="overflow: visible; filter: {{glyphShade}}"><path d="{{a.d}}"></path></svg></span>
+<span style="flex: 1; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><sc-for list="{{a.segs}}" as="s" hint-placeholder-count="1"><span style="font-weight: {{s.w}}; color: {{s.c}}; white-space: pre">{{s.t}}</span></sc-for></span>
+<sc-if value="{{ searching }}" hint-placeholder-val="{{ false }}"><span style="flex: none; font-size: 13px; color: rgba(255,255,255,.82)">{{a.catName}}</span></sc-if>
+</button>
+</sc-for>
+<sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 14px; font-size: 15px; line-height: 23px">Không có app nào khớp. Xóa bớt chữ rồi thử lại.</p></sc-if>
+</div>
+<sc-if value="{{ browsing }}" hint-placeholder-val="{{ true }}">
+<div style="width: 112px; flex: none; display: flex; flex-direction: column">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="10">
+<button type="button" aria-pressed="{{c.on}}" onClick="{{ c.pick }}" style="flex: 1; min-height: 44px; padding: 0 12px; border: 0; border-radius: 5px; background: {{c.bg}}; box-shadow: {{c.ring}}; font: inherit; font-size: 14px; font-weight: {{c.w}}; color: #ffffff; text-align: left; cursor: pointer">{{c.name}}</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{ showPad }}" hint-placeholder-val="{{ true }}">
+<div role="group" aria-label="Lọc theo chữ cái" style="height: 142px; flex: none; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); grid-auto-rows: 44px; gap: 5px 4px">
+<sc-for list="{{letters}}" as="l" hint-placeholder-count="26">
+<button type="button" data-letter="{{l.id}}" disabled="{{l.off}}" onClick="{{ l.tap }}" style="opacity: {{l.op}}; padding: 0; border: 0; border-radius: 5px; background: {{l.bg}}; color: {{l.color}}; box-shadow: {{l.ring}}; font: inherit; font-size: 18px; font-weight: 500; cursor: pointer">{{l.c}}</button>
+</sc-for>
+<sc-if value="{{ canBack }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-label="Xóa một chữ" onClick="{{ back }}" style="grid-column: 9; grid-row: 3; padding: 0; border: 0; border-radius: 5px; background: rgba(5,16,28,.42); box-shadow: {{key3}}; display: grid; place-items: center; cursor: pointer"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13v14H8l-6-7zM12 9.500l5 5M17 9.500l-5 5"></path></svg></button>
+</sc-if>
+</div>
+</sc-if>
+<div style="flex: none; height: 46px; display: flex; gap: 6px">
+<div style="position: relative; flex: 1; min-width: 0"><input type="text" aria-label="Tìm app theo tên" autocomplete="off" placeholder="Tìm app, ví dụ ytb" value="{{q}}" onChange="{{ type }}" onKeyDown="{{ key }}" style="width: 100%; height: 46px; box-sizing: border-box; padding: 0 44px 0 14px; border: 0; border-radius: 6px; background: rgba(4,16,28,.46); box-shadow: inset 0 0 0 1px rgba(255,255,255,.24), inset 0 -2px 0 {{accent}}; font: inherit; font-size: 16px; color: #ffffff">
+<svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; right: 13px; top: 12px; pointer-events: none"><path d="M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L21 21"></path></svg></div>
+<button type="button" aria-label="Cài đặt launcher" onClick="{{ settings }}" style="width: 46px; height: 46px; flex: none; padding: 0; border: 0; border-radius: 6px; background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.24); display: grid; place-items: center; cursor: pointer"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round"><path d="M3 8h7.500M18 8h3M3 16h3M13.500 16H21"></path><circle cx="14.250" cy="8" r="3" fill="rgba(255,255,255,.3)"></circle><circle cx="9.750" cy="16" r="3" fill="rgba(255,255,255,.3)"></circle></svg></button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ widgetSheet }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-label="Đóng bảng widget" onClick="{{ closeSheet }}" style="position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: rgba(5,16,28,.3)"></button>
+<div data-rise style="position: absolute; left: 4px; right: 4px; bottom: {{barH}}; box-sizing: border-box; border-radius: 10px 10px 0 0; background: {{panel}}; backdrop-filter: {{panelBlur}}; box-shadow: {{rim}}; display: flex; flex-direction: column; animation: lnRise .2s cubic-bezier(.2,.8,.2,1); height: 560px; padding: 0 8px 8px">
+<div style="flex: none; height: 44px; padding-left: 14px; display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Thêm widget</h2><button type="button" aria-label="Đóng" onClick="{{ closeSheet }}" style="width: 52px; height: 34px; margin-top: -10px; padding: 0; border: 0; border-radius: 0 0 6px 6px; background: rgba(201,64,58,.92); box-shadow: inset 0 0 0 1px rgba(255,255,255,.42); display: grid; place-items: center; cursor: pointer"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div style="flex: 1; min-height: 0; display: flex; gap: 6px">
+<div style="width: 118px; flex: none; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{owners}}" as="o" hint-placeholder-count="6"><button type="button" aria-pressed="{{o.on}}" onClick="{{ o.go }}" style="flex: none; height: 78px; padding: 0 4px; border: 0; border-radius: 6px; background: {{o.bg}}; box-shadow: {{o.ring}}; font: inherit; font-size: 13px; font-weight: {{o.w}}; color: #ffffff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer"><span style="width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; background: {{o.tile}}; box-shadow: {{iconRim}}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="rgba(255,255,255,.3)" stroke="#ffffff" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" style="overflow: visible; filter: {{glyphShade}}"><path d="{{o.d}}"></path></svg></span><span style="white-space: nowrap">{{o.name}}</span></button></sc-for>
+</div>
+<div style="flex: 1; min-width: 0; overflow-y: auto; scrollbar-width: none; padding: 10px; box-sizing: border-box; border-radius: 6px; background: {{pane}}; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); display: flex; flex-direction: column; gap: 18px">
+<sc-for list="{{shelf}}" as="v" hint-placeholder-count="2">
+<div style="flex: none; display: flex; flex-direction: column; gap: 9px">
+<div style="position: relative; width: {{v.bw}}; height: {{v.bh}}; align-self: center"><div style="width: {{v.w}}; height: {{v.h}}; transform-origin: 0 0; transform: {{v.tf}}">
+<sc-if value="{{ v.isWeather }}" hint-placeholder-val="{{ false }}"><section aria-label="Widget thời tiết" style="width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 10px; background: {{glass}}; backdrop-filter: {{blur}}; box-shadow: {{rim}}; text-shadow: 0 0 5px rgba(6,14,40,.55); padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 8px"><div style="min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Hà Nội</span><span style="font-size: 13px; line-height: 18px; color: rgba(255,255,255,.86)">Nhiều mây, 15–21°</span></div><span style="font-size: 50px; line-height: 54px; font-weight: 300; letter-spacing: -1.5px">19°</span></section></sc-if>
+<sc-if value="{{ v.isCal }}" hint-placeholder-val="{{ false }}"><section aria-label="Widget lịch" style="width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 10px; background: {{glass}}; backdrop-filter: {{blur}}; box-shadow: {{rim}}; text-shadow: 0 0 5px rgba(6,14,40,.55); padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 16px; font-weight: 600">Tháng 12, 2026</span><div style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 1fr; row-gap: 3px; align-items: center; text-align: center; font-size: 14px"><sc-for list="{{days}}" as="d" hint-placeholder-count="39"><span style="line-height: 33px; color: {{d.color}}; font-weight: {{d.weight}}; background: {{d.bg}}; text-shadow: {{d.ts}}; border-radius: 5px">{{d.t}}</span></sc-for></div></section></sc-if>
+<sc-if value="{{ v.isNext }}" hint-placeholder-val="{{ false }}"><section aria-label="Widget việc sắp tới" style="width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 10px; background: {{glass}}; backdrop-filter: {{blur}}; box-shadow: {{rim}}; text-shadow: 0 0 5px rgba(6,14,40,.55); padding: 0 20px; display: flex; align-items: center; gap: 14px"><span style="width: 4px; height: 46px; flex: none; border-radius: 2px; background: #ffb27a"></span><div style="min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 13px; color: rgba(255,255,255,.86)">Sắp tới, 19:00</span><span style="font-size: 16px; font-weight: 600; white-space: nowrap">Ăn tối cả nhà</span></div></section></sc-if>
+<sc-if value="{{ v.isMusic }}" hint-placeholder-val="{{ false }}"><section aria-label="Widget nghe nhạc" style="width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 10px; background: {{glass}}; backdrop-filter: {{blur}}; box-shadow: {{rim}}; text-shadow: 0 0 5px rgba(6,14,40,.55); padding: 0 16px 0 14px; display: flex; align-items: center; gap: 12px"><svg aria-hidden="true" viewBox="0 0 56 56" width="56" height="56" style="flex: none; border-radius: 6px"><rect width="56" height="56" fill="#f0a65a"></rect><circle cx="38" cy="20" r="9" fill="#fff1cf"></circle><path d="M0 44C14 28 24 34 34 42S50 44 56 38V56H0Z" fill="#8d3b2a"></path></svg><div style="flex: 1; min-width: 0"><div style="font-size: 15px; font-weight: 600">Chiều trên bến</div><div style="font-size: 13px; color: rgba(255,255,255,.86)">Không lời</div></div><button type="button" aria-label="Phát nhạc" style="width: 46px; height: 46px; flex: none; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.94); display: grid; place-items: center; cursor: pointer"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="#0d2133"><path d="M8 5l11 7-11 7z"></path></svg></button></section></sc-if>
+<sc-if value="{{ v.isTodo }}" hint-placeholder-val="{{ false }}"><section aria-label="Widget việc cần làm" style="width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 10px; background: {{glass}}; backdrop-filter: {{blur}}; box-shadow: {{rim}}; text-shadow: 0 0 5px rgba(6,14,40,.55); padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between"><span style="font-size: 16px; font-weight: 600">Việc hôm nay</span><div style="display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 22px"><span style="width: 20px; height: 20px; flex: none; border-radius: 4px; background: rgba(255,255,255,.92); display: grid; place-items: center"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#0d2133" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></span><span>Trả lời email khách hàng</span></div><div style="display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 22px"><span style="width: 20px; height: 20px; flex: none; box-sizing: border-box; border-radius: 4px; border: 1.5px solid rgba(255,255,255,.75)"></span><span>Xem lại pull request</span></div><div style="display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 22px"><span style="width: 20px; height: 20px; flex: none; box-sizing: border-box; border-radius: 4px; border: 1.5px solid rgba(255,255,255,.75)"></span><span>Cập nhật báo cáo ngày</span></div><div style="display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 22px"><span style="width: 20px; height: 20px; flex: none; box-sizing: border-box; border-radius: 4px; border: 1.5px solid rgba(255,255,255,.75)"></span><span>Đặt lịch họp tuần sau</span></div></section></sc-if>
+<sc-if value="{{ v.isNote }}" hint-placeholder-val="{{ false }}"><section aria-label="Widget ghi chú" style="width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 10px; background: linear-gradient(165deg, #fbe08a, #f3cf66); color: #35290a; box-shadow: {{rim}};  padding: 16px 18px; font-size: 14px; line-height: 22px"><div style="font-size: 15px; font-weight: 600">Cần mua</div><div>Bóng đèn bếp</div><div>Giấy in A4</div></section></sc-if>
+<sc-if value="{{ v.isBatt }}" hint-placeholder-val="{{ false }}"><section aria-label="Widget pin" style="width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 10px; background: {{glass}}; backdrop-filter: {{blur}}; box-shadow: {{rim}}; text-shadow: 0 0 5px rgba(6,14,40,.55); padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between"><span style="font-size: 14px; color: rgba(255,255,255,.86)">Pin</span><span style="font-size: 44px; line-height: 48px; font-weight: 300; letter-spacing: -1px">72%</span><span style="height: 8px; flex: none; border-radius: 4px; background: rgba(4,16,28,.4)"><span style="display: block; width: 72%; height: 8px; border-radius: 4px; background: #ffffff"></span></span></section></sc-if>
+<sc-if value="{{ v.isPhoto }}" hint-placeholder-val="{{ false }}"><section aria-label="Widget ảnh" style="position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 10px"><svg role="img" aria-label="Ảnh thuyền trên vịnh lúc chiều" viewBox="0 0 388 210" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" style="display: block"><rect width="388" height="210" fill="#e9b48a"></rect><circle cx="286" cy="74" r="26" fill="#fff0d2"></circle><path d="M0 128C24 70 52 60 78 104C96 60 132 48 160 112L190 128Z" fill="#7d8f9e"></path><path d="M200 128C226 84 250 80 274 110C296 74 330 70 356 106L388 120V132H200Z" fill="#93a3ad"></path><rect y="126" width="388" height="84" fill="#4f7486"></rect><path d="M120 126h60l-24 60h-60z" fill="#8a7b74" opacity=".35"></path><path d="M150 164h84l-14 16h-56z" fill="#2c2f38"></path><path d="M190 96v66h-32c4-26 14-50 32-66zM196 104c18 14 28 34 32 58h-32z" fill="#a8452c"></path><path d="M20 160h70M280 150h80M60 190h90M250 192h110" stroke="#dbe6e4" stroke-width="2" opacity=".5"></path></svg><span aria-hidden="true" style="position: absolute; inset: 0; border-radius: 10px; box-shadow: {{edge}}"></span><span style="position: absolute; left: 12px; bottom: 12px; padding: 6px 12px; border-radius: 5px; background: rgba(12,28,44,.66); font-size: 13px; line-height: 18px; font-weight: 500">Ngày này năm trước</span></section></sc-if>
+</div><button type="button" aria-label="Thêm {{v.name}}" onClick="{{ v.add }}" style="position: absolute; inset: 0; width: 100%; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer"></button></div>
+<div style="display: flex; align-items: center; justify-content: space-between"><span><span style="display: block; font-size: 15px; line-height: 20px; font-weight: 600">{{v.name}}</span><span style="display: block; font-size: 13px; line-height: 18px; color: rgba(255,255,255,.86)">{{v.size}}</span></span><button type="button" onClick="{{ v.add }}" style="height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: rgba(255,255,255,.94); font: inherit; font-size: 14px; font-weight: 600; color: #0d2133; cursor: pointer">Thêm</button></div>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ setSheet }}" hint-placeholder-val="{{ false }}">
+<div data-rise style="position: absolute; left: 4px; right: 4px; bottom: {{barH}}; box-sizing: border-box; border-radius: 10px 10px 0 0; background: {{panel}}; backdrop-filter: {{panelBlur}}; box-shadow: {{rim}}; display: flex; flex-direction: column; animation: lnRise .2s cubic-bezier(.2,.8,.2,1); padding: 0 0 12px">
+<div style="padding: 0 8px 0 0"><div style="flex: none; height: 44px; padding-left: 14px; display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Cài đặt launcher</h2><button type="button" aria-label="Đóng" onClick="{{ closeSheet }}" style="width: 52px; height: 34px; margin-top: -10px; padding: 0; border: 0; border-radius: 0 0 6px 6px; background: rgba(201,64,58,.92); box-shadow: inset 0 0 0 1px rgba(255,255,255,.42); display: grid; place-items: center; cursor: pointer"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div></div>
+<div role="group" aria-label="Nhóm cài đặt" style="flex: none; padding: 0 8px; display: flex; box-shadow: inset 0 -1px 0 rgba(255,255,255,.22)"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button type="button" aria-pressed="{{t.on}}" onClick="{{ t.go }}" style="flex: 1; height: 44px; padding: 0; border: 0; background: none; box-shadow: inset 0 -3px 0 {{t.line}}; font: inherit; font-size: 14px; font-weight: {{t.w}}; color: #ffffff; white-space: nowrap; cursor: pointer">{{t.name}}</button></sc-for></div>
+<div style="height: 372px; box-sizing: border-box; overflow-y: auto; scrollbar-width: none; padding: 10px 16px 0">
+<sc-if value="{{ tabLook }}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{sliders}}" as="r" hint-placeholder-count="4"><label style="height: 44px; display: flex; align-items: center; gap: 10px"><span style="width: 84px; flex: none; font-size: 15px">{{r.name}}</span><input type="range" min="0" max="{{r.max}}" value="{{r.v}}" onChange="{{ r.set }}" style="flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: #5cc3ec"><span style="width: 46px; flex: none; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums">{{r.text}}</span></label></sc-for>
+<div style="height: 50px; display: flex; align-items: center; gap: 10px"><span style="width: 84px; flex: none; font-size: 15px">Màu kính</span><sc-for list="{{tints}}" as="c" hint-placeholder-count="4"><button type="button" aria-label="{{c.name}}" aria-pressed="{{c.on}}" onClick="{{ c.go }}" style="width: 50px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer"><span style="width: 42px; height: 30px; border-radius: 6px; background: {{c.c}}; box-shadow: {{c.ring}}"></span></button></sc-for></div>
+<div style="height: 50px; display: flex; align-items: center; gap: 10px"><span style="width: 84px; flex: none; font-size: 15px">Icon</span><sc-for list="{{iconKinds}}" as="k" hint-placeholder-count="2"><button type="button" aria-pressed="{{k.on}}" onClick="{{ k.go }}" style="height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: {{k.bg}}; box-shadow: {{k.ring}}; font: inherit; font-size: 14px; font-weight: {{k.w}}; color: #ffffff; cursor: pointer">{{k.name}}</button></sc-for></div>
+<div style="height: 82px; display: flex; align-items: center; gap: 10px"><span style="width: 84px; flex: none; font-size: 15px">Hình nền</span><sc-for list="{{walls}}" as="w" hint-placeholder-count="3"><button type="button" aria-pressed="{{w.on}}" onClick="{{ w.go }}" style="flex: 1; min-width: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: #ffffff; display: flex; flex-direction: column; align-items: center; gap: 5px; white-space: nowrap; cursor: pointer"><span style="width: 100%; height: 46px; border-radius: 6px; background: {{w.bg}}; box-shadow: {{w.ring}}"></span><span>{{w.name}}</span></button></sc-for></div>
+</sc-if>
+<sc-if value="{{ tabBar }}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 10px"><span style="font-size: 15px">Cỡ taskbar</span><div style="display: flex; gap: 4px"><sc-for list="{{barKinds}}" as="k" hint-placeholder-count="3"><button type="button" aria-pressed="{{k.on}}" onClick="{{ k.go }}" style="height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: {{k.bg}}; box-shadow: {{k.ring}}; font: inherit; font-size: 14px; font-weight: {{k.w}}; color: #ffffff; cursor: pointer">{{k.name}}</button></sc-for></div></div>
+<div style="min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 14px"><span><span style="display: block; font-size: 15px; line-height: 21px">Hiện app vừa mở</span><span style="display: block; font-size: 13px; line-height: 18px; color: rgba(255,255,255,.84)">Lấp các ô còn trống sau app ghim</span></span><button type="button" role="switch" aria-checked="{{swRecent.on}}" aria-label="Hiện app vừa mở" onClick="{{ swRecent.go }}" style="width: 48px; height: 44px; flex: none; padding: 0; border: 0; background: none; display: grid; align-items: center; cursor: pointer"><span style="width: 48px; height: 28px; box-sizing: border-box; padding: 4px; border-radius: 7px; background: {{swRecent.bg}}; box-shadow: {{key3}}"><span style="display: block; width: 20px; height: 20px; border-radius: 4px; background: {{swRecent.knob}}; transform: translateX({{swRecent.x}}); transition: transform .15s"></span></span></button></div>
+<h3 style="margin: 10px 0 4px; font-size: 14px; font-weight: 600">App ghim, theo thứ tự trên taskbar</h3>
+<sc-for list="{{pinRows}}" as="p" hint-placeholder-count="3"><div style="height: 48px; display: flex; align-items: center; gap: 12px"><span style="width: 34px; height: 34px; flex: none; border-radius: 8px; display: grid; place-items: center; background: {{p.tile}}; box-shadow: {{iconRim}}"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="rgba(255,255,255,.3)" stroke="#ffffff" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" style="overflow: visible; filter: {{glyphShade}}"><path d="{{p.d}}"></path></svg></span><span style="flex: 1; font-size: 15px">{{p.name}}</span><button type="button" aria-label="Đưa {{p.name}} lên trước" disabled="{{p.upOff}}" onClick="{{ p.up }}" style="width: 44px; height: 44px; padding: 0; border: 0; background: none; opacity: {{p.op}}; display: grid; place-items: center; cursor: pointer"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"></path></svg></button><button type="button" aria-label="Bỏ ghim {{p.name}}" onClick="{{ p.off }}" style="width: 44px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div></sc-for>
+<sc-if value="{{ noPins }}" hint-placeholder-val="{{ false }}"><p style="margin: 8px 0; font-size: 15px; line-height: 22px">Chưa ghim app nào.</p></sc-if>
+<p style="margin: 8px 0 0; font-size: 13px; line-height: 19px; color: rgba(255,255,255,.86)">Để ghim thêm, giữ một app rồi chọn Ghim vào taskbar. Tối đa 6 app.</p>
+</sc-if>
+<sc-if value="{{ tabFind }}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 14px"><span><span style="display: block; font-size: 15px; line-height: 21px">Tự mở khi còn 1 app</span><span style="display: block; font-size: 13px; line-height: 18px; color: rgba(255,255,255,.84)">Chỉ khi bấm chữ cái, không áp dụng khi gõ</span></span><button type="button" role="switch" aria-checked="{{swAuto.on}}" aria-label="Tự mở khi còn 1 app" onClick="{{ swAuto.go }}" style="width: 48px; height: 44px; flex: none; padding: 0; border: 0; background: none; display: grid; align-items: center; cursor: pointer"><span style="width: 48px; height: 28px; box-sizing: border-box; padding: 4px; border-radius: 7px; background: {{swAuto.bg}}; box-shadow: {{key3}}"><span style="display: block; width: 20px; height: 20px; border-radius: 4px; background: {{swAuto.knob}}; transform: translateX({{swAuto.x}}); transition: transform .15s"></span></span></button></div><div style="min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 14px"><span><span style="display: block; font-size: 15px; line-height: 21px">Kết quả tốt nhất ở dưới cùng</span><span style="display: block; font-size: 13px; line-height: 18px; color: rgba(255,255,255,.84)">Gần ngón cái hơn</span></span><button type="button" role="switch" aria-checked="{{swBest.on}}" aria-label="Kết quả tốt nhất ở dưới cùng" onClick="{{ swBest.go }}" style="width: 48px; height: 44px; flex: none; padding: 0; border: 0; background: none; display: grid; align-items: center; cursor: pointer"><span style="width: 48px; height: 28px; box-sizing: border-box; padding: 4px; border-radius: 7px; background: {{swBest.bg}}; box-shadow: {{key3}}"><span style="display: block; width: 20px; height: 20px; border-radius: 4px; background: {{swBest.knob}}; transform: translateX({{swBest.x}}); transition: transform .15s"></span></span></button></div>
+<p style="margin: 10px 0 0; font-size: 13px; line-height: 19px; color: rgba(255,255,255,.86)">Để đổi danh mục, giữ app trong menu Start rồi chọn Đổi danh mục.</p>
+</sc-if>
+<sc-if value="{{ tabDesk }}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 14px"><span><span style="display: block; font-size: 15px; line-height: 21px">Hiện tên dưới icon</span></span><button type="button" role="switch" aria-checked="{{swLabels.on}}" aria-label="Hiện tên dưới icon" onClick="{{ swLabels.go }}" style="width: 48px; height: 44px; flex: none; padding: 0; border: 0; background: none; display: grid; align-items: center; cursor: pointer"><span style="width: 48px; height: 28px; box-sizing: border-box; padding: 4px; border-radius: 7px; background: {{swLabels.bg}}; box-shadow: {{key3}}"><span style="display: block; width: 20px; height: 20px; border-radius: 4px; background: {{swLabels.knob}}; transform: translateX({{swLabels.x}}); transition: transform .15s"></span></span></button></div>
+<h3 style="margin: 10px 0 8px; font-size: 14px; font-weight: 600">Bố cục</h3>
+<div style="display: flex; gap: 8px"><button type="button" onClick="{{ backup }}" style="height: 50px; padding: 0 17px; border: 0; border-radius: 6px; background: rgba(255,255,255,.13); color: #ffffff; box-shadow: {{key3}}; font: inherit; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 9px; cursor: pointer"><span>Sao lưu</span></button><button type="button" onClick="{{ restore }}" style="height: 50px; padding: 0 17px; border: 0; border-radius: 6px; background: rgba(255,255,255,.13); color: #ffffff; box-shadow: {{key3}}; font: inherit; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 9px; cursor: pointer"><span>Khôi phục</span></button></div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ showDots }}" hint-placeholder-val="{{ true }}">
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: {{dotsAt}}; display: flex; justify-content: center; gap: 5px"><sc-for list="{{dots}}" as="d" hint-placeholder-count="3"><span style="width: {{d.w}}; height: 3px; background: {{d.c}}; transition: {{dotMove}}"></span></sc-for></div>
+</sc-if>
+<nav aria-label="Taskbar" style="position: absolute; left: 0; right: 0; bottom: 0; height: {{barH}}; transition: {{barMove}}; box-sizing: border-box; padding: 0 8px; background: {{barGlass}}; backdrop-filter: {{blur}}; box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 -1px 0 rgba(3,14,26,.55); display: flex; align-items: center">
+<sc-if value="{{ normalBar }}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-label="Mở danh sách app" aria-expanded="{{open}}" onClick="{{ toggle }}" onPointerDown="{{ sDown }}" onPointerMove="{{ sMove }}" onPointerUp="{{ sUp }}" onPointerCancel="{{ sUp }}" onContextMenu="{{ noMenu }}" style="width: {{bz.start}}; height: {{bz.start}}; margin-right: 5px; flex: none; box-sizing: border-box; padding: 0; border: 2.5px solid transparent; border-radius: 50%; background: {{startBg}}; box-shadow: {{startRing}}; display: grid; place-items: center; touch-action: none; cursor: pointer"><svg aria-hidden="true" viewBox="0 0 24 24" width="{{bz.lotus}}" height="{{bz.lotus}}"><path d="M3.500 9.500c4.600 0 7.700 2.900 8.300 8.500c-5.600 0-8.300-3.200-8.300-8.500z" fill="#9fe2ff"></path><path d="M20.500 9.500c-4.600 0-7.700 2.900-8.300 8.500c5.600 0 8.300-3.200 8.300-8.500z" fill="#9fe2ff"></path><path d="M12 4c3.400 4.400 3.400 9.600 0 14c-3.400-4.400-3.400-9.600 0-14z" fill="#ffffff"></path></svg></button>
+<button type="button" aria-label="Xem tất cả desktop" aria-pressed="{{over}}" onClick="{{ showAll }}" style="width: {{bz.view}}; height: {{bz.cellH}}; flex: none; padding: 0; border: 0; border-radius: 5px; background: {{viewBg}}; box-shadow: {{viewRing}}; display: grid; place-items: center; cursor: pointer"><svg aria-hidden="true" viewBox="0 0 24 24" width="{{bz.viewIcon}}" height="{{bz.viewIcon}}" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"><path d="M8 8V4.500h12.500v11H17"></path><path d="M3.500 8.500h13v11h-13z" fill="rgba(255,255,255,.25)"></path></svg></button>
+<span aria-hidden="true" style="width: 1px; height: {{bz.line}}; margin: 0 6px 0 4px; flex: none; background: rgba(255,255,255,.32)"></span>
+<div onPointerDown="{{ hDown }}" onPointerMove="{{ hMove }}" onPointerUp="{{ hUp }}" onPointerCancel="{{ hUp }}" onContextMenu="{{ noMenu }}" style="flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; display: flex; justify-content: space-between; gap: 6px">
+<sc-for list="{{tasks}}" as="t" hint-placeholder-count="6">
+<button type="button" data-task="{{t.name}}" aria-label="{{t.label}}" onClick="{{ t.open }}" style="position: relative; width: {{bz.cellW}}; height: {{bz.cellH}}; flex: none; box-sizing: border-box; padding: 0 0 5px; border: 0; border-radius: 5px; background: {{t.plate}}; box-shadow: {{t.ring}}; display: grid; place-items: center; cursor: pointer"><span style="width: {{bz.icon}}; height: {{bz.icon}}; border-radius: {{bz.round}}; display: grid; place-items: center; background: {{t.tile}}; box-shadow: {{iconRim}}"><svg aria-hidden="true" viewBox="0 0 24 24" width="{{bz.glyph}}" height="{{bz.glyph}}" fill="rgba(255,255,255,.3)" stroke="#ffffff" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" style="overflow: visible; filter: {{glyphShade}}"><path d="{{t.d}}"></path></svg></span><span aria-hidden="true" style="position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); width: {{t.line}}; height: 3px; border-radius: 2px; background: {{accent}}; transition: {{dotMove}}"></span></button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ editBar }}" hint-placeholder-val="{{ false }}"><div style="flex: 1; display: flex; align-items: center; gap: 8px"><button type="button" onClick="{{ editWidget }}" style="height: 50px; padding: 0 17px; border: 0; border-radius: 6px; background: rgba(255,255,255,.13); color: #ffffff; box-shadow: {{key3}}; font: inherit; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 9px; cursor: pointer"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"></path></svg><span>Widget</span></button><button type="button" onClick="{{ editApp }}" style="height: 50px; padding: 0 17px; border: 0; border-radius: 6px; background: rgba(255,255,255,.13); color: #ffffff; box-shadow: {{key3}}; font: inherit; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 9px; cursor: pointer"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg><span>App</span></button><span style="flex: 1"></span><button type="button" onClick="{{ editDone }}" style="height: 50px; padding: 0 17px; border: 0; border-radius: 6px; background: rgba(255,255,255,.94); color: #0d2133; box-shadow: {{key3}}; font: inherit; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 9px; cursor: pointer"><span>Xong</span></button></div></sc-if>
+<sc-if value="{{ dropBar }}" hint-placeholder-val="{{ false }}"><div style="flex: 1; align-self: stretch; display: flex; gap: 8px"><sc-if value="{{ twoZones }}" hint-placeholder-val="{{ true }}"><div style="flex: 1; align-self: stretch; margin: 8px 0; border-radius: 6px; background: {{pinBg}}; box-shadow: {{key3}}; display: flex; align-items: center; justify-content: center; gap: 9px; font-size: 14px; font-weight: 500"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 3 4H7l3-4zM12 13v8"></path></svg><span>Ghim taskbar</span></div></sc-if><div style="flex: 1; align-self: stretch; margin: 8px 0; border-radius: 6px; background: {{trashBg}}; box-shadow: {{key3}}; display: flex; align-items: center; justify-content: center; gap: 9px; font-size: 14px; font-weight: 500"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"></path></svg><span>Gỡ khỏi desktop</span></div></div></sc-if>
+</nav>
+<sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-label="Đóng menu" onClick="{{ closeMenu }}" style="position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: rgba(5,16,28,.22)"></button>
+<div data-rise style="position: absolute; left: {{m.x}}; top: {{m.y}}; width: {{m.w}}; box-sizing: border-box; padding: 4px; border-radius: 8px; background: {{menuGlass}}; backdrop-filter: {{panelBlur}}; box-shadow: {{rim}}; animation: lnPop .14s ease-out">
+<sc-if value="{{ menuHead }}" hint-placeholder-val="{{ false }}"><div style="height: 52px; padding: 0 10px; display: flex; align-items: center; gap: 11px"><span style="width: 34px; height: 34px; flex: none; border-radius: 8px; display: grid; place-items: center; background: {{m.tile}}; box-shadow: {{iconRim}}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="rgba(255,255,255,.3)" stroke="#ffffff" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" style="overflow: visible; filter: {{glyphShade}}"><path d="{{m.d}}"></path></svg></span><span style="min-width: 0"><span style="display: block; font-size: 15px; line-height: 20px; font-weight: 600; white-space: nowrap">{{m.head}}</span><span style="display: block; font-size: 12px; line-height: 16px; color: rgba(255,255,255,.84)">{{m.cat}}</span></span></div></sc-if>
+<sc-for list="{{m.rows}}" as="r" hint-placeholder-count="5"><button type="button" onClick="{{ r.go }}" style="width: 100%; height: 44px; padding: 0 10px; border: 0; background: none; box-shadow: {{r.line}}; font: inherit; font-size: 15px; color: #ffffff; text-align: left; display: flex; align-items: center; gap: 13px; cursor: pointer"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="rgba(255,255,255,.3)" stroke="#ffffff" stroke-width="1.60" stroke-linecap="round" stroke-linejoin="round" style="overflow: visible; filter: {{glyphShade}}"><path d="{{r.d}}"></path></svg><span style="white-space: nowrap">{{r.label}}</span></button></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; right: 8px; bottom: {{toastAt}}; min-height: 46px; box-sizing: border-box; padding: 0 6px 0 18px; border-radius: 7px; background: rgba(255,255,255,.96); color: #0d2133; font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: 0 0 0 1px rgba(3,14,26,.4); display: flex; align-items: center; gap: 6px"><span style="padding-right: 12px">{{toastText}}</span><sc-if value="{{ canUndo }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ undo }}" style="height: 44px; padding: 0 12px; border: 0; background: none; font: inherit; color: #0b5c8a; cursor: pointer">Hoàn tác</button></sc-if></div>
+</sc-if>
+<sc-if value="{{ demoSlide }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" viewBox="0 0 412 869" width="412" height="869" style="position: absolute; left: 0; top: 0; pointer-events: none"><path d="M52 792C96 712 200 638 292 614C316 604 296 574 268 558" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 13" opacity=".95"></path><circle cx="256" cy="550" r="25" fill="#ffffff" opacity=".32"></circle><circle cx="256" cy="550" r="25" fill="none" stroke="#ffffff" stroke-width="2"></circle></svg>
+</sc-if>
+<sc-if value="{{ demoDrag }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" viewBox="0 0 412 869" width="412" height="869" style="position: absolute; left: 0; top: 0; pointer-events: none"><circle cx="300" cy="566" r="25" fill="#ffffff" opacity=".32"></circle><circle cx="300" cy="566" r="25" fill="none" stroke="#ffffff" stroke-width="2"></circle></svg>
+</sc-if>
+<sc-if value="{{ kb }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 290px; background: #16293a; color: #c6d4df; font-size: 15px; display: grid; place-items: center">Bàn phím của máy</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"screen": {"editor": "enum", "options": ["desktop", "desktop2", "desktop3", "all", "start", "slide", "type", "menu", "appmenu", "widgets", "edit", "drag", "settings", "settingsbar"], "default": "desktop", "section": "Trạng thái"}, "clear": {"editor": "range", "min": 0, "max": 100, "step": 5, "unit": "%", "default": 95, "section": "Kính"}, "blur": {"editor": "range", "min": 0, "max": 40, "step": 1, "unit": "px", "default": 4, "section": "Kính"}, "shine": {"editor": "range", "min": 0, "max": 100, "step": 5, "unit": "%", "default": 60, "section": "Kính"}, "spectrum": {"editor": "range", "min": 0, "max": 100, "step": 5, "unit": "%", "default": 60, "section": "Kính"}, "tint": {"editor": "color", "options": ["#0e1f4c", "#14607f", "#5a2350", "#30363d"], "default": "#0e1f4c", "section": "Kính"}, "icons": {"editor": "enum", "options": ["màu gốc", "kính"], "default": "màu gốc", "section": "Kính"}, "bar": {"editor": "enum", "options": ["nhỏ", "vừa", "lớn"], "default": "vừa", "section": "Taskbar"}, "autoOpen": {"editor": "boolean", "default": false, "section": "Tìm app"}, "$preview": {"width": 412, "height": 869}}'>
+const G = {
+book:'M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14',
+phone:'M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z',
+chat:'M4 5h16v11H10l-5 4v-4H4z', mail:'M3 6h18v12H3zM3 7l9 7 9-7', send:'M3 11l18-7-6 17-4-7zM11 14l10-10',
+cam:'M4 8h4l2-3h4l2 3h4v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
+photo:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01', play:'M3 6h18v12H3zM10 9l5 3-5 3z',
+music:'M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',
+pin:'M12 21s7-6.500 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12zM12 11.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',
+cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', bank:'M3 9l9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18',
+bag:'M5 8h14l1 12H4zM9 8a3 3 0 0 1 6 0', car:'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2',
+globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3.500 4 3.500 14 0 18M12 3c-3.500 4-3.500 14 0 18',
+tune:'M10.10 5.16L10.33 2.55L13.67 2.55L13.90 5.16L15.50 5.82L17.51 4.14L19.86 6.49L18.18 8.50L18.84 10.10L21.45 10.33L21.45 13.67L18.84 13.90L18.18 15.50L19.86 17.51L17.51 19.86L15.50 18.18L13.90 18.84L13.67 21.45L10.33 21.45L10.10 18.84L8.50 18.18L6.49 19.86L4.14 17.51L5.82 15.50L5.16 13.90L2.55 13.67L2.55 10.33L5.16 10.10L5.82 8.50L4.14 6.49L6.49 4.14L8.50 5.82zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+calc:'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01',
+doc:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6', folder:'M3 6h6l2 2h10v11H3z',
+user:'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.500 3.500-7 8-7s8 2.500 8 7',
+code:'M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14', hash:'M9 4L7 20M17 4l-2 16M4 9h17M3 15h17',
+wallet:'M4 7h15v12H4zM4 7l11-3v3M15 13h4', cut:'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 8l12 11M8 16L20 5',
+sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+star:'M12 3v18M3 12h18M5.600 5.600l12.800 12.800M18.400 5.600L5.600 18.400'
+};
+const CATS = [['hay','Hay dùng'],['lienlac','Liên lạc'],['viec','Công việc'],['tien','Tài chính'],['choi','Giải trí'],['di','Đi lại'],['mua','Mua sắm'],['anh','Ảnh'],['cu','Công cụ'],['all','Tất cả']];
+// tên, danh mục, hình, màu, mức hay dùng
+const APPS = [
+['Zalo','lienlac','chat','#1c6fd6',9],['Messenger','lienlac','chat','#7a4be0',6],['Telegram','lienlac','send','#2592c9',5],['Điện thoại','lienlac','phone','#2a9d52',7],['Danh bạ','lienlac','user','#c26a1e',3],['Tin nhắn','lienlac','chat','#2f7fc2',4],
+['Gmail','viec','mail','#c93c33',8],['Lịch','viec','cal','#2768c4',6],['Slack','viec','hash','#6b2f6e',5],['GitHub','viec','code','#39424d',5],['Google Drive','viec','folder','#2b8a57',4],['Tài liệu','viec','doc','#3a66b8',2],
+['MB Bank','tien','bank','#2343b0',8],['Vietcombank','tien','bank','#1f7f47',4],['MoMo','tien','wallet','#b02a77',5],['Techcombank','tien','bank','#c4302b',2],
+['YouTube','choi','play','#cc2b23',9],['Spotify','choi','music','#1f8f4c',6],['Netflix','choi','play','#8f1c1c',3],['TikTok','choi','music','#22262c',3],
+['Google Maps','di','pin','#2a8f5a',8],['Grab','di','car','#148a45',5],['Be','di','car','#b98a06',2],['Vietmap','di','pin','#2a62c9',4],
+['Shopee','mua','bag','#d24a26',7],['Lazada','mua','bag','#3240a8',2],['Tiki','mua','bag','#1f78cf',2],
+['Máy ảnh','anh','cam','#5a6672',8],['Thư viện ảnh','anh','photo','#b8478f',6],['CapCut','anh','cut','#2b3036',2],
+['Cài đặt','cu','tune','#5e6f80',5],['Đồng hồ','cu','clock','#3d4c86',4],['Máy tính','cu','calc','#3b7d74',4],['Thời tiết','cu','sun','#2f86bd',3],['Chrome','cu','globe','#c98a14',9],['Claude','cu','star','#c0603f',5],['File của bạn','cu','folder','#b8891c',3],['Ghi chú','cu','doc','#a8861a',4],
+['Instagram','lienlac','cam','#b8377a',4],['WhatsApp','lienlac','phone','#1f9a57',2],['Outlook','viec','mail','#1f6bbf',3],['Excel','viec','doc','#1d7a48',3],['Jira','viec','hash','#2a5fc4',3],['PowerPoint','viec','doc','#c0492b',2],
+['Reddit','choi','chat','#d1502a',3],['Kindle','choi','book','#2b5f86',2],['Quizlet','viec','book','#4a55c8',2],['Xanh SM','di','car','#1b9aa0',4],['UNIQLO','mua','bag','#c22f2f',1]
+];
+const plain = (s) => s.replace(/đ/g,'d').replace(/Đ/g,'D').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const DB = APPS.map(([name,cat,g,color,use]) => {
+  const n = name.normalize('NFC'), p = plain(n), low = p.toLowerCase();
+  const heads = [];
+  for (let i = 0; i < p.length; i++) if (i === 0 || p[i-1] === ' ' || (/[A-Z]/.test(p[i]) && /[a-z]/.test(p[i-1]))) heads.push(i);
+  return { name: n, low, heads, cat, use, color, d: G[g], catName: (CATS.find((c) => c[0] === cat) || [])[1] };
+});
+// Bấm chữ: mỗi chữ phải nối tiếp chữ trước hoặc mở đầu một từ sau đó
+function ends(a, q) {
+  let set = a.heads.filter((i) => a.low[i] === q[0]);
+  for (let k = 1; k < q.length; k++) {
+    const nx = new Set();
+    set.forEach((p) => { if (a.low[p+1] === q[k]) nx.add(p+1); a.heads.forEach((h) => { if (h > p && a.low[h] === q[k]) nx.add(h); }); });
+    set = [...nx];
+  }
+  return set;
+}
+// Gõ: khớp mờ theo thứ tự, ưu tiên đầu từ và chữ liền nhau
+function fuzzy(a, q) {
+  const memo = {};
+  const go = (k, from, prev) => {
+    if (k === q.length) return { s: 0, at: [] };
+    const id = k + '_' + from + '_' + (prev === from - 1 ? 1 : 0);
+    if (memo[id] !== undefined) return memo[id];
+    let best = null;
+    for (let i = from; i < a.low.length; i++) {
+      if (a.low[i] !== q[k]) continue;
+      const r = go(k + 1, i + 1, i);
+      if (!r) continue;
+      const s = r.s + 1 + (a.heads.includes(i) ? 4 : 0) + (k > 0 && prev === i - 1 ? 3 : 0) - i * .05;
+      if (!best || s > best.s) best = { s, at: [i, ...r.at] };
+    }
+    return (memo[id] = best);
+  };
+  return go(0, 0, -9);
+}
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1, 7), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
+const mix = (hex, to, t) => { const n = parseInt(hex.slice(1, 7), 16); return 'rgb(' + [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (to - v) * t)).join(',') + ')'; };
+const byName = (n) => DB.find((x) => x.name === n);
+const NAMES = { main: 'Chính', work: 'Công việc', fun: 'Giải trí' };
+const SW = 412, CW = 100, CH = 52, X0 = 6, Y0 = 42, COLS = 4, ROWS = 14, PH = 780;
+// Cỡ taskbar: cao, nút Start, nút xem desktop, ô app, icon, số ô vừa màn hình
+const BARS = { 'nhỏ': [64, 46, 40, 44, 33, 6], 'vừa': [76, 56, 44, 51, 42, 5], 'lớn': [88, 66, 46, 62, 51, 4] };
+// Widget: tên, app chủ, cỡ mặc định và cỡ nhỏ nhất (cột x nửa hàng)
+const KIND = {
+  weather: ['Thời tiết', 'Thời tiết', 3, 2, 2, 2], cal: ['Lịch tháng', 'Lịch', 3, 6, 3, 6], next: ['Sắp tới', 'Lịch', 3, 2, 2, 2], todo: ['Việc hôm nay', 'Lịch', 4, 4, 3, 4],
+  music: ['Đang phát', 'Spotify', 3, 2, 3, 2], note: ['Ghi chú dán', 'Ghi chú', 2, 3, 2, 2], batt: ['Pin', 'Cài đặt', 2, 3, 2, 3], photo: ['Ảnh ngày này', 'Thư viện ảnh', 4, 5, 2, 3]
+};
+const icon = (id, p, n, c, r) => ({ id, p, k: 'icon', n, c, r, w: 1, h: 2 });
+const widget = (id, p, k, c, r, w, h) => ({ id, p, k, c, r, w: w || KIND[k][2], h: h || KIND[k][3] });
+const ITEMS = [
+  ...['Điện thoại', 'Máy ảnh', 'MB Bank', 'Google Maps', 'Gmail', 'Shopee', 'Cài đặt'].map((n, i) => icon('a' + i, 'main', n, 0, i * 2)),
+  widget('w1', 'main', 'weather', 1, 0), widget('w2', 'main', 'cal', 1, 2), widget('w3', 'main', 'next', 1, 8), widget('w4', 'main', 'music', 1, 10),
+  widget('w5', 'work', 'todo', 0, 0), widget('w6', 'work', 'note', 0, 4), widget('w7', 'work', 'batt', 2, 4),
+  ...['Gmail', 'Slack', 'GitHub', 'Google Drive', 'Lịch', 'Tài liệu', 'Claude', 'Ghi chú'].map((n, i) => icon('b' + i, 'work', n, i % 4, 7 + 2 * (i >> 2))),
+  widget('w8', 'fun', 'photo', 0, 0), widget('w9', 'fun', 'music', 0, 5, 4, 2),
+  ...['YouTube', 'Spotify', 'Netflix', 'TikTok', 'Thư viện ảnh', 'CapCut', 'Lazada', 'Tiki'].map((n, i) => icon('c' + i, 'fun', n, i % 4, 7 + 2 * (i >> 2)))
+];
+const WALLS = {
+  dai: ['Dải màu', '#17366e', '#2166a0', '#2f7fd0', '#1b4690', '#3a63cc', '#7d55c8', '#43409e', '#b8367c', '#dd6a3e', '#c23d72', '#3a55b0', '#1a2f6c', '#23397c', '#101c42'],
+  bien: ['Biển sâu', '#123a52', '#1f6680', '#267f97', '#134a63', '#0f5266', '#2a93a0', '#12596e', '#1b6f86', '#3aa38f', '#176477', '#1c6480', '#0f3a54', '#14455f', '#0b2437'],
+  chieu: ['Chiều muộn', '#3a2158', '#7a3568', '#8c3f7e', '#4a2566', '#b0445f', '#d3754a', '#8d3562', '#c9583c', '#d98a3e', '#a83c4a', '#5d2c68', '#2d1845', '#3a1c50', '#1a0e2c']
+};
+const TINTS = [['#0e1f4c', 'Xanh đêm'], ['#14607f', 'Xanh biển'], ['#5a2350', 'Mận'], ['#30363d', 'Khói']];
+const SHORT = { 'Máy ảnh': ['Chụp chân dung', 'Quay video'], 'Google Maps': ['Chỉ đường về nhà', 'Chỉ đường đi làm'], 'Gmail': ['Soạn thư'], 'YouTube': ['Tìm kiếm', 'Kênh đăng ký'], 'Chrome': ['Tab mới', 'Tab ẩn danh'], 'Zalo': ['Quét mã QR'] };
+const I = { widget: 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z', plus: 'M12 5v14M5 12h14', move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', wall: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4', tune: 'M3 8h18M3 16h18M9 5v6M15 13v6', pin: 'M9 3h6l-1 6 3 4H7l3-4zM12 13v8', off: 'M4 4l16 16M9 3h6l-1 6 3 4H7l3-4z', tag: 'M4 4h8l8 8-8 8-8-8zM8 8h.01', info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01', trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', go: 'M5 12h13M13 6l6 6-6 6', back: 'M19 12H6M11 6l-6 6 6 6', desk: 'M3 5h18v11H3zM9 20h6M12 16v4' };
+
+const over2 = (a, b) => a.c < b.c + b.w && b.c < a.c + a.w && a.r < b.r + b.h && b.r < a.r + a.h;
+// Tìm chỗ trống gần nhất cho một ô có cỡ w x h
+function freeSpot(taken, it) {
+  let best = null;
+  for (let r = 0; r + it.h <= ROWS; r++) for (let c = 0; c + it.w <= COLS; c++) {
+    const at = { ...it, c, r };
+    if (taken.some((t) => over2(t, at))) continue;
+    const d = Math.abs(r - it.r) + Math.abs(c - it.c) * 2;
+    if (!best || d < best.d) best = { d, c, r };
+  }
+  return best;
+}
+// Đặt một ô vào vị trí mới, những ô bị đè tự dạt sang chỗ trống gần nhất; null nếu không đủ chỗ
+function arrange(all, me) {
+  const near = all.filter((i) => i.id !== me.id && i.p === me.p), done = [me, ...near.filter((i) => !over2(i, me))], put = { [me.id]: me };
+  for (const m of near.filter((i) => over2(i, me)).sort((a, b) => b.w * b.h - a.w * a.h)) {
+    const s = freeSpot(done, m); if (!s) return null;
+    put[m.id] = { ...m, c: s.c, r: s.r }; done.push(put[m.id]);
+  }
+  return all.map((i) => put[i.id] || i);
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+const BASE = { open: false, over: false, q: '', mode: 'tap', cat: 'hay', page: 0, dx: 0, drag: false, slide: false, hot: '', demo: false, kb: false, order: ['main', 'work', 'fun'], names: NAMES, items: ITEMS, pins: ['Zalo', 'Chrome', 'YouTube'], recent: ['Google Maps', 'Chrome', 'Spotify', 'Gmail', 'Máy ảnh'], cats: {}, edit: false, sel: '', lift: null, plan: undefined, zone: '', menu: null, sheet: '', from: 'Lịch', tab: 'look', set: {}, pick: false, rename: '', thumb: null, toast: '', undo: null, bye: '' };
+const PRESET = {
+  desktop2: { page: 1 }, desktop3: { page: 2 }, all: { over: true }, start: { open: true }, slide: { open: true, slide: true, demo: true, q: 'G' }, type: { open: true, q: 'ytb', mode: 'type', kb: true },
+  menu: { menu: { kind: 'desk', x: 172, y: 716 } }, appmenu: { menu: { kind: 'app', name: 'Google Maps', item: 'a3', x: 84, y: 372 } }, edit: { edit: true, sel: 'w3' },
+  drag: { edit: true, page: 1, demo: true, lift: { id: 'b2', x: 282, y: 540, gx: 50, gy: 40 }, plan: arrange(ITEMS, { ...ITEMS.find((i) => i.id === 'b2'), c: 2, r: 9 }) },
+  widgets: { sheet: 'widgets', page: 2 }, settings: { sheet: 'settings' }, settingsbar: { sheet: 'settings', tab: 'bar' }
+};
+
+class Component extends DCLogic {
+  state = {};
+  view() { return { ...BASE, ...(PRESET[this.props.screen] || {}), ...this.state }; }
+  componentDidMount() {
+    this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.onMq = () => this.forceUpdate();
+    this.mq.addEventListener('change', this.onMq);
+  }
+  componentWillUnmount() { [this.timer, this.hold, this.pend, this.press, this.edge].forEach(clearTimeout); if (this.mq) this.mq.removeEventListener('change', this.onMq); }
+  say(toast, undo) { clearTimeout(this.timer); this.setState({ toast, undo: undo || null }); this.timer = setTimeout(() => this.setState({ toast: '', undo: null }), undo ? 5000 : 1800); }
+  launch(name) {
+    const s = this.view();
+    if (s.pick) { this.addIcon(name); return; }
+    this.setState({ open: false, kb: false, q: '', mode: 'tap', cat: 'hay', slide: false, demo: false, hot: '', menu: null, recent: [name, ...s.recent.filter((x) => x !== name)] });
+    this.say('Đang mở ' + name);
+  }
+  // Thêm ô vào desktop đang xem; hết chỗ thì sang desktop kế tiếp, không còn thì tạo mới
+  addItem(it) {
+    const s = this.view(); let order = s.order;
+    for (let k = 0; k < order.length; k++) {
+      const i = (s.page + k) % order.length, p = order[i], spot = freeSpot(s.items.filter((x) => x.p === p), { ...it, c: 0, r: 0 });
+      if (spot) return this.setState({ items: [...s.items, { ...it, p, c: spot.c, r: spot.r }], page: i, sheet: '', open: false, pick: false, menu: null, edit: true, sel: it.id, q: '' });
+    }
+    const p = 'n' + Date.now();
+    this.setState({ order: [...order, p], names: { ...s.names, [p]: 'Desktop ' + (order.length + 1) }, items: [...s.items, { ...it, p, c: 0, r: 0 }], page: order.length, sheet: '', open: false, pick: false, menu: null, edit: true, sel: it.id, q: '' });
+  }
+  addIcon(n) { this.addItem(icon('u' + Date.now(), '', n, 0, 0)); this.say('Đã thêm ' + n + ' vào desktop'); }
+  remove(id) {
+    const s = this.view(), it = s.items.find((i) => i.id === id); if (!it) return;
+    this.setState({ items: s.items.filter((i) => i.id !== id), sel: '', menu: null, lift: null, plan: undefined, zone: '' });
+    this.say('Đã gỡ ' + (it.n || KIND[it.k][0]), { items: s.items });
+  }
+  pin(name, on) {
+    const s = this.view();
+    if (on && s.pins.includes(name)) return this.say(name + ' đã ở trên taskbar');
+    if (on && s.pins.length >= 6) return this.say('Taskbar đã đủ 6 app ghim');
+    this.setState({ pins: on ? [...s.pins, name] : s.pins.filter((x) => x !== name), menu: null });
+    this.say((on ? 'Đã ghim ' : 'Đã bỏ ghim ') + name, { pins: s.pins });
+  }
+  // Giữ nút Start rồi trượt: qua chữ để lọc, qua app để chọn, nhấc tay để mở
+  beginSlide() { clearTimeout(this.hold); this.sliding = true; this.cur = ''; this.want = ''; this.setState({ open: true, over: false, sheet: '', edit: false, q: '', mode: 'tap', cat: 'hay', slide: true, demo: false, hot: '' }); }
+  probe(x, y) {
+    const el = document.elementFromPoint(x, y);
+    const app = el && el.closest('[data-app]'), key = el && el.closest('[data-letter]');
+    const hot = app ? app.getAttribute('data-app') : '';
+    if (hot !== this.view().hot) this.setState({ hot });
+    const c = key ? key.getAttribute('data-letter') : '';
+    if (c === this.want) return;
+    this.want = c; clearTimeout(this.pend);
+    // dừng một nhịp ngắn mới nhận chữ, để lướt ngang chữ khác không bị đổi
+    if (c && c !== this.cur) this.pend = setTimeout(() => { this.cur = c; this.setState({ q: c }); }, this.cur ? 130 : 50);
+  }
+  size() { return this.view().set.bar || this.props.bar || 'vừa'; }
+  top() { return 869 - BARS[this.size()][0]; }
+  at(e) { const r = e.currentTarget.getBoundingClientRect(), k = SW / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k }; }
+  startLift(f) {
+    const s = this.view(), it = s.items.find((i) => i.id === f.item); if (!it) return;
+    f.axis = 'lift'; this.moved = true;
+    this.setState({ edit: true, demo: false, menu: null, sel: it.id, lift: { id: it.id, gx: f.x - (X0 + it.c * CW), gy: f.y - (Y0 + it.r * CH), x: f.x, y: f.y }, plan: s.items });
+  }
+  moveLift(x, y) {
+    const s = this.view(), l = s.lift; if (!l) return;
+    const it = s.items.find((i) => i.id === l.id), p = s.order[s.page];
+    const zone = y > this.top() - 6 ? (it.k === 'icon' && x < SW / 2 ? 'pin' : 'trash') : '';
+    const c = clamp(Math.round((x - l.gx - X0) / CW), 0, COLS - it.w), r = clamp(Math.round((y - l.gy - Y0) / CH), 0, ROWS - it.h);
+    this.setState({ lift: { ...l, x, y }, zone, plan: zone ? s.items : arrange(s.items, { ...it, p, c, r }) });
+    // giữ ở mép màn hình thì sang desktop bên cạnh
+    const side = x < 16 ? -1 : x > SW - 16 ? 1 : 0;
+    if (side !== this.side) { this.side = side; clearTimeout(this.edge); if (side) this.edge = setTimeout(() => { const v = this.view(), to = v.page + side; this.side = 0; if (v.lift && v.order[to]) { this.setState({ page: to }); this.moveLift(v.lift.x, v.lift.y); } }, 550); }
+  }
+  dropLift() {
+    clearTimeout(this.edge); this.side = 0;
+    const s = this.view(), l = s.lift; if (!l) return;
+    const it = s.items.find((i) => i.id === l.id);
+    if (s.zone === 'trash') return this.remove(l.id);
+    this.setState({ lift: null, plan: undefined, zone: '', items: s.plan || s.items });
+    if (s.zone === 'pin') this.pin(it.n, true);
+    else if (!s.plan) this.say('Desktop này không đủ chỗ');
+  }
+  resize(f, x, y) {
+    const s = this.view(), o = f.box, k = KIND[o.k], dc = Math.round((x - f.x) / CW), dr = Math.round((y - f.y) / CH), n = { ...o };
+    if (f.dir === 'e') n.w = clamp(o.w + dc, k[4], COLS - o.c);
+    if (f.dir === 's') n.h = clamp(o.h + dr, k[5], ROWS - o.r);
+    if (f.dir === 'w') { n.w = clamp(o.w - dc, k[4], o.c + o.w); n.c = o.c + o.w - n.w; }
+    if (f.dir === 'n') { n.h = clamp(o.h - dr, k[5], o.r + o.h); n.r = o.r + o.h - n.h; }
+    const plan = arrange(f.items, n); if (plan) this.setState({ items: plan });
+  }
+  renderVals() {
+    const s = this.view(), set = s.set, P = this.props;
+    const opt = (k, d) => set[k] ?? P[k] ?? d;
+    const clearV = opt('clear', 95), blurPx = opt('blur', 4), shineV = opt('shine', 60), specV = opt('spectrum', 60), tint = opt('tint', '#0e1f4c');
+    const clear = clearV / 100, shine = shineV / 100, hue = specV / 100, auto = opt('autoOpen', false), glassIcons = opt('icons', 'màu gốc') === 'kính';
+    const labels = opt('labels', true), showRecent = opt('recents', true), bestLow = opt('bestLow', true), wallId = opt('wall', 'dai');
+    const calm = !!(this.mq && this.mq.matches);
+    const { open, over, page, q, mode, slide, edit, sheet, lift, menu } = s;
+    const kb = s.kb && open, n = s.order.length, put = (o) => this.setState(o), save = (o) => this.setState({ set: { ...this.view().set, ...o } });
+    const catOf = (a) => s.cats[a.name] || a.cat, catName = (id) => (CATS.find((c) => c[0] === id) || [])[1];
+    const key = plain(q.normalize('NFC')).toLowerCase().replace(/\s+/g, ''), searching = key.length > 0;
+    const tile = (a) => glassIcons ? 'linear-gradient(150deg, rgba(255,255,255,.4), rgba(255,255,255,.1) 60%, rgba(255,255,255,.2))' : 'linear-gradient(160deg, ' + mix(a.color, 255, .2) + ' 0%, ' + a.color + ' 48%, ' + mix(a.color, 0, .2) + ' 100%)';
+    // Kính kiểu Aero: vệt sáng chéo, viền sáng trong và viền tối ngoài, không bóng đổ
+    const w = (a) => 'rgba(255,255,255,' + (a * shine).toFixed(3) + ')';
+    const streak = 'linear-gradient(118deg, ' + [[0,.3],[14,.1],[14.6,.3],[31,.2],[31.6,.02],[37,.02],[37.6,.2],[43,.14],[43.6,0],[70,0],[70.6,.12],[84,.06],[84.6,0],[100,0]].map(([at, a]) => w(a) + ' ' + at + '%').join(', ') + '), ';
+    const tone = (rgb, a) => 'rgba(' + rgb + ',' + (a * hue).toFixed(3) + ')';
+    const band = (m) => 'linear-gradient(98deg, ' + tone('40,170,255', .42 * m) + ' 0%, ' + tone('110,110,255', .4 * m) + ' 32%, ' + tone('225,80,190', .4 * m) + ' 64%, ' + tone('255,140,70', .42 * m) + ' 100%), ';
+    const edge = 'inset 0 0 0 1px rgba(255,255,255,.34), inset 0 1px 0 rgba(255,255,255,.4)', rim = edge + ', 0 0 0 1px rgba(3,14,26,.42)', plate = 'inset 0 0 0 1px rgba(255,255,255,.3)';
+    const T = .7 * (1 - clear) + .03;
+    const find = (k, m) => DB.filter((a) => a.name !== s.bye).map((a) => ({ a, r: fuzzy(a, k) })).filter((x) => x.r && (m === 'type' || ends(x.a, k).length)).sort((x, y) => (y.r.s + y.a.use * .15) - (x.r.s + x.a.use * .15));
+    const hits = searching ? find(key, mode) : [];
+    const hot = s.demo && hits[0] ? hits[0].a.name : s.hot;
+    let rows;
+    const apps = DB.filter((a) => a.name !== s.bye);
+    if (searching) rows = hits.map((x, i) => ({ ...x.a, at: x.r.at, top: i === 0 }));
+    else if (s.cat === 'hay') rows = [...apps].sort((a, b) => b.use - a.use).slice(0, 9);
+    else rows = apps.filter((a) => s.cat === 'all' || catOf(a) === s.cat).sort((a, b) => a.low < b.low ? -1 : 1);
+    const list = rows.map((a) => {
+      const segs = [];
+      [...a.name].forEach((ch, i) => { const on = !!a.at && a.at.includes(i); const l = segs[segs.length - 1]; if (l && l.on === on) l.t += ch; else segs.push({ on, t: ch, w: on ? 600 : 400, c: on ? '#ffd3ae' : '#ffffff' }); });
+      const isHot = hot === a.name, lit = slide && hot ? isHot : a.top;
+      return { ...a, tile: tile(a), segs, catName: catName(catOf(a)), h: a.top ? '54px' : '48px', bg: isHot ? 'rgba(255,255,255,.3)' : lit ? 'rgba(255,255,255,.15)' : 'transparent', ring: isHot || lit ? plate : 'none', open: () => { if (this.held) { this.held = false; return; } this.launch(a.name); } };
+    });
+    const next = new Set(), first = !searching || slide;
+    apps.forEach((a) => {
+      if (first) a.heads.forEach((h) => next.add(a.low[h]));
+      else ends(a, key).forEach((p) => { if (a.low[p+1]) next.add(a.low[p+1]); a.heads.forEach((h) => { if (h > p) next.add(a.low[h]); }); });
+    });
+    // 26 chữ luôn ở vị trí cố định; chữ không còn app nào thì mờ đi và không bấm được
+    const letters = [...'abcdefghijklmnopqrstuvwxyz'].map((c) => {
+      const can = next.has(c), on = slide && key === c;
+      return { c: c.toUpperCase(), id: can ? c.toUpperCase() : null, off: !can, bg: on ? '#ffffff' : can ? 'rgba(255,255,255,.15)' : 'transparent', color: on ? '#0d2133' : '#ffffff', ring: can ? plate : 'inset 0 0 0 1px rgba(255,255,255,.08)', op: can ? 1 : .32, tap: () => {
+        const res = find(key + c, 'tap');
+        if (auto && res.length === 1) this.launch(res[0].a.name); else put({ open: true, q: q + c.toUpperCase(), mode: 'tap' });
+      } };
+    });
+    // Các desktop: xếp ngang khi dùng, thu nhỏ thành lưới khi xem tất cả
+    const canAdd = n < 9, slots = n + (canAdd ? 1 : 0), cols = slots <= 4 ? 2 : 3, sc = cols === 2 ? .385 : .245;
+    const tw = Math.round(SW * sc), th = Math.round(PH * sc), gap = Math.round((SW - tw * cols) / (cols + 1)), step = th + (cols === 2 ? 42 : 34);
+    const spot = (i) => ({ x: gap + (i % cols) * (tw + gap), y: 104 + Math.floor(i / cols) * step });
+    const bs = BARS[this.size()], bh = bs[0];
+    const px = (v) => v + 'px', addAt = spot(n);
+    const base = {};
+    s.order.forEach((id, i) => { const p = s.thumb && s.thumb.id === id ? { x: s.thumb.x, y: s.thumb.y } : spot(i); base[id] = over ? { x: p.x, y: p.y, k: sc } : { x: (i - page) * SW + s.dx, y: 0, k: 1 }; });
+    const frames = s.order.map((id, i) => ({ id, name: s.names[id], tf: 'translate(' + base[id].x + 'px,' + base[id].y + 'px) scale(' + base[id].k + ')', z: s.thumb && s.thumb.id === id ? 3 : 1,
+      ring: over ? (i === page ? '0 0 0 6px rgba(255,255,255,.92)' : 'inset 0 0 0 3px rgba(255,255,255,.24)') : 'none',
+      bg: over ? 'rgba(255,255,255,.1)' : edit ? 'radial-gradient(circle, rgba(255,255,255,.5) 1.5px, transparent 2px) ' + (X0 - CW / 2) + 'px ' + (Y0 - CH) + 'px / ' + CW + 'px ' + CH * 2 + 'px' : 'transparent',
+      go: () => { if (!this.moved) put({ page: i, over: false, rename: '' }); }, empty: !over && !edit && !s.items.some((x) => x.p === id) }));
+    const src = s.plan === undefined || s.plan === null ? s.items : s.plan;
+    const dragged = lift && s.items.find((i) => i.id === lift.id), aim = lift && s.plan && src.find((i) => i.id === lift.id);
+    const items = src.filter((it) => base[it.p] && it.n !== (s.bye || 0)).map((it) => {
+      const b = base[it.p], up = lift && lift.id === it.id, ic = it.k === 'icon', sel = edit && s.sel === it.id && !lift, a = ic ? byName(it.n) : null;
+      const pad = ic ? 0 : 6, x = X0 + it.c * CW + pad, y = Y0 + it.r * CH + pad;
+      const wpx = it.w * CW - pad * 2, hpx = it.h * CH - pad * 2;
+      const tf = up ? 'translate(' + (lift.x - lift.gx + pad) + 'px,' + (lift.y - lift.gy + pad) + 'px) scale(1.04)' : 'translate(' + (b.x + x * b.k) + 'px,' + (b.y + y * b.k) + 'px) scale(' + b.k + ')';
+      return { ...(a || {}), id: it.id, k: it.k, ic, wd: !ic, w: px(wpx), h: px(hpx), tf, z: up ? 6 : s.thumb && s.thumb.id === it.p ? 4 : sel ? 3 : 2, move: up || s.drag || calm || (s.thumb && s.thumb.id === it.p) ? 'none' : 'transform .32s cubic-bezier(.2,.85,.25,1), width .2s, height .2s', op: up ? .92 : 1,
+        tile: a ? tile(a) : '', labels, frame: edit && !over && !sel ? (ic ? 'inset 0 0 0 1px rgba(255,255,255,.22)' : 'none') : 'none', sel, grip: sel && !ic, pick: sel ? '0 0 0 2px #5cc3ec' : 'none',
+        label: (a ? a.name : KIND[it.k][0]), open: () => { if (!this.moved && !this.view().edit) this.launch(it.n); }, rm: () => this.remove(it.id), ...this.kind(it.k) };
+    });
+    const ghost = aim && !s.zone ? { x: px(X0 + aim.c * CW + 4), y: px(Y0 + aim.r * CH + 4), w: px(aim.w * CW - 8), h: px(aim.h * CH - 8) } : null;
+    const DAY = (t, color, weight, bg, ts) => ({ t, color, weight, bg, ts });
+    const days = ['T2','T3','T4','T5','T6','T7','CN'].map((t) => DAY(t, 'rgba(255,255,255,.84)', 500, 'transparent', 'inherit'));
+    days.push(DAY('', '#ffffff', 400, 'transparent', 'inherit'));
+    for (let i = 1; i <= 31; i++) days.push(DAY(String(i), i === 28 ? '#0d2133' : (i % 7 === 6 ? '#ffd3ae' : '#ffffff'), i === 28 ? 600 : 400, i === 28 ? 'rgba(255,255,255,.94)' : 'transparent', i === 28 ? 'none' : 'inherit'));
+    const wallX = Math.round(-180 * clamp((page - s.dx / SW) / Math.max(1, n - 1), 0, 1));
+    // Taskbar: app ghim trước, rồi app vừa mở; vạch xanh là vừa mở, ô kính sáng là mở gần nhất
+    const task = (nm) => { const a = byName(nm), at = s.recent.slice(0, 7).indexOf(nm), last = at === 0; return { ...a, tile: tile(a), label: nm + (at >= 0 ? ', vừa mở' : ''), line: at >= 0 && showRecent ? '8px' : '0px', plate: last && showRecent ? 'rgba(255,255,255,.2)' : 'transparent', ring: last && showRecent ? plate : 'none', open: () => { if (this.held) { this.held = false; return; } this.launch(nm); } }; };
+    const more = showRecent ? s.recent.filter((x) => !s.pins.includes(x) && x !== s.bye).slice(0, Math.max(0, bs[5] - s.pins.length)) : [];
+    const tasks = [...s.pins, ...more].map(task);
+    // Menu khi giữ: ở chỗ trống hoặc trên một app
+    let m = null;
+    if (menu) {
+      const it = (label, d, go, sep) => ({ label, d, go, line: sep ? 'inset 0 1px 0 rgba(255,255,255,.22)' : 'none' });
+      let rowsM, head = '', a = null;
+      if (menu.kind === 'desk') rowsM = [it('Thêm widget', I.widget, () => put({ menu: null, sheet: 'widgets' })), it('Thêm app', I.plus, () => put({ menu: null, open: true, pick: true, cat: 'all', q: '' })), it('Sắp xếp', I.move, () => put({ menu: null, edit: true, sel: '' })), it('Các desktop', I.desk, () => put({ menu: null, over: true })), it('Cá nhân hóa', I.tune, () => put({ menu: null, sheet: 'settings', tab: 'look' }), true)];
+      else {
+        a = byName(menu.name); head = menu.name;
+        const on = s.pins.includes(menu.name);
+        if (menu.view === 'cat') rowsM = [it('Quay lại', I.back, () => put({ menu: { ...menu, view: '' } })), ...CATS.slice(1, 9).map(([id, nm], i) => it(nm + (catOf(a) === id ? '  (đang chọn)' : ''), I.tag, () => { put({ cats: { ...s.cats, [menu.name]: id }, menu: null }); this.say(menu.name + ' vào nhóm ' + nm); }, i === 0))];
+        else rowsM = [...(SHORT[menu.name] || []).map((t) => it(t, I.go, () => this.launch(menu.name))),
+          it(on ? 'Bỏ ghim taskbar' : 'Ghim vào taskbar', on ? I.off : I.pin, () => this.pin(menu.name, !on), true),
+          menu.item ? it('Gỡ khỏi desktop', I.trash, () => this.remove(menu.item)) : it('Thêm vào desktop', I.plus, () => this.addIcon(menu.name)),
+          it('Đổi danh mục', I.tag, () => put({ menu: { ...menu, view: 'cat' } })), it('Thông tin app', I.info, () => { put({ menu: null }); this.say('Đang mở thông tin ' + menu.name); })];
+      }
+      const h = rowsM.length * 44 + 8 + (head ? 52 : 0), mw = 226, x = clamp(menu.x, 8, SW - mw - 8), y = menu.y + h > this.top() - 6 ? Math.max(48, menu.y - h) : menu.y;
+      m = { rows: rowsM, head, x: px(x), y: px(y), w: px(mw), tile: a ? tile(a) : '', d: a ? a.d : 'M0 0', cat: a ? catName(catOf(a)) : '' };
+    }
+    // Bảng thêm widget
+    const owners = [...new Set(Object.values(KIND).map((k) => k[1]))];
+    const shelf = Object.keys(KIND).filter((k) => KIND[k][1] === s.from).map((k) => {
+      const v = KIND[k], fw = v[2] * CW - 12, fh = v[3] * CH - 12, z = Math.min(1, 250 / fw, 300 / fh);
+      return { id: k, name: v[0], size: v[2] + ' × ' + String(v[3] / 2).replace('.', ',') + ' ô', w: px(fw), h: px(fh), bw: px(fw * z), bh: px(fh * z), tf: 'scale(' + z + ')', ...this.kind(k), add: () => { this.addItem(widget('x' + Date.now(), '', k, 0, 0)); this.say('Đã thêm ' + v[0]); } };
+    });
+    const sw = (on, go) => ({ on, bg: on ? '#5cc3ec' : 'rgba(255,255,255,.16)', x: on ? '20px' : '0px', knob: on ? '#0d2133' : '#ffffff', go });
+    const picked = (on) => on ? '0 0 0 2px #ffffff' : 'inset 0 0 0 1px rgba(255,255,255,.3)';
+    const seg = (on) => ({ bg: on ? 'rgba(255,255,255,.24)' : 'transparent', ring: on ? plate : 'none', w: on ? 600 : 400, on });
+    const pal = WALLS[wallId] || WALLS.dai, wc = {}; pal.slice(1).forEach((c, i) => { wc['c' + i] = c; });
+    const thumbsBase = s.order.map((id, i) => ({ id, b: base[id], name: s.names[id], cur: i === page }));
+    return {
+      open, over, q, kb, demoSlide: s.demo && slide, demoDrag: s.demo && !!lift, searching, browsing: !searching, none: searching && !list.length, list, letters, days, showPad: !kb, canBack: searching && !slide, pick: s.pick, pickText: 'Chạm app để thêm vào desktop ' + s.names[s.order[page]],
+      listDir: searching && bestLow ? 'column-reverse' : 'column',
+      panelBottom: kb ? '290px' : px(bh), panelH: searching ? 'auto' : (kb ? '430px' : s.pick ? '700px' : '660px'), panelMax: kb ? '430px' : s.pick ? '700px' : '660px',
+      frames, items, ghost: !!ghost, g: ghost || {}, tasks, wc,
+      cats: CATS.map(([id, name]) => { const on = id === s.cat; return { name, on, w: on ? 600 : 400, bg: on ? 'rgba(255,255,255,.2)' : 'transparent', ring: on ? plate : 'none', pick: () => put({ cat: id }) }; }),
+      glass: streak + band(.32) + rgba(tint, T.toFixed(3)), barGlass: streak + band(1) + rgba(tint, Math.min(.9, T + .12).toFixed(3)), panel: streak + band(.55) + rgba(tint, Math.min(.9, T + .3).toFixed(3)), menuGlass: streak + band(.4) + rgba(tint, Math.min(.92, T + .52).toFixed(3)),
+      pane: 'rgba(255,255,255,.08)', key3: plate, accent: '#5cc3ec', blur: 'blur(' + blurPx + 'px) saturate(1.2)', panelBlur: 'blur(' + (blurPx + 13) + 'px) saturate(1.2)', edge, rim,
+      iconRim: 'inset 0 0 0 1px rgba(255,255,255,.26)', glyphShade: 'none',
+      startBg: 'radial-gradient(circle at 50% 104%, ' + (open ? 'rgba(150,236,255,1) 0%, rgba(58,140,240,.95) 48%, rgba(38,62,160,.95) 100%' : 'rgba(92,205,245,.95) 0%, rgba(44,100,205,.85) 42%, rgba(16,32,88,.9) 88%') + ') padding-box, conic-gradient(from 210deg, #4cc4ff, #8f8bff, #ee6cc0, #ffa257, #ffe08a, #7fe6d0, #4cc4ff) border-box',
+      startRing: open ? '0 0 0 2px rgba(255,255,255,.55), inset 0 0 0 1px rgba(255,255,255,.5)' : 'inset 0 0 0 1px rgba(255,255,255,.3)', viewBg: over ? 'rgba(255,255,255,.24)' : 'transparent', viewRing: over ? plate : 'none',
+      frameR: over ? '20px' : '0px', move: s.drag || calm ? 'none' : 'transform .32s cubic-bezier(.2,.85,.25,1)', dotMove: calm ? 'none' : 'width .25s ease', wallTf: 'translateX(' + wallX + 'px)',
+      dots: s.order.map((_, i) => ({ w: i === page ? '26px' : '14px', c: i === page ? '#ffffff' : 'rgba(255,255,255,.42)' })), showDots: !over && !open && !sheet,
+      barH: px(bh), barMove: calm ? 'none' : 'height .16s ease', dotsAt: px(bh + 10),
+      bz: { start: px(bs[1]), lotus: String(Math.round(bs[1] * .64)), view: px(bs[2]), viewIcon: String(Math.round(bs[4] * .72)), cellW: px(bs[3]), cellH: px(bh - 18), icon: px(bs[4]), round: px(Math.round(bs[4] * .23)), glyph: String(Math.round(bs[4] * .6)), line: px(bh - 36) },
+      barKinds: Object.keys(BARS).map((k) => ({ name: k[0].toUpperCase() + k.slice(1), ...seg(k === this.size()), go: () => save({ bar: k }) })),
+      normalBar: !edit, editBar: edit && !lift, dropBar: !!lift, twoZones: !!dragged && dragged.k === 'icon', pinBg: s.zone === 'pin' ? 'rgba(92,195,236,.55)' : 'rgba(255,255,255,.1)', trashBg: s.zone === 'trash' ? 'rgba(214,66,60,.85)' : 'rgba(255,255,255,.1)',
+      editWidget: () => put({ sheet: 'widgets' }), editApp: () => put({ open: true, pick: true, cat: 'all', q: '' }), editDone: () => put({ edit: false, sel: '' }),
+      thumbs: thumbsBase.map((t) => ({ x: px(t.b.x), y: px(t.b.y + th + 6), w: px(tw), name: t.name, fw: t.cur ? 600 : 400, dx: px(t.b.x + tw - 26), dy: px(t.b.y - 18), can: n > 1 && !s.thumb, naming: s.rename === t.id, shown: s.rename !== t.id, edit: () => put({ rename: t.id }), type: (e) => put({ names: { ...s.names, [t.id]: e.target.value.slice(0, 18) } }), done: () => put({ rename: '', names: { ...this.view().names, [t.id]: (this.view().names[t.id] || '').trim() || 'Desktop' } }), key: (e) => { if (e.key === 'Enter') e.target.blur(); },
+        del: () => { const v = this.view(), i = v.order.indexOf(t.id); put({ order: v.order.filter((x) => x !== t.id), page: clamp(v.page > i ? v.page - 1 : v.page, 0, v.order.length - 2) }); this.say('Đã xóa desktop ' + t.name, { order: v.order, page: v.page }); } })),
+      add: { can: canAdd && !s.thumb, x: px(addAt.x), y: px(addAt.y), w: px(tw), h: px(th), go: () => { const v = this.view(), id = 'n' + Date.now(); put({ over: true, order: [...v.order, id], names: { ...v.names, [id]: 'Desktop ' + (v.order.length + 1) } }); } },
+      showAll: () => put({ over: !over, open: false, sheet: '', edit: false, pick: false, dx: 0, rename: '' }), closeAll: () => put({ over: false, rename: '' }),
+      menu: !!m, m: m || { rows: [] }, menuHead: !!(m && m.head), closeMenu: () => put({ menu: null }),
+      widgetSheet: sheet === 'widgets', setSheet: sheet === 'settings', closeSheet: () => put({ sheet: '' }), shelf,
+      owners: owners.map((o) => ({ name: o === 'Cài đặt' ? 'Hệ thống' : o, ...seg(o === s.from), d: byName(o).d, tile: tile(byName(o)), go: () => put({ from: o }) })),
+      tabs: [['look', 'Giao diện'], ['bar', 'Taskbar'], ['find', 'Tìm app'], ['desk', 'Desktop']].map(([id, name]) => ({ name, line: s.tab === id ? '#5cc3ec' : 'transparent', w: s.tab === id ? 600 : 400, on: s.tab === id, go: () => put({ tab: id }) })),
+      tabLook: s.tab === 'look', tabBar: s.tab === 'bar', tabFind: s.tab === 'find', tabDesk: s.tab === 'desk',
+      sliders: [['clear', 'Độ trong', clearV, 100, '%'], ['blur', 'Độ mờ', blurPx, 40, ' px'], ['shine', 'Vệt sáng', shineV, 100, '%'], ['spectrum', 'Dải màu', specV, 100, '%']].map(([k, name, v, max, u]) => ({ name, v, max, text: v + u, set: (e) => save({ [k]: Number(e.target.value) }) })),
+      tints: TINTS.map(([c, name]) => ({ c, name, ring: picked(c === tint), on: c === tint, go: () => save({ tint: c }) })),
+      iconKinds: ['màu gốc', 'kính'].map((k) => ({ name: k === 'kính' ? 'Kính' : 'Màu gốc', ...seg((k === 'kính') === glassIcons), go: () => save({ icons: k }) })),
+      walls: Object.keys(WALLS).map((k) => { const c = WALLS[k]; return { name: c[0], bg: 'linear-gradient(160deg, ' + [c[1], c[3], c[6], c[9], c[11], c[14]].join(', ') + ')', ring: picked(k === wallId), on: k === wallId, go: () => save({ wall: k }) }; }),
+      pinRows: s.pins.map((p, i) => ({ name: p, tile: tile(byName(p)), d: byName(p).d, upOff: i === 0, op: i === 0 ? .35 : 1, up: () => { const l = [...s.pins]; [l[i - 1], l[i]] = [l[i], l[i - 1]]; put({ pins: l }); }, off: () => this.pin(p, false) })), noPins: !s.pins.length,
+      swRecent: sw(showRecent, () => save({ recents: !showRecent })), swAuto: sw(auto, () => save({ autoOpen: !auto })), swBest: sw(bestLow, () => save({ bestLow: !bestLow })), swLabels: sw(labels, () => save({ labels: !labels })),
+      backup: () => this.say('Đã lưu bản sao bố cục'), restore: () => { put({ items: ITEMS, order: BASE.order, names: NAMES, page: 0 }); this.say('Đã khôi phục bố cục', { items: s.items, order: s.order, names: s.names, page: s.page }); },
+      toast: !!s.toast, toastText: s.toast, canUndo: !!s.undo, undo: () => { clearTimeout(this.timer); put({ ...s.undo, toast: '', undo: null }); }, toastAt: px(open || sheet ? bh + 670 : bh + 10),
+      toggle: () => { if (this.skip) { this.skip = false; return; } put({ open: !open, kb: false, demo: false, over: false, sheet: '', pick: false, q: '', mode: 'tap', cat: 'hay', slide: false, hot: '' }); },
+      close: () => put({ open: false, kb: false, pick: false, q: '', mode: 'tap', slide: false }),
+      settings: () => put({ open: false, kb: false, q: '', sheet: 'settings', tab: 'look' }),
+      back: () => put({ q: q.slice(0, -1) }), type: (e) => put({ q: e.target.value, mode: 'type' }),
+      key: (e) => { if (e.key === 'Enter' && hits[0]) this.launch(hits[0].a.name); },
+      noMenu: (e) => e.preventDefault(),
+      // Giữ một app trong menu Start hoặc trên taskbar để mở menu của app
+      hDown: (e) => { if (e.button) return; this.held = false; const el = e.target.closest('[data-app],[data-task]'); if (!el) return; const p = { x: e.clientX, y: e.clientY }; this.hAt = p; const name = el.getAttribute('data-app') || el.getAttribute('data-task'), bar = el.hasAttribute('data-task'); clearTimeout(this.press); this.press = setTimeout(() => { this.held = true; put({ menu: { kind: 'app', name, x: bar ? p.x - 60 : p.x, y: bar ? this.top() - 2 : p.y } }); }, 420); },
+      hMove: (e) => { if (this.hAt && Math.hypot(e.clientX - this.hAt.x, e.clientY - this.hAt.y) > 10) clearTimeout(this.press); },
+      hUp: () => { clearTimeout(this.press); this.hAt = null; if (this.held) setTimeout(() => { this.held = false; }, 60); },
+      sDown: (e) => { if (e.button) return; this.skip = false; this.sliding = false; this.sAt = { x: e.clientX, y: e.clientY }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} clearTimeout(this.hold); this.hold = setTimeout(() => this.beginSlide(), 260); },
+      sMove: (e) => { if (!this.sAt) return; if (!this.sliding && Math.hypot(e.clientX - this.sAt.x, e.clientY - this.sAt.y) > 16) this.beginSlide(); if (this.sliding) this.probe(e.clientX, e.clientY); },
+      sUp: () => { clearTimeout(this.hold); clearTimeout(this.pend); this.sAt = null; if (!this.sliding) return; this.sliding = false; this.skip = true; setTimeout(() => { this.skip = false; }, 60); const h = this.view().hot; if (h) this.launch(h); else put({ slide: false }); },
+      pDown: (e) => {
+        this.moved = false; if (e.button) return;
+        const p = this.at(e), t = e.target, el = t.closest('[data-item]'), th0 = t.closest('[data-thumb]'), dir = t.closest('[data-dir]');
+        if (t.closest('[data-rm]')) return;
+        const f = this.from = { x: p.x, y: p.y, axis: '', item: el ? el.getAttribute('data-item') : '', el: e.currentTarget, pid: e.pointerId };
+        if (over) { if (th0) { f.thumb = th0.getAttribute('data-thumb'); } return; }
+        if (dir) { f.dir = dir.getAttribute('data-dir'); f.axis = 'size'; f.items = s.items; f.box = s.items.find((i) => i.id === s.sel); this.moved = true; try { f.el.setPointerCapture(f.pid); } catch (_) {} return; }
+        if (edit && f.item) put({ sel: f.item });
+        clearTimeout(this.press);
+        this.press = setTimeout(() => {
+          if (this.from !== f || f.axis) return;
+          f.held = true; this.moved = true; try { f.el.setPointerCapture(f.pid); } catch (_) {}
+          const v = this.view(), it = v.items.find((i) => i.id === f.item);
+          if (v.edit) return;
+          if (!it) put({ menu: { kind: 'desk', x: f.x, y: f.y } });
+          else if (it.k === 'icon') put({ menu: { kind: 'app', name: it.n, item: it.id, x: f.x + 14, y: f.y } });
+          else put({ edit: true, sel: it.id });
+        }, 420);
+      },
+      pMove: (e) => {
+        const f = this.from; if (!f) return;
+        const p = this.at(e), dx = p.x - f.x, dy = p.y - f.y;
+        if (!f.axis && Math.hypot(dx, dy) > 10) {
+          clearTimeout(this.press); this.moved = true; try { f.el.setPointerCapture(f.pid); } catch (_) {}
+          if (over) { if (!f.thumb) return; f.axis = 'thumb'; const b = base[f.thumb]; f.gx = f.x - b.x; f.gy = f.y - b.y; }
+          else if (f.item && (f.held || edit)) this.startLift(f);
+          else if (f.held) return;
+          else f.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        }
+        f.dx = dx; f.dy = dy;
+        if (f.axis === 'lift') this.moveLift(p.x, p.y);
+        else if (f.axis === 'size') this.resize(f, p.x, p.y);
+        else if (f.axis === 'thumb') {
+          const v = this.view(), x = p.x - f.gx, y = p.y - f.gy; let to = 0, best = 1e9;
+          for (let i = 0; i < v.order.length; i++) { const c = spot(i), d = Math.hypot(c.x - x, c.y - y); if (d < best) { best = d; to = i; } }
+          const cur = v.order[v.page], order = v.order.filter((k) => k !== f.thumb); order.splice(to, 0, f.thumb);
+          put({ thumb: { id: f.thumb, x, y }, order, page: order.indexOf(cur) });
+        }
+        else if (f.axis === 'x') { const stop = (page === 0 && dx > 0) || (page === n - 1 && dx < 0); put({ drag: true, dx: stop ? dx * .25 : dx }); }
+      },
+      pUp: () => {
+        clearTimeout(this.press);
+        const f = this.from; this.from = null; if (!f) return;
+        if (f.axis === 'lift') return this.dropLift();
+        if (f.axis === 'thumb') return put({ thumb: null });
+        if (f.axis === 'size') return;
+        if (!f.axis) { if (edit && !f.item && !f.held) put({ sel: '' }); return; }
+        if (f.axis === 'y') { if (f.dy < -50 && !edit) put({ open: true, q: '', mode: 'tap', cat: 'hay' }); return; }
+        put({ page: f.dx < -50 ? Math.min(n - 1, page + 1) : f.dx > 50 ? Math.max(0, page - 1) : page, dx: 0, drag: false, sel: '' });
+      }
+    };
+  }
+  kind(k) { return { isWeather: k === 'weather', isCal: k === 'cal', isNext: k === 'next', isMusic: k === 'music', isTodo: k === 'todo', isNote: k === 'note', isBatt: k === 'batt', isPhoto: k === 'photo' }; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon tạm: hình trên nút Start, thu vào vùng an toàn của icon thích ứng -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_start_glyph"
+    android:inset="26%" />

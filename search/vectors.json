@@ -1,0 +1,42 @@
+{
+"search": [
+{"mode":"type","query":"ytb","results":[{"name":"YouTube","matched":[0,3,5]}]},
+{"mode":"type","query":"vcb","results":[{"name":"Vietcombank","matched":[0,4,7]}]},
+{"mode":"type","query":"zl","results":[{"name":"Zalo","matched":[0,2]}]},
+{"mode":"type","query":"ghub","results":[{"name":"GitHub","matched":[0,3,4,5]}]},
+{"mode":"type","query":"gm","results":[{"name":"Google Maps","matched":[0,7]},{"name":"Gmail","matched":[0,1]},{"name":"Telegram","matched":[4,7]}]},
+{"mode":"type","query":"may anh","results":[{"name":"Máy ảnh","matched":[0,1,2,4,5,6]}]},
+{"mode":"type","query":"máy ả","results":[{"name":"Máy ảnh","matched":[0,1,2,4]}]},
+{"mode":"type","query":"MÁY ẢNH","results":[{"name":"Máy ảnh","matched":[0,1,2,4,5,6]}]},
+{"mode":"type","query":"đh","results":[{"name":"Đồng hồ","matched":[0,5]},{"name":"Điện thoại","matched":[0,6]},{"name":"Danh bạ","matched":[0,3]}]},
+{"mode":"type","query":"dh","results":[{"name":"Đồng hồ","matched":[0,5]},{"name":"Điện thoại","matched":[0,6]},{"name":"Danh bạ","matched":[0,3]}]},
+{"mode":"type","query":"tcb","results":[{"name":"Techcombank","matched":[0,2,7]},{"name":"Vietcombank","matched":[3,4,7]}]},
+{"mode":"type","query":"mm","results":[{"name":"MoMo","matched":[0,2]}]},
+{"mode":"type","query":"cd","results":[{"name":"Cài đặt","matched":[0,4]},{"name":"Claude","matched":[0,4]}]},
+{"mode":"type","query":"tk","results":[{"name":"TikTok","matched":[0,2]},{"name":"Tiki","matched":[0,2]},{"name":"Techcombank","matched":[0,10]},{"name":"Vietcombank","matched":[3,10]}]},
+{"mode":"type","query":"xx","results":[]},
+{"mode":"type","query":"","results":[]},
+{"mode":"tap","query":"M","results":[{"name":"MB Bank","matched":[0]},{"name":"Máy ảnh","matched":[0]},{"name":"Messenger","matched":[0]},{"name":"Google Maps","matched":[7]},{"name":"MoMo","matched":[0]},{"name":"Máy tính","matched":[0]}]},
+{"mode":"tap","query":"MT","results":[{"name":"Máy tính","matched":[0,4]}]},
+{"mode":"tap","query":"MA","results":[{"name":"Máy ảnh","matched":[0,4]},{"name":"Máy tính","matched":[0,1]},{"name":"Google Maps","matched":[7,8]}]},
+{"mode":"tap","query":"MB","results":[{"name":"MB Bank","matched":[0,3]}]},
+{"mode":"tap","query":"G","results":[{"name":"Gmail","matched":[0]},{"name":"Google Maps","matched":[0]},{"name":"GitHub","matched":[0]},{"name":"Grab","matched":[0]},{"name":"Google Drive","matched":[0]},{"name":"Ghi chú","matched":[0]}]},
+{"mode":"tap","query":"GM","results":[{"name":"Google Maps","matched":[0,7]},{"name":"Gmail","matched":[0,1]}]},
+{"mode":"tap","query":"GMA","results":[{"name":"Google Maps","matched":[0,7,8]},{"name":"Gmail","matched":[0,1,2]}]},
+{"mode":"tap","query":"T","results":[{"name":"YouTube","matched":[3]},{"name":"Thư viện ảnh","matched":[0]},{"name":"Điện thoại","matched":[5]},{"name":"Telegram","matched":[0]},{"name":"Tin nhắn","matched":[0]},{"name":"TikTok","matched":[0]},{"name":"Thời tiết","matched":[0]},{"name":"Máy tính","matched":[4]},{"name":"Tài liệu","matched":[0]},{"name":"Techcombank","matched":[0]},{"name":"Tiki","matched":[0]}]},
+{"mode":"tap","query":"TT","results":[{"name":"TikTok","matched":[0,3]},{"name":"Thời tiết","matched":[0,5]}]},
+{"mode":"tap","query":"V","results":[{"name":"Thư viện ảnh","matched":[4]},{"name":"Vietcombank","matched":[0]},{"name":"Vietmap","matched":[0]}]},
+{"mode":"tap","query":"Z","results":[{"name":"Zalo","matched":[0]}]},
+{"mode":"tap","query":"D","results":[{"name":"Điện thoại","matched":[0]},{"name":"Đồng hồ","matched":[0]},{"name":"Cài đặt","matched":[4]},{"name":"Danh bạ","matched":[0]},{"name":"Google Drive","matched":[7]}]}
+],
+"nextLetters": [
+{"query":"","letters":"ABCDFGHLMNSTVYZ"},
+{"query":"M","letters":"ABEMOT"},
+{"query":"MT","letters":"I"},
+{"query":"MA","letters":"ANPTY"},
+{"query":"G","letters":"CDHIMOR"},
+{"query":"GM","letters":"A"},
+{"query":"T","letters":"AEHILNOTUV"},
+{"query":"Z","letters":"A"}
+]
+}

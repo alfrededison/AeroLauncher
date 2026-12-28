@@ -1,0 +1,119 @@
+package com.alfrededison.aerolauncher
+
+import android.annotation.SuppressLint
+import android.app.StatusBarManager
+import android.app.role.RoleManager
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
+import com.alfrededison.aerolauncher.model.LauncherActions
+import com.alfrededison.aerolauncher.widgets.WidgetBinder
+import com.alfrededison.aerolauncher.widgets.WidgetRequest
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity(), LauncherActions {
+    private val app get() = application as AeroApp
+    private lateinit var binder: WidgetBinder
+    private val askHome = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+
+    override val pendingWidgetId: Int? get() = binder.pendingId
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val transparent = SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(transparent, transparent)
+        super.onCreate(savedInstanceState)
+        window.isNavigationBarContrastEnforced = false
+        binder = WidgetBinder(this, app.widgets, app.model::widgetBound, app.model::widgetFailed, app.model::widgetConfigureFailed)
+        savedInstanceState?.let(binder::restore)
+        app.model.actions = this
+        app.catalog.onConfigurationChanged()
+        setContent { AeroScreen(app.model) }
+        if (savedInstanceState == null) lifecycleScope.launch { offerDefaultHome() }
+    }
+
+    /** Lần mở đầu tiên thì hỏi làm launcher mặc định. Từ chối thì không hỏi lại. */
+    private suspend fun offerDefaultHome() {
+        val roles = getSystemService(RoleManager::class.java)
+        if (!roles.isRoleAvailable(RoleManager.ROLE_HOME) || roles.isRoleHeld(RoleManager.ROLE_HOME)) return
+        if (app.store.takeFirstRun()) askHome.launch(roles.createRequestRoleIntent(RoleManager.ROLE_HOME))
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideGestureHandle()
+    }
+
+    /**
+     * Ẩn thanh cử chỉ ở cạnh dưới khi đang ở launcher. Từ Android 12, vuốt về Home hay xem app gần đây
+     * vẫn ăn ngay từ lần đầu dù thanh đã ẩn. Điều hướng 3 nút thì giữ nguyên, vì ẩn đi là mất nút.
+     */
+    private fun hideGestureHandle() {
+        val insets = ViewCompat.getRootWindowInsets(window.decorView) ?: return
+        val buttons = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.tappableElement()).bottom > 0
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+        if (buttons) {
+            bars.show(WindowInsetsCompat.Type.navigationBars())
+        } else {
+            bars.hide(WindowInsetsCompat.Type.navigationBars())
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        app.widgets.host.startListening()
+    }
+
+    override fun onStop() {
+        app.widgets.host.stopListening()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (app.model.actions === this) app.model.actions = null
+        super.onDestroy()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Có cờ này là vừa từ app khác quay về, khi đó giữ nguyên desktop đang xem
+        val fromElsewhere = intent.flags and Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT != 0 || !hasWindowFocus()
+        if (intent.hasCategory(Intent.CATEGORY_HOME) && !fromElsewhere) app.model.home()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        binder.save(outState)
+    }
+
+    override fun bindWidget(request: WidgetRequest) = binder.bind(request)
+
+    override fun configureWidget(appWidgetId: Int) = binder.reconfigure(appWidgetId)
+
+    /** Android không có lệnh công khai cho việc này, nên mọi launcher đều phải gọi qua reflection. */
+    @SuppressLint("DiscouragedPrivateApi")
+    override fun openNotifications(): Boolean = try {
+        StatusBarManager::class.java.getMethod("expandNotificationsPanel").invoke(getSystemService(StatusBarManager::class.java))
+        true
+    } catch (e: ReflectiveOperationException) {
+        Log.w("AeroLauncher", "Không mở được bảng thông báo", e)
+        false
+    }
+
+    @Deprecated("AppWidgetHost chỉ trả kết quả cấu hình qua đường này")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!binder.onActivityResult(requestCode, resultCode)) super.onActivityResult(requestCode, resultCode, data)
+    }
+}

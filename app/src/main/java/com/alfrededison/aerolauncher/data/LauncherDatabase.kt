@@ -1,0 +1,109 @@
+package com.alfrededison.aerolauncher.data
+
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Embedded
+import androidx.room.Entity
+import androidx.room.Insert
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.RoomDatabase
+import androidx.room.Transaction
+import androidx.room.Upsert
+import com.alfrededison.aerolauncher.layout.AppKey
+import com.alfrededison.aerolauncher.layout.Cell
+import com.alfrededison.aerolauncher.layout.Desktop
+import com.alfrededison.aerolauncher.layout.DesktopItem
+import com.alfrededison.aerolauncher.layout.ItemContent
+import com.alfrededison.aerolauncher.layout.Layout
+
+@Entity(tableName = "desktop")
+data class DesktopRow(@PrimaryKey val id: Long, val position: Int, val name: String)
+
+/** Một ô trên desktop. [isWidget] cho biết [key] là app hay là nơi cung cấp widget. */
+@Entity(tableName = "item")
+data class ItemRow(
+    @PrimaryKey val id: Long,
+    val desktop: Long,
+    @Embedded val cell: Cell,
+    @Embedded(prefix = "app_") val key: AppKey,
+    val isWidget: Boolean,
+    val appWidgetId: Int?,
+)
+
+@Entity(tableName = "pin")
+data class PinRow(@PrimaryKey val position: Int, @Embedded val key: AppKey)
+
+@Entity(tableName = "app_usage", primaryKeys = ["packageName", "className", "user"])
+data class UsageRow(@Embedded val key: AppKey, val score: Double, val lastOpened: Long, val category: String?)
+
+@Dao
+abstract class LauncherDao {
+    @Query("SELECT * FROM desktop ORDER BY position")
+    protected abstract suspend fun desktops(): List<DesktopRow>
+
+    @Query("SELECT * FROM item ORDER BY id")
+    protected abstract suspend fun items(): List<ItemRow>
+
+    @Query("SELECT * FROM pin ORDER BY position")
+    protected abstract suspend fun pins(): List<PinRow>
+
+    @Query("DELETE FROM desktop")
+    protected abstract suspend fun clearDesktops()
+
+    @Query("DELETE FROM item")
+    protected abstract suspend fun clearItems()
+
+    @Query("DELETE FROM pin")
+    protected abstract suspend fun clearPins()
+
+    @Insert
+    protected abstract suspend fun insertDesktops(rows: List<DesktopRow>)
+
+    @Insert
+    protected abstract suspend fun insertItems(rows: List<ItemRow>)
+
+    @Insert
+    protected abstract suspend fun insertPins(rows: List<PinRow>)
+
+    @Query("SELECT * FROM app_usage")
+    abstract suspend fun usages(): List<UsageRow>
+
+    @Upsert
+    abstract suspend fun saveUsage(row: UsageRow)
+
+    /** Null khi chưa lưu lần nào. */
+    @Transaction
+    open suspend fun layout(): Layout? {
+        val desktops = desktops().map { Desktop(it.id, it.name) }
+        if (desktops.isEmpty()) return null
+        val items = items().map {
+            val content = if (it.isWidget) ItemContent.Widget(it.key, it.appWidgetId) else ItemContent.App(it.key)
+            DesktopItem(it.id, it.desktop, it.cell, content)
+        }
+        return Layout(desktops, items, pins().map { it.key })
+    }
+
+    /** Bố cục chỉ vài chục dòng, nên ghi lại toàn bộ trong một giao dịch cho chắc. */
+    @Transaction
+    open suspend fun saveLayout(layout: Layout) {
+        clearDesktops()
+        clearItems()
+        clearPins()
+        insertDesktops(layout.desktops.mapIndexed { index, it -> DesktopRow(it.id, index, it.name) })
+        insertItems(
+            layout.items.map {
+                when (val content = it.content) {
+                    is ItemContent.App -> ItemRow(it.id, it.desktop, it.cell, content.key, isWidget = false, appWidgetId = null)
+                    is ItemContent.Widget -> ItemRow(it.id, it.desktop, it.cell, content.provider, isWidget = true, content.appWidgetId)
+                }
+            },
+        )
+        insertPins(layout.pins.mapIndexed(::PinRow))
+    }
+}
+
+@Database(entities = [DesktopRow::class, ItemRow::class, PinRow::class, UsageRow::class], version = 1)
+abstract class LauncherDatabase : RoomDatabase() {
+    abstract fun dao(): LauncherDao
+}

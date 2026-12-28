@@ -1,0 +1,467 @@
+package com.alfrededison.aerolauncher.model
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
+import com.alfrededison.aerolauncher.FakeCatalog
+import com.alfrededison.aerolauncher.FakeWidgets
+import com.alfrededison.aerolauncher.Sample
+import com.alfrededison.aerolauncher.data.AppCategory
+import com.alfrededison.aerolauncher.data.Backup
+import com.alfrededison.aerolauncher.desktop.DesktopGeometry
+import com.alfrededison.aerolauncher.layout.Cell
+import com.alfrededison.aerolauncher.layout.DesktopItem
+import com.alfrededison.aerolauncher.layout.Layout
+import com.alfrededison.aerolauncher.widgets.WidgetRequest
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.net.Uri
+import com.alfrededison.aerolauncher.data.Settings
+import com.alfrededison.aerolauncher.data.WallpaperChoice
+import java.io.File
+import java.time.Duration
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper.idleMainLooper
+import java.util.concurrent.TimeUnit
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], qualifiers = "vi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class LauncherModelTest {
+    private val context = RuntimeEnvironment.getApplication()
+    private val files = CoroutineScope(Dispatchers.IO)
+    private val scope = CoroutineScope(Dispatchers.Main)
+    private val store = Sample.store(context, files)
+    private val catalog = FakeCatalog()
+    private val widgets = FakeWidgets()
+    private var time = 1_000_000L
+    private val geometry = DesktopGeometry(IntSize(412, 869), 42, 0, Density(1f))
+
+    @After
+    fun tearDown() {
+        scope.cancel()
+        files.cancel()
+    }
+
+    /** Ghi một ảnh một màu ra file tạm, giống ảnh người dùng chọn. */
+    private fun photo(color: Int): Uri {
+        val file = File.createTempFile("photo", ".png", context.cacheDir)
+        val image = Bitmap.createBitmap(300, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+        file.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return Uri.fromFile(file)
+    }
+
+    private fun waitFor(done: () -> Boolean) {
+        repeat(200) { _ -> if (!done()) settle() }
+        assertTrue(done())
+    }
+
+    private fun LauncherModel.add(color: Int): String {
+        val before = settings.ownWallpapers
+        addWallpaper(photo(color))
+        waitFor { settings.ownWallpapers.size > before.size }
+        assertEquals(before, settings.ownWallpapers.dropLast(1))
+        return settings.ownWallpapers.last()
+    }
+
+    private fun photoFiles() = File(context.filesDir, "wallpaper").list().orEmpty().toSet()
+
+    @Test
+    fun `nho nhieu anh nen rieng`() {
+        val model = model()
+        val red = model.add(Color.RED)
+        val blue = model.add(Color.BLUE)
+        assertEquals(WallpaperChoice.Own, model.settings.wallpaper)
+        assertEquals(blue, model.settings.ownWallpaper)
+        assertEquals(setOf(red, blue), photoFiles())
+
+        // Chuyển sang hình có sẵn thì các ảnh vẫn còn để chọn lại
+        model.change(model.settings.copy(wallpaper = WallpaperChoice.Bien))
+        model.useWallpaper(red)
+        assertEquals(red, model.settings.ownWallpaper)
+        assertNotNull(model.wallpaperSource())
+
+        // File không phải ảnh thì giữ nguyên hình nền đang dùng
+        val kept = model.settings
+        val broken = File.createTempFile("photo", ".jpg", context.cacheDir).apply { writeText("khong phai anh") }
+        model.addWallpaper(Uri.fromFile(broken))
+        waitFor { model.notice != null }
+        assertEquals("Không đọc được ảnh này", model.notice!!.text)
+        assertEquals(kept, model.settings)
+        assertEquals(setOf(red, blue), photoFiles())
+    }
+
+    @Test
+    fun `xoa anh nen rieng va hoan tac`() {
+        val model = model()
+        val red = model.add(Color.RED)
+        val blue = model.add(Color.BLUE)
+
+        // Ảnh đang dùng: về hình mặc định, hoàn tác thì trở lại đúng chỗ
+        val before = model.settings
+        model.removeWallpaper(blue)
+        assertEquals("Đã xóa ảnh 2", model.notice!!.text)
+        assertEquals(WallpaperChoice.Dai, model.settings.wallpaper)
+        assertEquals(listOf(red), model.settings.ownWallpapers)
+        model.undo()
+        assertEquals(before, model.settings)
+        assertEquals(setOf(red, blue), photoFiles())
+
+        // Ảnh không dùng: hình nền giữ nguyên, hết giờ hoàn tác thì file mới mất
+        model.removeWallpaper(red)
+        assertEquals(blue, model.settings.ownWallpaper)
+        assertEquals(WallpaperChoice.Own, model.settings.wallpaper)
+        assertEquals(setOf(red, blue), photoFiles())
+        idleMainLooper(6, TimeUnit.SECONDS)
+        waitFor { photoFiles() == setOf(blue) }
+        assertNull(model.notice)
+
+        // Đã chọn hình khác trong lúc chờ thì hoàn tác chỉ trả lại ảnh
+        model.removeWallpaper(blue)
+        model.change(model.settings.copy(wallpaper = WallpaperChoice.Chieu))
+        model.undo()
+        assertEquals(listOf(blue), model.settings.ownWallpapers)
+        assertEquals(WallpaperChoice.Chieu, model.settings.wallpaper)
+    }
+
+    @Test
+    fun `mo lai launcher thi don anh la va bo anh da mat`() {
+        val folder = File(context.filesDir, "wallpaper").apply { mkdirs() }
+        listOf("1.webp", "la.webp").forEach { File(folder, it).writeText("x") }
+        runBlocking {
+            store.saveSettings(
+                Settings(wallpaper = WallpaperChoice.Own, ownWallpapers = listOf("2.webp", "1.webp"), ownWallpaper = "2.webp"),
+            )
+        }
+        val model = model()
+        assertEquals(listOf("1.webp"), model.settings.ownWallpapers)
+        assertEquals(WallpaperChoice.Dai, model.settings.wallpaper)
+        assertNull(model.settings.ownWallpaper)
+        assertEquals(setOf("1.webp"), photoFiles())
+    }
+
+    private fun model(saved: Layout? = Sample.layout): LauncherModel {
+        runBlocking {
+            if (saved != null) store.saveLayout(saved)
+            Sample.usages(time).forEach { store.saveUsage(it) }
+        }
+        return LauncherModel(context, catalog, widgets, store, scope) { time }.also {
+            it.measured(geometry)
+            repeat(200) { _ -> if (!it.ready) settle() }
+            assertTrue(it.ready)
+        }
+    }
+
+    /** Chờ cả việc ghi xuống máy ở luồng khác. */
+    private fun settle() {
+        repeat(3) {
+            idleMainLooper()
+            Thread.sleep(5)
+        }
+        idleMainLooper()
+    }
+
+    private fun waitMs(ms: Long) {
+        idleMainLooper(ms, TimeUnit.MILLISECONDS)
+        settle()
+    }
+
+    private fun LauncherModel.icon(app: String): DesktopItem = layout.items.first { it.app == Sample.key(app) }
+
+    @Test
+    fun `lan mo dau tien co san desktop va app ghim`() {
+        val model = model(saved = null)
+        assertEquals(1, model.layout.desktops.size)
+        assertEquals(listOf(Cell(0, 0, 1, 2), Cell(0, 2, 1, 2)), model.layout.items.map { it.cell })
+        assertEquals(listOf(Sample.key("Chrome")), model.layout.pins)
+        settle()
+        assertEquals("Phải lưu ngay", model.layout, runBlocking { store.layout() })
+    }
+
+    @Test
+    fun `giu nguyen bo cuc da luu`() {
+        assertEquals(Sample.layout.items.toSet(), model().layout.items.toSet())
+    }
+
+    @Test
+    fun `keo icon len icon khac thi doi cho va duoc luu`() {
+        val model = model()
+        val phone = model.icon("Điện thoại")
+        model.startLift(phone.id, Offset(50f, 80f))
+        assertTrue(model.editing)
+        model.moveLift(Offset(50f, 80f + 2 * 52f))
+        assertEquals(Cell(0, 2, 1, 2), model.dropTarget?.cell)
+        assertEquals("Chưa thả thì chưa đổi", phone.cell, model.icon("Điện thoại").cell)
+        model.dropLift()
+        assertEquals(Cell(0, 2, 1, 2), model.icon("Điện thoại").cell)
+        assertEquals(Cell(0, 0, 1, 2), model.icon("Máy ảnh").cell)
+        settle()
+        assertEquals(model.layout.items.toSet(), runBlocking { store.layout() }!!.items.toSet())
+    }
+
+    @Test
+    fun `keo sang desktop khac`() {
+        val model = model()
+        val phone = model.icon("Điện thoại")
+        model.startLift(phone.id, Offset(50f, 80f))
+        model.moveLift(Offset(410f, 80f + 11 * 52f))
+        model.flipLift(1)
+        model.flipLift(1)
+        model.flipLift(1)
+        assertEquals("Hết desktop thì đứng lại", 2, model.desktop.page)
+        model.dropLift()
+        assertEquals(30L, model.icon("Điện thoại").desktop)
+        assertNull(model.lift)
+    }
+
+    @Test
+    fun `tha xuong taskbar de ghim hoac go`() {
+        val model = model()
+        model.unpin(Sample.key("YouTube"))
+        val camera = model.icon("Máy ảnh")
+        model.startLift(camera.id, Offset(50f, 180f))
+        model.moveLift(Offset(100f, 850f))
+        assertEquals(DropZone.Pin, model.dropZone)
+        assertNull(model.dropTarget)
+        model.dropLift()
+        assertEquals(Sample.key("Máy ảnh"), model.layout.pins.last())
+        assertEquals("Ghim thì icon vẫn ở desktop", camera, model.icon("Máy ảnh"))
+
+        model.startLift(camera.id, Offset(50f, 180f))
+        model.moveLift(Offset(300f, 850f))
+        assertEquals(DropZone.Remove, model.dropZone)
+        model.dropLift()
+        assertTrue(model.layout.items.none { it.id == camera.id })
+        model.undo()
+        assertEquals(camera, model.icon("Máy ảnh"))
+
+        val widget = model.layout.items.first { it.widget != null }
+        model.startLift(widget.id, Offset(200f, 60f))
+        model.moveLift(Offset(100f, 850f))
+        assertEquals("Widget không ghim được", DropZone.Remove, model.dropZone)
+        model.cancelLift()
+        assertEquals(widget, model.layout.items.first { it.id == widget.id })
+    }
+
+    @Test
+    fun `go widget thi chi tra id khi het gio hoan tac`() {
+        val model = model()
+        model.remove(4)
+        waitMs(4000)
+        assertTrue(widgets.deleted.isEmpty())
+        model.undo()
+        waitMs(9000)
+        assertTrue("Đã hoàn tác thì giữ id", widgets.deleted.isEmpty())
+        model.remove(4)
+        waitMs(5100)
+        assertEquals(listOf(4), widgets.deleted)
+        assertNull(model.notice)
+    }
+
+    @Test
+    fun `ghim toi da ba app, bo ghim hoan tac ve dung cho`() {
+        val model = model()
+        for (app in listOf("Zalo", "Slack")) model.pin(Sample.key(app))
+        assertEquals(listOf("Zalo", "Chrome", "YouTube").map(Sample::key), model.layout.pins)
+        assertEquals("Taskbar đã đủ 3 app ghim", model.notice?.text)
+        model.unpin(Sample.key("Chrome"))
+        assertEquals(2, model.layout.pins.size)
+        model.undo()
+        assertEquals(Sample.key("Chrome"), model.layout.pins[1])
+        model.movePinEarlier(Sample.key("Chrome"))
+        assertEquals(Sample.key("Chrome"), model.layout.pins[0])
+    }
+
+    @Test
+    fun `bo cuc cu ghim nhieu hon thi giu ba app dau`() {
+        val pins = listOf("Zalo", "Chrome", "YouTube", "Slack", "Grab").map(Sample::key)
+        assertEquals(pins.take(3), model(Sample.layout.copy(pins = pins)).layout.pins)
+    }
+
+    @Test
+    fun `mo app thi len dau danh sach vua mo`() {
+        val model = model()
+        assertEquals(Sample.key("Google Maps"), model.recents.first())
+        time += 1000
+        model.openStart()
+        model.open(Sample.key("Zalo"))
+        assertEquals(listOf(Sample.key("Zalo")), catalog.launched)
+        assertEquals(Sample.key("Zalo"), model.recents.first())
+        assertNull(model.panel)
+
+        catalog.launchWorks = false
+        model.open(Sample.key("Slack"))
+        assertEquals("Không mở được Slack", model.notice?.text)
+        assertFalse(model.recents.first() == Sample.key("Slack"))
+    }
+
+    @Test
+    fun `chon app de them vao desktop`() {
+        val model = model()
+        model.openStart(pick = true)
+        model.open(Sample.key("Be"))
+        assertTrue(catalog.launched.isEmpty())
+        // Desktop đầu đã kín: 7 icon và 4 widget chỉ chừa hai nửa hàng cuối ở cột phải
+        val added = model.icon("Be")
+        assertEquals(added.id, model.selected)
+        assertTrue(model.editing)
+        assertTrue(model.layout.items.none { it.id != added.id && it.desktop == added.desktop && it.cell.overlaps(added.cell) })
+        assertEquals("Đã thêm Be vào desktop", model.notice?.text)
+    }
+
+    @Test
+    fun `them widget va gan lai`() {
+        val model = model()
+        val kind = Sample.Kind.Note
+        model.widgetBound(WidgetRequest(kind.key, kind.width, kind.height, itemId = null), 77)
+        val added = model.layout.items.first { it.widget?.appWidgetId == 77 }
+        assertEquals("Desktop đầu không còn chỗ 2 cột x 3", 20L, added.desktop)
+        assertEquals(1, model.desktop.page)
+
+        model.widgetBound(WidgetRequest(kind.key, 2, 3, added.id), 78)
+        assertEquals(78, model.layout.items.first { it.id == added.id }.widget?.appWidgetId)
+        model.widgetBound(WidgetRequest(kind.key, 2, 3, itemId = 12345), 79)
+        assertEquals("Ô đã bị gỡ trong lúc chờ", listOf(79), widgets.deleted)
+    }
+
+    @Test
+    fun `doi co widget day o ben duoi`() {
+        val model = model()
+        val weather = model.layout.items.first { it.id == 1L }
+        model.desktop.jump(3, 0)
+        model.resize(weather, Edge.Right, columns = -1, halfRows = 0)
+        model.finishResize()
+        assertEquals(Cell(1, 0, 2, 2), model.layout.items.first { it.id == 1L }.cell)
+        model.resize(weather, Edge.Right, columns = -5, halfRows = 0)
+        model.finishResize()
+        assertEquals("Không nhỏ hơn mức app cho phép", 2, model.layout.items.first { it.id == 1L }.cell.width)
+    }
+
+    @Test
+    fun `them, doi ten, doi cho va xoa desktop`() {
+        val model = model()
+        model.desktop.jump(3, 1)
+        model.moveDesktop(20, 0)
+        assertEquals(listOf(20L, 10L, 30L), model.layout.desktops.map { it.id })
+        assertEquals("Vẫn xem đúng desktop cũ", 0, model.desktop.page)
+        model.renameDesktop(20, "   ")
+        assertEquals("Desktop", model.layout.desktops[0].name)
+        model.renameDesktop(20, " Một cái tên quá dài để vừa ")
+        assertEquals(18, model.layout.desktops[0].name.length)
+
+        val before = model.layout
+        model.removeDesktop(20)
+        assertEquals(listOf(10L, 30L), model.layout.desktops.map { it.id })
+        assertTrue(model.layout.items.none { it.desktop == 20L })
+        model.undo()
+        assertEquals(before.desktops, model.layout.desktops)
+        assertEquals(before.items.toSet(), model.layout.items.toSet())
+
+        repeat(20) { model.addDesktop() }
+        assertEquals(9, model.layout.desktops.size)
+        model.layout.desktops.forEach { model.removeDesktop(it.id) }
+        assertEquals("Luôn còn một desktop", 1, model.layout.desktops.size)
+    }
+
+    @Test
+    fun `go app khoi may thi icon va ghim bien mat`() {
+        val model = model()
+        catalog.apps.value = catalog.apps.value!!.filter { it.label != "YouTube" }
+        settle()
+        assertTrue(model.layout.items.none { it.app == Sample.key("YouTube") })
+        assertEquals(listOf("Zalo", "Chrome").map(Sample::key), model.layout.pins)
+    }
+
+    @Test
+    fun `khoi phuc bo cuc`() {
+        val model = model()
+        val copy = model.backup()
+        val before = model.layout
+        model.removeDesktop(10)
+        widgets.bound -= 5
+        model.restore(copy)
+        assertEquals(before.desktops, model.layout.desktops)
+        assertNull("Widget không còn thì chờ gắn lại", model.layout.items.first { it.id == 5L }.widget?.appWidgetId)
+        assertEquals(6, model.layout.items.first { it.id == 6L }.widget?.appWidgetId)
+        model.undo()
+        assertEquals(2, model.layout.desktops.size)
+        model.restore("không phải JSON")
+        assertEquals("File này không phải bản sao bố cục", model.notice?.text)
+        assertEquals(2, model.layout.desktops.size)
+        assertNotNull(Backup.read(copy))
+    }
+
+    @Test
+    fun `Back dong tung lop, Home dong het roi ve desktop dau`() {
+        val model = model()
+        model.openStart(pick = true)
+        model.holdApp(Sample.key("Zalo"), Offset.Zero)
+        model.back()
+        assertNull(model.holdMenu)
+        assertNotNull(model.panel)
+        model.back()
+        assertNull(model.panel)
+        model.back()
+
+        model.desktop.jump(3, 2)
+        model.toggleOverview()
+        model.home()
+        assertFalse(model.overview)
+        assertEquals("Còn thứ đang mở thì chưa về desktop đầu", 2, model.desktop.page)
+        model.home()
+        assertEquals(0, model.desktop.page)
+    }
+
+    @Test
+    fun `tim va doi danh muc`() {
+        val model = model()
+        model.openStart()
+        model.start.tapLetter('m')
+        assertEquals("Máy ảnh", model.start.rows.first().app.label)
+        model.start.tapLetter('t')
+        assertEquals(listOf("Máy tính"), model.start.rows.map { it.app.label })
+        assertTrue("Mặc định không tự mở", catalog.launched.isEmpty())
+        model.start.openBest()
+        assertEquals(listOf(Sample.key("Máy tính")), catalog.launched)
+
+        model.change(model.settings.copy(autoOpen = true))
+        model.openStart()
+        model.start.type("mt")
+        assertEquals("Gõ thì không tự mở", 1, catalog.launched.size)
+        model.start.type("")
+        model.start.tapLetter('m')
+        model.start.tapLetter('t')
+        assertEquals(2, catalog.launched.size)
+
+        model.setCategory(Sample.key("Zalo"), AppCategory.Work)
+        assertEquals("Zalo vào nhóm Công việc", model.notice?.text)
+        model.openStart()
+        model.start.group = StartGroup.Category(AppCategory.Work)
+        assertTrue(model.start.rows.any { it.app.label == "Zalo" })
+        waitFor { runBlocking { store.usages() }.first { it.key == Sample.key("Zalo") }.category == AppCategory.Work }
+    }
+
+    @Test
+    fun `muc hay dung giam dan theo thoi gian`() {
+        val model = model()
+        val before = model.usageLevels().getValue(Sample.key("Zalo"))
+        assertEquals(9.0, before, 1e-3)
+        time += Duration.ofDays(70).toMillis()
+        assertTrue(model.usageLevels().getValue(Sample.key("Zalo")) < 1)
+    }
+}

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 592 869" width="592" height="869">
+<defs>
+<linearGradient id="w0" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#17366e"></stop><stop offset="1" stop-color="#2166a0"></stop></linearGradient>
+<linearGradient id="w1" x1="0" y1="0" x2="1" y2=".5"><stop offset="0" stop-color="#2f7fd0"></stop><stop offset="1" stop-color="#1b4690"></stop></linearGradient>
+<linearGradient id="w2" x1="0" y1="0" x2="1" y2=".4"><stop offset="0" stop-color="#3a63cc"></stop><stop offset=".55" stop-color="#7d55c8"></stop><stop offset="1" stop-color="#43409e"></stop></linearGradient>
+<linearGradient id="w3" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="#b8367c"></stop><stop offset=".5" stop-color="#dd6a3e"></stop><stop offset="1" stop-color="#c23d72"></stop></linearGradient>
+<linearGradient id="w4" x1="0" y1="0" x2="1" y2=".6"><stop offset="0" stop-color="#3a55b0"></stop><stop offset="1" stop-color="#1a2f6c"></stop></linearGradient>
+<linearGradient id="w5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#23397c"></stop><stop offset="1" stop-color="#101c42"></stop></linearGradient>
+<linearGradient id="wE" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".25"></stop><stop offset=".3" stop-color="#ffffff" stop-opacity=".95"></stop><stop offset=".55" stop-color="#ffffff" stop-opacity=".2"></stop><stop offset=".82" stop-color="#ffffff" stop-opacity=".9"></stop><stop offset="1" stop-color="#ffffff" stop-opacity=".3"></stop></linearGradient>
+<filter id="wG" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="11"></feGaussianBlur></filter>
+<filter id="wS" x="-10%" y="-20%" width="120%" height="140%"><feDropShadow dx="0" dy="-10" stdDeviation="16" flood-color="#04101c" flood-opacity=".32"></feDropShadow></filter>
+</defs>
+<rect width="592" height="869" fill="url(#w0)"></rect>
+<path filter="url(#wS)" d="M-20 210C90 90 190 250 330 210S520 40 620 60V869H-20Z" fill="url(#w1)"></path>
+<path d="M-20 210C90 90 190 250 330 210S520 40 620 60" fill="none" stroke="url(#wE)" stroke-width="2" opacity="0.3" transform="translate(0 1)"></path>
+<path d="M-20 210C90 90 190 250 330 210S520 40 620 60" fill="none" stroke="url(#wE)" stroke-width="26" opacity="0.11" transform="translate(0 14)" filter="url(#wG)"></path>
+<path filter="url(#wS)" d="M-20 330C80 230 170 380 310 330S500 150 620 190V869H-20Z" fill="url(#w2)"></path>
+<path d="M-20 330C80 230 170 380 310 330S500 150 620 190" fill="none" stroke="url(#wE)" stroke-width="2" opacity="0.5" transform="translate(0 1)"></path>
+<path d="M-20 330C80 230 170 380 310 330S500 150 620 190" fill="none" stroke="url(#wE)" stroke-width="26" opacity="0.19" transform="translate(0 14)" filter="url(#wG)"></path>
+<path filter="url(#wS)" d="M-20 520C90 400 190 540 320 480S500 300 620 350V869H-20Z" fill="url(#w3)"></path>
+<path d="M-20 520C90 400 190 540 320 480S500 300 620 350" fill="none" stroke="url(#wE)" stroke-width="2" opacity="0.75" transform="translate(0 1)"></path>
+<path d="M-20 520C90 400 190 540 320 480S500 300 620 350" fill="none" stroke="url(#wE)" stroke-width="26" opacity="0.29" transform="translate(0 14)" filter="url(#wG)"></path>
+<path filter="url(#wS)" d="M-20 590C100 480 200 620 330 560S510 400 620 440V869H-20Z" fill="url(#w4)"></path>
+<path d="M-20 590C100 480 200 620 330 560S510 400 620 440" fill="none" stroke="url(#wE)" stroke-width="2" opacity="0.4" transform="translate(0 1)"></path>
+<path d="M-20 590C100 480 200 620 330 560S510 400 620 440" fill="none" stroke="url(#wE)" stroke-width="26" opacity="0.15" transform="translate(0 14)" filter="url(#wG)"></path>
+<path filter="url(#wS)" d="M-20 740C110 640 210 760 350 710S520 590 620 610V869H-20Z" fill="url(#w5)"></path>
+<path d="M-20 740C110 640 210 760 350 710S520 590 620 610" fill="none" stroke="url(#wE)" stroke-width="2" opacity="0.3" transform="translate(0 1)"></path>
+<path d="M-20 740C110 640 210 760 350 710S520 590 620 610" fill="none" stroke="url(#wE)" stroke-width="26" opacity="0.11" transform="translate(0 14)" filter="url(#wG)"></path>
+</svg>

@@ -1,0 +1,314 @@
+package com.alfrededison.aerolauncher.start
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
+import com.alfrededison.aerolauncher.R
+import com.alfrededison.aerolauncher.design.AeroText
+import com.alfrededison.aerolauncher.design.Tokens
+import com.alfrededison.aerolauncher.model.LauncherModel
+import com.alfrededison.aerolauncher.model.StartGroup
+import com.alfrededison.aerolauncher.model.StartMenuModel
+import com.alfrededison.aerolauncher.model.StartRow
+import com.alfrededison.aerolauncher.model.label
+import com.alfrededison.aerolauncher.ui.AppIcon
+import com.alfrededison.aerolauncher.ui.Glyph
+import com.alfrededison.aerolauncher.ui.Glyphs
+import com.alfrededison.aerolauncher.ui.plate
+import com.alfrededison.aerolauncher.ui.plateIf
+import com.alfrededison.aerolauncher.ui.press
+import com.alfrededison.aerolauncher.ui.tapOrHold
+
+/** Nội dung menu Start. [typing] là khi bàn phím đang mở, lúc đó bảng chữ cái ẩn đi. */
+@Composable
+fun StartMenu(
+    model: LauncherModel,
+    pick: Boolean,
+    typing: Boolean,
+    onHaptic: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val menu = model.start
+    Column(modifier.padding(Tokens.StartMenu.padding), verticalArrangement = Arrangement.spacedBy(Tokens.StartMenu.gap)) {
+        if (pick) {
+            Box(
+                Modifier.height(Tokens.StartMenu.pickTitleHeight).padding(horizontal = Tokens.StartMenu.padding),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                BasicText(stringResource(R.string.start_pick_title, model.currentDesktop.name), style = AeroText.rowStrong)
+            }
+        }
+        Row(
+            Modifier.weight(1f, fill = !menu.searching),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.columnGap),
+        ) {
+            AppList(model, menu, onHaptic, Modifier.weight(1f))
+            if (!menu.searching) Groups(menu)
+        }
+        if (!typing) Letters(menu)
+        SearchBar(menu, onSettings = model::openSettings)
+    }
+}
+
+@Composable
+private fun AppList(
+    model: LauncherModel,
+    menu: StartMenuModel,
+    onHaptic: () -> Unit,
+    modifier: Modifier,
+) {
+    val rows = menu.rows
+    val list = rememberLazyListState()
+    LaunchedEffect(menu.query, menu.group) { list.scrollToItem(0) }
+    val pane = modifier
+        .then(if (menu.searching) Modifier else Modifier.fillMaxSize())
+        .plate(Tokens.Control.paneFill, Tokens.Radius.listPane, Tokens.Control.paneBorder)
+        .clip(RoundedCornerShape(Tokens.Radius.listPane))
+    if (menu.searching && rows.isEmpty()) {
+        BasicText(
+            stringResource(R.string.start_no_match),
+            pane.padding(Tokens.StartMenu.emptyPadding),
+            style = AeroText.row,
+        )
+        return
+    }
+    LazyColumn(
+        pane,
+        state = list,
+        contentPadding = PaddingValues(Tokens.StartMenu.panePadding),
+        reverseLayout = menu.searching && model.settings.bestAtBottom,
+    ) {
+        items(rows, key = { it.app.key.toString() }) { row ->
+            AppRow(model, menu, row, onHaptic)
+        }
+    }
+}
+
+@Composable
+private fun AppRow(
+    model: LauncherModel,
+    menu: StartMenuModel,
+    row: StartRow,
+    onHaptic: () -> Unit,
+) {
+    val app = row.app
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(if (row.best) Tokens.StartMenu.bestRowHeight else Tokens.StartMenu.rowHeight)
+            .plateIf(row.best, Tokens.Radius.button, Tokens.StartMenu.rowBest)
+            .semantics(mergeDescendants = true) {}
+            .tapOrHold(
+                onTap = { model.open(app.key) },
+                onHold = {
+                    onHaptic()
+                    model.holdApp(app.key, it)
+                },
+            )
+            .padding(start = Tokens.StartMenu.rowStart, end = Tokens.StartMenu.rowEnd),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.rowGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppIcon(app.icon, Tokens.StartMenu.listIcon, Tokens.Radius.listIcon)
+        BasicText(
+            highlighted(app.label, row.matched),
+            Modifier.weight(1f),
+            style = AeroText.row,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (menu.searching) BasicText(stringResource(model.categoryOf(app).label), style = AeroText.small)
+    }
+}
+
+private fun highlighted(name: String, matched: List<Int>) = buildAnnotatedString {
+    append(name)
+    for (at in matched) {
+        addStyle(SpanStyle(Tokens.Palette.matchHighlight, fontWeight = FontWeight.SemiBold), at, at + 1)
+    }
+}
+
+@Composable
+private fun Groups(menu: StartMenuModel) {
+    Column(Modifier.width(Tokens.StartMenu.categoryWidth)) {
+        for (group in StartGroup.entries) {
+            val chosen = group == menu.group
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .plateIf(chosen, Tokens.Radius.button)
+                    .semantics { selected = chosen }
+                    .press(role = Role.Tab) { menu.group = group }
+                    .padding(horizontal = Tokens.StartMenu.rowEnd),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                BasicText(
+                    stringResource(group.label),
+                    style = if (chosen) AeroText.bodyStrong else AeroText.body,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** 26 chữ luôn ở một chỗ. Chữ không còn dẫn tới app nào thì mờ đi và không bấm được. */
+@Composable
+private fun Letters(menu: StartMenuModel) {
+    val usable = menu.letters
+    Column(verticalArrangement = Arrangement.spacedBy(Tokens.StartMenu.letterGapY)) {
+        repeat(Tokens.StartMenu.LETTER_ROWS) { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.letterGapX)) {
+                repeat(Tokens.StartMenu.LETTER_COLUMNS) { column ->
+                    val cell = Modifier.weight(1f).height(Tokens.StartMenu.letterHeight)
+                    val letter = 'a' + row * Tokens.StartMenu.LETTER_COLUMNS + column
+                    if (letter <= 'z') {
+                        LetterKey(
+                            letter,
+                            usable = letter in usable,
+                            onClick = { menu.tapLetter(letter) },
+                            cell,
+                        )
+                    } else {
+                        Backspace(shown = menu.searching, menu::backspace, cell)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LetterKey(letter: Char, usable: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val fill = if (usable) Tokens.StartMenu.letterFill else Color.Transparent
+    Box(
+        modifier
+            .alpha(if (usable) 1f else Tokens.StartMenu.LETTER_DISABLED_ALPHA)
+            .plate(fill, Tokens.Radius.button, if (usable) Tokens.Control.border else Tokens.StartMenu.letterOffBorder)
+            .press(enabled = usable, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(letter.uppercase(), style = AeroText.letter)
+    }
+}
+
+@Composable
+private fun Backspace(shown: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val label = stringResource(R.string.start_backspace)
+    Box(
+        if (!shown) {
+            modifier
+        } else {
+            modifier
+                .plate(Tokens.StartMenu.backspaceFill, Tokens.Radius.button)
+                .semantics { contentDescription = label }
+                .press(onClick = onClick)
+        },
+        contentAlignment = Alignment.Center,
+    ) { if (shown) Glyph(Glyphs.backspace, Tokens.StartMenu.backspaceGlyph) }
+}
+
+@Composable
+private fun SearchBar(menu: StartMenuModel, onSettings: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.columnGap)) {
+        val label = stringResource(R.string.start_search)
+        val shape = RoundedCornerShape(Tokens.Radius.searchField)
+        BasicTextField(
+            menu.query,
+            onValueChange = menu::type,
+            modifier = Modifier
+                .weight(1f)
+                .height(Tokens.StartMenu.searchHeight)
+                .semantics { contentDescription = label }
+                .clip(shape)
+                .background(Tokens.StartMenu.fieldFill)
+                .border(Tokens.Control.borderWidth, Tokens.StartMenu.fieldBorder, shape)
+                .drawWithContent {
+                    drawContent()
+                    val line = Tokens.StartMenu.fieldLine.toPx()
+                    drawRect(Tokens.Palette.accent, Offset(0f, size.height - line), Size(size.width, line))
+                },
+            textStyle = AeroText.field,
+            singleLine = true,
+            cursorBrush = SolidColor(Tokens.Palette.text),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+                imeAction = ImeAction.Go,
+            ),
+            keyboardActions = KeyboardActions(onGo = { menu.openBest() }),
+            decorationBox = { field ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    Box(
+                        Modifier.padding(start = Tokens.StartMenu.fieldStart, end = Tokens.StartMenu.fieldEnd),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        if (menu.query.isEmpty()) {
+                            BasicText(
+                                stringResource(R.string.start_search_hint),
+                                style = AeroText.field.copy(color = Tokens.StartMenu.placeholder),
+                                maxLines = 1,
+                            )
+                        }
+                        field()
+                    }
+                    Glyph(
+                        Glyphs.search,
+                        Tokens.StartMenu.fieldGlyph,
+                        Modifier.align(Alignment.CenterEnd).padding(end = Tokens.StartMenu.fieldGlyphEnd),
+                    )
+                }
+            },
+        )
+        val settings = stringResource(R.string.settings_title)
+        Box(
+            Modifier
+                .size(Tokens.StartMenu.searchHeight)
+                .plate(Tokens.StartMenu.settingsFill, Tokens.Radius.searchField, Tokens.StartMenu.fieldBorder)
+                .semantics { contentDescription = settings }
+                .press(onClick = onSettings),
+            contentAlignment = Alignment.Center,
+        ) { Glyph(Glyphs.sliders, Tokens.StartMenu.settingsGlyph) }
+    }
+}

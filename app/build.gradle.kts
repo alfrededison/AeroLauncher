@@ -1,0 +1,64 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+}
+
+android {
+    namespace = "com.alfrededison.aerolauncher"
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
+
+    defaultConfig {
+        applicationId = "com.alfrededison.aerolauncher"
+        minSdk = 31
+        targetSdk = 37
+        versionCode = 8
+        versionName = "0.7"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // Chưa phát hành, nên tạm ký bằng khóa debug. Cần khóa riêng trước khi phát hành
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // Ảnh chụp đi qua đúng đường vẽ phần cứng như trên máy thật
+        unitTests.all { it.systemProperty("robolectric.pixelCopyRenderMode", "hardware") }
+    }
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+dependencies {
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.compose.foundation)
+    // Ghi baseline profile ra máy. Muốn có tác dụng ngay thì biên dịch:
+    // adb shell cmd package compile -f -m speed-profile com.alfrededison.aerolauncher
+    implementation(libs.androidx.profileinstaller)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
+
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.json)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+}

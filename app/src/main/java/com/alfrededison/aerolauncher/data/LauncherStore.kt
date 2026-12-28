@@ -1,0 +1,118 @@
+package com.alfrededison.aerolauncher.data
+
+import android.content.Context
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStoreFile
+import androidx.room.Room
+import com.alfrededison.aerolauncher.glass.GlassStyle
+import com.alfrededison.aerolauncher.layout.Layout
+import kotlinx.coroutines.flow.first
+
+/** Nơi lưu xuống máy: bố cục và lịch sử mở app bằng Room, cài đặt bằng DataStore. */
+class LauncherStore(private val dao: LauncherDao, private val preferences: DataStore<Preferences>) {
+
+    constructor(context: Context) : this(
+        Room.databaseBuilder(context, LauncherDatabase::class.java, "launcher.db").build().dao(),
+        PreferenceDataStoreFactory.create(
+            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        ) { context.preferencesDataStoreFile("settings") },
+    )
+
+    suspend fun layout(): Layout? = dao.layout()
+
+    suspend fun saveLayout(layout: Layout) = dao.saveLayout(layout)
+
+    suspend fun usages(): List<AppUsage> = dao.usages().map { row ->
+        AppUsage(row.key, row.score, row.lastOpened, row.category?.let { enumOrNull<AppCategory>(it) })
+    }
+
+    suspend fun saveUsage(usage: AppUsage) =
+        dao.saveUsage(UsageRow(usage.key, usage.score, usage.lastOpened, usage.category?.name))
+
+    suspend fun settings(): Settings = preferences.data.first().toSettings()
+
+    suspend fun saveSettings(settings: Settings) {
+        preferences.edit { it.put(settings) }
+    }
+
+    /** Chỉ hỏi làm launcher mặc định một lần. Trả về true ở lần gọi đầu tiên. */
+    suspend fun takeFirstRun(): Boolean {
+        var first = false
+        preferences.edit {
+            first = it[Keys.askedHome] != true
+            it[Keys.askedHome] = true
+        }
+        return first
+    }
+}
+
+private object Keys {
+    val clear = intPreferencesKey("clear")
+    val blur = intPreferencesKey("blur")
+    val shine = intPreferencesKey("shine")
+    val spectrum = intPreferencesKey("spectrum")
+    val tint = intPreferencesKey("tint")
+    val iconStyle = stringPreferencesKey("icon_style")
+    val wallpaper = stringPreferencesKey("wallpaper")
+    val ownWallpapers = stringPreferencesKey("own_wallpapers")
+    val ownWallpaper = stringPreferencesKey("own_wallpaper")
+    val taskbarSize = stringPreferencesKey("taskbar_size")
+    val showRecents = booleanPreferencesKey("show_recents")
+    val autoOpen = booleanPreferencesKey("auto_open")
+    val bestAtBottom = booleanPreferencesKey("best_at_bottom")
+    val showLabels = booleanPreferencesKey("show_labels")
+    val askedHome = booleanPreferencesKey("asked_home")
+}
+
+private fun MutablePreferences.put(settings: Settings) {
+    this[Keys.clear] = settings.glass.clear
+    this[Keys.blur] = settings.glass.blur
+    this[Keys.shine] = settings.glass.shine
+    this[Keys.spectrum] = settings.glass.spectrum
+    this[Keys.tint] = settings.glass.tint.toArgb()
+    this[Keys.iconStyle] = settings.iconStyle.name
+    this[Keys.wallpaper] = settings.wallpaper.name
+    this[Keys.ownWallpapers] = settings.ownWallpapers.joinToString("/")
+    settings.ownWallpaper?.let { this[Keys.ownWallpaper] = it } ?: remove(Keys.ownWallpaper)
+    this[Keys.taskbarSize] = settings.taskbarSize.name
+    this[Keys.showRecents] = settings.showRecents
+    this[Keys.autoOpen] = settings.autoOpen
+    this[Keys.bestAtBottom] = settings.bestAtBottom
+    this[Keys.showLabels] = settings.showLabels
+}
+
+private fun Preferences.toSettings(): Settings {
+    val default = Settings()
+    val glass = GlassStyle()
+    return Settings(
+        glass = GlassStyle(
+            clear = this[Keys.clear] ?: glass.clear,
+            blur = this[Keys.blur] ?: glass.blur,
+            shine = this[Keys.shine] ?: glass.shine,
+            spectrum = this[Keys.spectrum] ?: glass.spectrum,
+            tint = this[Keys.tint]?.let { Color(it) } ?: glass.tint,
+        ),
+        iconStyle = this[Keys.iconStyle]?.let { enumOrNull(it) } ?: default.iconStyle,
+        wallpaper = this[Keys.wallpaper]?.let { enumOrNull(it) } ?: default.wallpaper,
+        ownWallpapers = this[Keys.ownWallpapers].orEmpty().split("/").filter { it.isNotEmpty() },
+        ownWallpaper = this[Keys.ownWallpaper],
+        taskbarSize = this[Keys.taskbarSize]?.let { enumOrNull(it) } ?: default.taskbarSize,
+        showRecents = this[Keys.showRecents] ?: default.showRecents,
+        autoOpen = this[Keys.autoOpen] ?: default.autoOpen,
+        bestAtBottom = this[Keys.bestAtBottom] ?: default.bestAtBottom,
+        showLabels = this[Keys.showLabels] ?: default.showLabels,
+    )
+}
+
+internal inline fun <reified T : Enum<T>> enumOrNull(name: String): T? = enumValues<T>().firstOrNull { it.name == name }

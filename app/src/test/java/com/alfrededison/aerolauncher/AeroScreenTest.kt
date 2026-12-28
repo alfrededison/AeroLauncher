@@ -1,0 +1,681 @@
+package com.alfrededison.aerolauncher
+
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.DpRect
+import com.alfrededison.aerolauncher.data.IconStyle
+import com.alfrededison.aerolauncher.data.WallpaperChoice
+import com.alfrededison.aerolauncher.design.TaskbarSize
+import com.alfrededison.aerolauncher.layout.Cell
+import com.alfrededison.aerolauncher.model.Edge
+import com.alfrededison.aerolauncher.model.LauncherActions
+import com.alfrededison.aerolauncher.model.LauncherModel
+import com.alfrededison.aerolauncher.model.Panel
+import com.alfrededison.aerolauncher.widgets.WidgetRequest
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
+
+/** Dựng màn hình ở đúng khung thiết kế 412 x 869 dp, 3x, trên cả hai đời Android của máy thử. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [31, 33], qualifiers = "vi-w412dp-h869dp-480dpi")
+class AeroScreenTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val catalog = FakeCatalog()
+    private val widgets = FakeWidgets()
+    private var now = 0L
+    private val files = CoroutineScope(Dispatchers.IO)
+    private val scope = CoroutineScope(Dispatchers.Main)
+    private lateinit var model: LauncherModel
+    private val start get() = compose.onNodeWithContentDescription("Mở danh sách app")
+
+    @Before
+    fun setUp() {
+        now = System.currentTimeMillis()
+        val store = Sample.store(compose.activity, files)
+        runBlocking {
+            store.saveLayout(Sample.layout)
+            Sample.usages(now).forEach { store.saveUsage(it) }
+        }
+        model = LauncherModel(compose.activity, catalog, widgets, store, scope) { now }
+        compose.setContent { AeroScreen(model, Dispatchers.Unconfined) }
+        compose.waitUntil(5_000) {
+            ShadowLooper.idleMainLooper()
+            model.ready
+        }
+        compose.waitForIdle()
+    }
+
+    @After
+    fun tearDown() {
+        scope.cancel()
+        files.cancel()
+    }
+
+    // Menu Start
+
+    @Test
+    fun `cham Start de mo va dong menu`() {
+        assertMenu(open = false)
+        start.performClick()
+        assertMenu(open = true)
+        start.performClick()
+        assertMenu(open = false)
+        start.performSemanticsAction(SemanticsActions.OnClick)
+        assertMenu(open = true)
+        compose.onRoot().performTouchInput { click(Offset(centerX, 60.dp())) }
+        assertMenu(open = false)
+        start.performClick()
+        back()
+        assertMenu(open = false)
+        back()
+        assertFalse("Back không được thoát launcher", compose.activity.isFinishing)
+    }
+
+    @Test
+    fun `giu Start roi truot thi khong mo gi`() {
+        compose.onRoot().performTouchInput {
+            down(center(start.getBoundsInRoot()))
+            moveBy(Offset(10.dp(), (-30).dp()))
+        }
+        compose.mainClock.advanceTimeBy(500)
+        assertMenu(open = false)
+        compose.onRoot().performTouchInput {
+            moveBy(Offset(0f, (-200).dp()))
+            up()
+        }
+        assertMenu(open = false)
+        assertTrue(catalog.launched.isEmpty())
+    }
+
+    @Test
+    fun `bam chu cai de tim`() {
+        start.performClick()
+        capture("05-start")
+        letter('E').assertIsNotEnabled()
+        letter('M').performClick()
+        letter('T').performClick()
+        compose.onNodeWithText("Máy tính").assertIsDisplayed()
+        assertEquals(1, model.start.rows.size)
+        compose.onNodeWithContentDescription("Xóa một chữ").performClick()
+        assertEquals("M", model.start.query)
+        capture("05b-bam-chu")
+        compose.onNodeWithText("MB Bank").performClick()
+        assertEquals(listOf(Sample.key("MB Bank")), catalog.launched)
+    }
+
+    @Test
+    fun `go de tim va Enter mo ket qua tot nhat`() {
+        start.performClick()
+        val field = compose.onNodeWithContentDescription("Tìm app theo tên")
+        field.performTextInput("ytb")
+        compose.onNodeWithText("YouTube").assertIsDisplayed()
+        capture("07-go-tat")
+        field.performTextReplacement("qqq")
+        compose.onNodeWithText("Không có app nào khớp. Xóa bớt chữ rồi thử lại.").assertIsDisplayed()
+        capture("07b-khong-khop")
+        field.performTextReplacement("ytb")
+        field.performImeAction()
+        assertEquals(listOf(Sample.key("YouTube")), catalog.launched)
+    }
+
+    @Test
+    fun `chon nhom va giu app trong danh sach`() {
+        start.performClick()
+        compose.runOnUiThread { model.unpin(Sample.key("YouTube")) }
+        compose.onNodeWithText("Tài chính").performClick()
+        compose.onNodeWithText("Techcombank").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(500)
+        compose.onRoot().performTouchInput { up() }
+        compose.onNodeWithText("Ghim vào taskbar").performClick()
+        assertEquals(Sample.key("Techcombank"), model.layout.pins.last())
+        assertMenu(open = true)
+        compose.onNodeWithText("Đã ghim Techcombank").assertIsDisplayed()
+        compose.onNodeWithText("Hoàn tác").performClick()
+        assertEquals(2, model.layout.pins.size)
+    }
+
+    // Desktop
+
+    @Test
+    fun `vuot ngang doi trang va vuot len mo menu`() {
+        swipe { moveBy(Offset((-45).dp(), 0f)) }
+        assertEquals("Chưa quá 50 dp", 0, model.desktop.page)
+        swipe { moveBy(Offset((-60).dp(), 0f)) }
+        assertEquals(1, model.desktop.page)
+        assertEquals(1f, model.desktop.position, 0f)
+        swipe(end = { cancel() }) { moveBy(Offset(130.dp(), 0f)) }
+        assertEquals("Bị hệ thống cướp", 1, model.desktop.page)
+        swipe { moveBy(Offset((-60).dp(), 0f)) }
+        swipe { moveBy(Offset((-130).dp(), 0f)) }
+        assertEquals("Hết trang", 2, model.desktop.page)
+        assertMenu(open = false)
+        swipe { moveBy(Offset(0f, 80.dp())) }
+        assertMenu(open = false)
+        swipe { moveBy(Offset(0f, (-80).dp())) }
+        assertMenu(open = true)
+    }
+
+    @Test
+    fun `cham icon thi mo, giu thi hien menu`() {
+        compose.onRoot().performTouchInput { click(cell(0, 6)) }
+        compose.waitForIdle()
+        assertEquals(listOf(Sample.key("Google Maps")), catalog.launched)
+
+        press(cell(0, 6))
+        compose.onRoot().performTouchInput { up() }
+        compose.onNodeWithText("Chỉ đường về nhà").assertIsDisplayed()
+        capture("10-giu-app")
+        compose.onNodeWithText("Đổi danh mục").performClick()
+        compose.onNodeWithText("Đi lại (đang chọn)").assertIsDisplayed()
+        capture("10b-doi-danh-muc")
+        compose.onNodeWithText("Quay lại").performClick()
+        compose.onNodeWithText("Gỡ khỏi desktop").performClick()
+        compose.onNodeWithText("Đã gỡ Google Maps").assertIsDisplayed()
+        capture("10c-hoan-tac")
+        compose.onNodeWithText("Hoàn tác").performClick()
+        assertEquals(Sample.layout.items.size, model.layout.items.size)
+        assertEquals("Giữ rồi nhả không được mở app", 1, catalog.launched.size)
+    }
+
+    @Test
+    fun `giu icon roi keo di trong mot lan cham`() {
+        press(cell(0, 0))
+        assertNotNull(model.holdMenu)
+        compose.onRoot().performTouchInput { moveBy(Offset(0f, 30.dp())) }
+        compose.waitForIdle()
+        assertNull("Kéo thì menu tắt", model.holdMenu)
+        assertNotNull(model.lift)
+        compose.onRoot().performTouchInput { moveTo(cell(0, 2)) }
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals(Cell(0, 2, 1, 2), item("Điện thoại").cell)
+        assertEquals(Cell(0, 0, 1, 2), item("Máy ảnh").cell)
+        assertTrue(model.editing)
+    }
+
+    @Test
+    fun `keo ra mep thi sang desktop ben canh`() {
+        press(cell(0, 0))
+        compose.onRoot().performTouchInput { moveTo(Offset(width - 4f, 640.dp())) }
+        compose.mainClock.advanceTimeBy(500)
+        assertEquals(0, model.desktop.page)
+        compose.mainClock.advanceTimeBy(100)
+        assertEquals(1, model.desktop.page)
+        compose.mainClock.advanceTimeBy(560)
+        assertEquals("Đứng tiếp ở mép thì đi tiếp", 2, model.desktop.page)
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals(30L, item("Điện thoại").desktop)
+    }
+
+    @Test
+    fun `giu widget de sap xep, chon, doi co va go`() {
+        press(cell(2, 0))
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+        assertTrue(model.editing)
+        assertEquals(1L, model.selected)
+
+        // Tay nắm phải của widget thời tiết
+        compose.onRoot().performTouchInput {
+            down(Offset(400.dp(), (42 + 52).dp()))
+            moveBy(Offset((-100).dp(), 0f))
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(Cell(1, 0, 2, 2), model.layout.items.first { it.id == 1L }.cell)
+
+        // Chạm nơi khác để chọn, chạm icon không mở app
+        compose.onRoot().performTouchInput { click(cell(2, 8)) }
+        assertEquals(3L, model.selected)
+        capture("12-sap-xep")
+        compose.onRoot().performTouchInput { click(cell(0, 0)) }
+        assertTrue(catalog.launched.isEmpty())
+        compose.onRoot().performTouchInput { click(Offset((106 - 11).dp(), (42 + 9).dp())) }
+        compose.waitForIdle()
+        assertTrue("Nút gỡ ở góc icon", model.layout.items.none { it.app == Sample.key("Điện thoại") })
+        compose.onNodeWithText("Xong").performClick()
+        assertFalse(model.editing)
+    }
+
+    @Test
+    fun `giu cho trong thi hien menu desktop`() {
+        press(cell(2, 12))
+        compose.onRoot().performTouchInput { up() }
+        compose.onNodeWithText("Thêm widget").assertIsDisplayed()
+        capture("09-giu-cho-trong")
+        compose.onRoot().performTouchInput { click(Offset(20.dp(), 60.dp())) }
+        assertNull(model.holdMenu)
+        assertTrue("Chạm ra ngoài chỉ đóng menu", catalog.launched.isEmpty())
+        press(cell(2, 12))
+        compose.onRoot().performTouchInput { up() }
+        compose.onNodeWithText("Thêm app").performClick()
+        compose.onNodeWithText("Chạm app để thêm vào desktop Chính").assertIsDisplayed()
+        capture("09b-them-app")
+    }
+
+    // Tất cả desktop
+
+    @Test
+    fun `xem tat ca desktop`() {
+        compose.onNodeWithContentDescription("Xem tất cả desktop").performClick()
+        compose.waitForIdle()
+        capture("04-tat-ca")
+        val first = compose.onNodeWithContentDescription("Mở desktop Chính")
+        val second = compose.onNodeWithContentDescription("Mở desktop Công việc").getBoundsInRoot()
+        first.performTouchInput {
+            down(center)
+            moveBy(Offset(40.dp(), 0f))
+        }
+        val from = first.getBoundsInRoot()
+        first.performTouchInput {
+            moveBy(Offset(second.left.toPx() - from.left.toPx(), 0f))
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(listOf(20L, 10L, 30L), model.layout.desktops.map { it.id })
+        assertTrue("Kéo thì không mở desktop", model.overview)
+
+        compose.onNodeWithContentDescription("Đổi tên Giải trí").performClick()
+        compose.onNodeWithText("Giải trí").performTextReplacement("Nhà")
+        compose.onNodeWithText("Nhà").performImeAction()
+        assertEquals("Nhà", model.layout.desktops[2].name)
+        compose.onNodeWithText("Thêm desktop").performClick()
+        assertEquals("Desktop 4", model.layout.desktops[3].name)
+        capture("04b-bon-desktop")
+        compose.onNodeWithContentDescription("Xóa desktop Nhà").performClick()
+        compose.onNodeWithText("Đã xóa desktop Nhà").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Mở desktop Desktop 4").performClick()
+        compose.waitForIdle()
+        assertFalse(model.overview)
+        assertEquals(2, model.desktop.page)
+        compose.onNodeWithText("Desktop trống. Giữ vào chỗ trống để thêm app hoặc widget.").assertIsDisplayed()
+        capture("01b-desktop-trong")
+    }
+
+    // Bảng
+
+    @Test
+    fun `cai dat ap dung ngay`() {
+        compose.runOnUiThread { model.openSettings() }
+        capture("14-cai-dat-giao-dien")
+        val slider = compose.onNodeWithContentDescription("Độ trong")
+        slider.performTouchInput { click(Offset(8.dp(), centerY)) }
+        assertEquals(0, model.settings.glass.clear)
+        slider.performTouchInput {
+            down(Offset(8.dp(), centerY))
+            moveBy(Offset(20.dp(), 0f))
+            moveTo(Offset(width - 1f, centerY))
+            up()
+        }
+        assertEquals(100, model.settings.glass.clear)
+        compose.onNodeWithContentDescription("Mận").performClick()
+        compose.onNodeWithText("Biển sâu").performScrollTo().performClick()
+        assertEquals(WallpaperChoice.Bien, model.settings.wallpaper)
+        capture("14b-doi-hinh-nen")
+        tab("Taskbar").performClick()
+        capture("15-cai-dat-taskbar")
+        compose.onNodeWithText("Lớn").performClick()
+        assertEquals(TaskbarSize.Large, model.settings.taskbarSize)
+        compose.onNodeWithContentDescription("Đưa Chrome lên trước").performClick()
+        assertEquals(Sample.key("Chrome"), model.layout.pins.first())
+        compose.onNodeWithContentDescription("Bỏ ghim Zalo").performClick()
+        assertEquals(listOf("Chrome", "YouTube").map(Sample::key), model.layout.pins)
+
+        tab("Tìm app").performClick()
+        capture("16-cai-dat-tim-app")
+        compose.onNodeWithContentDescription("Tự mở khi còn 1 app").performClick()
+        assertTrue(model.settings.autoOpen)
+
+        tab("Desktop").performClick()
+        capture("17-cai-dat-desktop")
+        compose.onNodeWithContentDescription("Hiện tên dưới icon").performClick()
+        assertFalse(model.settings.showLabels)
+        compose.onNodeWithContentDescription("Đóng").performClick()
+        assertNull(model.panel)
+        capture("08-taskbar-lon")
+    }
+
+    @Test
+    fun `chinh sua widget da them`() {
+        val opened = mutableListOf<Int>()
+        model.actions = object : LauncherActions {
+            override fun openNotifications() = true
+            override val pendingWidgetId = null
+            override fun bindWidget(request: WidgetRequest) = Unit
+            override fun configureWidget(appWidgetId: Int) {
+                opened += appWidgetId
+            }
+        }
+        val weather = model.layout.items.first { it.id == 1L }
+        val pencil = Offset((112 + 12).dp(), (42 + 6 + 8).dp())
+        press(cell(2, 0))
+        compose.onRoot().performTouchInput { up() }
+        assertEquals(1L, model.selected)
+        capture("12c-chinh-sua-widget")
+        compose.onRoot().performTouchInput { click(pencil) }
+        compose.waitForIdle()
+        assertEquals(listOf(weather.widget!!.appWidgetId), opened)
+        assertEquals(weather, model.layout.items.first { it.id == 1L })
+
+        // Widget không có màn hình cài đặt thì không có nút
+        compose.onRoot().performTouchInput { click(cell(2, 8)) }
+        assertEquals(3L, model.selected)
+        compose.runOnUiThread { model.configureWidget(model.layout.items.first { it.id == 3L }) }
+        assertEquals(1, opened.size)
+    }
+
+    @Test
+    fun `widget thap van doi co duoc, widget tu to nen thi khong co khung`() {
+        val calendar = model.layout.items.first { it.id == 1L }
+        compose.runOnUiThread {
+            widgets.painted += calendar.widget!!.appWidgetId!!
+            model.resize(calendar, Edge.Bottom, 0, -1)
+            model.finishResize()
+        }
+        capture("01c-widget-tu-to-nen")
+        val low = model.layout.items.first { it.id == 1L }.cell
+        assertEquals(1, low.height)
+        press(Offset(250.dp(), (42 + 26).dp()))
+        compose.onRoot().performTouchInput { up() }
+        assertEquals(1L, model.selected)
+        // Tay nắm phải nằm sát nút gỡ
+        compose.onRoot().performTouchInput {
+            down(Offset(404.dp(), (42 + 30).dp()))
+            moveBy(Offset((-100).dp(), 0f))
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(low.copy(width = low.width - 1), model.layout.items.first { it.id == 1L }.cell)
+    }
+
+    @Test
+    fun `app ghim dung yen, app vua mo cuon ngang`() {
+        listOf("Shopee", "Grab", "Be", "Slack", "Spotify", "MB Bank").forEach {
+            compose.runOnUiThread { model.open(Sample.key(it)) }
+            now += 1000
+        }
+        compose.waitForIdle()
+        val pinned = model.pinnedApps().map { it.label }
+        assertEquals(3, pinned.size)
+        fun leftOf(name: String) = compose.onAllNodes(hasContentDescription(name, substring = true) and hasClickAction())
+            .fetchSemanticsNodes().map { it.boundsInRoot }.firstOrNull { it.top > 780.dp() }?.left
+        val before = pinned.map(::leftOf)
+        capture("18-taskbar-vua-mo")
+        val first = leftOf("MB Bank")!!
+        assertTrue(first > before.maxOf { it!! })
+        compose.onNodeWithContentDescription("MB Bank, vừa mở").performTouchInput {
+            swipe(center, Offset(center.x - 400.dp(), center.y), 300)
+        }
+        compose.waitForIdle()
+        capture("18b-taskbar-da-cuon")
+        assertEquals(before, pinned.map(::leftOf))
+        assertNotEquals("Đã cuộn đi", first, leftOf("MB Bank"))
+
+        // Mở app khác thì quay về đầu
+        compose.runOnUiThread { model.open(Sample.key("Google Maps")) }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Google Maps, vừa mở").assertIsDisplayed()
+    }
+
+    @Test
+    fun `vuot xuong mo bang thong bao`() {
+        var opened = 0
+        var works = true
+        model.actions = object : LauncherActions {
+            override fun bindWidget(request: WidgetRequest) = Unit
+            override fun configureWidget(appWidgetId: Int) = Unit
+            override fun openNotifications(): Boolean {
+                opened++
+                return works
+            }
+            override val pendingWidgetId: Int? = null
+        }
+        swipe { moveBy(Offset(0f, 30.dp())) }
+        assertEquals("Mới nhích tay thì chưa mở", 0, opened)
+        swipe {
+            moveBy(Offset(0f, 45.dp()))
+            moveBy(Offset(0f, 45.dp()))
+            moveBy(Offset(0f, 45.dp()))
+        }
+        assertEquals("Mỗi lần vuốt chỉ mở một lần", 1, opened)
+        assertNull(model.panel)
+
+        // Bắt đầu trên widget và trên icon cũng được, và không mở app
+        for (at in listOf(cell(2, 0), cell(0, 0))) {
+            compose.onRoot().performTouchInput {
+                down(at)
+                moveBy(Offset(0f, 20.dp()))
+                moveBy(Offset(0f, 60.dp()))
+                up()
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(3, opened)
+        assertTrue(catalog.launched.isEmpty())
+
+        works = false
+        swipe { moveBy(Offset(0f, 80.dp())) }
+        compose.onNodeWithText("Máy này không cho launcher mở bảng thông báo").assertIsDisplayed()
+
+        compose.runOnUiThread { model.startEditing() }
+        compose.waitForIdle()
+        swipe { moveBy(Offset(0f, 80.dp())) }
+        assertEquals("Đang sắp xếp thì không mở", 4, opened)
+    }
+
+    @Test
+    fun `nhieu anh nen rieng`() {
+        compose.runOnUiThread { model.openSettings() }
+        compose.onNodeWithText("Ảnh của bạn").assertIsDisplayed()
+        addPhoto(0xFF14532D.toInt(), 0xFFF59E0B.toInt())
+        addPhoto(0xFF7F1D1D.toInt(), 0xFFFBCFE8.toInt())
+        // Ảnh rất sáng là trường hợp khó đọc nhất
+        addPhoto(0xFFFFFFFF.toInt(), 0xFF8FD3FF.toInt())
+        compose.onNodeWithText("Ảnh 3").assertIsDisplayed().assertIsSelected()
+        capture("14c-anh-cua-ban")
+
+        compose.onNodeWithText("Ảnh của bạn").assertIsDisplayed()
+        scrollToPhoto("Ảnh 2").performClick()
+        assertEquals(model.settings.ownWallpapers[1], model.settings.ownWallpaper)
+        assertTrue("Ô thêm ảnh ở cuối", left("Ảnh của bạn") > left("Ảnh 3"))
+        assertTrue(left("Ảnh 3") > left("Ảnh 2"))
+        capture("14d-vuot-toi-cuoi")
+
+        compose.onNodeWithContentDescription("Xóa ảnh 2").performClick()
+        compose.onNodeWithText("Đã xóa ảnh 2").assertIsDisplayed()
+        assertEquals(2, model.settings.ownWallpapers.size)
+        assertEquals(WallpaperChoice.Dai, model.settings.wallpaper)
+        capture("14e-da-xoa-anh")
+        compose.onNodeWithText("Hoàn tác").performClick()
+        assertEquals(3, model.settings.ownWallpapers.size)
+        compose.onNodeWithText("Ảnh 2").assertIsDisplayed().assertIsSelected()
+    }
+
+    private fun left(name: String) = compose.onNodeWithText(name).getBoundsInRoot().left
+
+    private fun scrollToPhoto(name: String): SemanticsNodeInteraction {
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex) and hasAnyDescendant(hasText("Ảnh", substring = true)))
+            .performScrollToNode(hasText(name))
+        return compose.onNodeWithText(name)
+    }
+
+    private fun addPhoto(from: Int, to: Int) {
+        val file = File.createTempFile("photo", ".png", org.robolectric.RuntimeEnvironment.getApplication().cacheDir)
+        val image = android.graphics.Bitmap.createBitmap(600, 900, android.graphics.Bitmap.Config.ARGB_8888)
+        val paint = android.graphics.Paint()
+        paint.shader = android.graphics.LinearGradient(0f, 0f, 600f, 900f, from, to, android.graphics.Shader.TileMode.CLAMP)
+        android.graphics.Canvas(image).drawPaint(paint)
+        file.outputStream().use { image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        val before = model.settings.ownWallpapers.size
+        compose.runOnUiThread { model.addWallpaper(android.net.Uri.fromFile(file)) }
+        compose.waitUntil(5_000) {
+            ShadowLooper.idleMainLooper()
+            model.settings.ownWallpapers.size > before
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `bang them widget`() {
+        compose.runOnUiThread {
+            model.openDesktop(2)
+            model.openWidgets()
+        }
+        compose.onNodeWithText("3 × 1 ô").assertIsDisplayed()
+        capture("11-them-widget")
+        compose.onNodeWithText("Lịch").performClick()
+        compose.onNodeWithText("3 × 3 ô").assertIsDisplayed()
+        capture("11b-widget-lich")
+        assertEquals(Panel.Widgets, model.panel)
+    }
+
+    @Test
+    fun `anh chup cac desktop`() {
+        capture("01-desktop")
+        compose.runOnUiThread { model.openDesktop(1) }
+        capture("02-desktop")
+        compose.runOnUiThread { model.openDesktop(2) }
+        capture("03-desktop")
+        compose.runOnUiThread {
+            model.openDesktop(1)
+            model.change(model.settings.copy(iconStyle = IconStyle.Glass, wallpaper = WallpaperChoice.Chieu, taskbarSize = TaskbarSize.Small))
+        }
+        capture("02b-chieu-nho")
+    }
+
+    @Test
+    fun `anh chup dang keo`() {
+        compose.runOnUiThread { model.openDesktop(1) }
+        compose.waitForIdle()
+        press(cell(2, 7))
+        compose.onRoot().performTouchInput { moveTo(Offset(282.dp(), 540.dp())) }
+        capture("13-keo-tha")
+        compose.onRoot().performTouchInput { moveTo(Offset(300.dp(), 830.dp())) }
+        capture("13b-keo-xuong-taskbar")
+        compose.onRoot().performTouchInput { up() }
+    }
+
+    // Trợ giúp
+
+    private fun Int.dp() = this * DENSITY
+    private fun androidx.compose.ui.unit.Dp.toPx() = value * DENSITY
+
+    /** Giữa một ô icon trên lưới. */
+    private fun cell(column: Int, halfRow: Int) = Offset((6 + column * 100 + 50).dp(), (42 + halfRow * 52 + 40).dp())
+
+    private fun item(app: String) = model.layout.items.first { it.app == Sample.key(app) }
+
+    private fun tab(name: String) = compose.onNode(
+        hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab),
+    )
+
+    private fun letter(letter: Char) = compose.onNode(hasText("$letter") and hasClickAction())
+
+    private fun center(text: String) = center(compose.onNodeWithText(text).getBoundsInRoot())
+
+    private fun center(it: DpRect) = Offset((it.left + it.right).toPx() / 2, (it.top + it.bottom).toPx() / 2)
+
+    /** Đặt tay và giữ đủ lâu, chưa nhấc. */
+    private fun press(at: Offset) {
+        compose.onRoot().performTouchInput { down(at) }
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+    }
+
+    private fun swipe(end: TouchInjectionScope.() -> Unit = { up() }, drag: TouchInjectionScope.() -> Unit) {
+        compose.onRoot().performTouchInput {
+            down(Offset(centerX, 700.dp()))
+            drag()
+            end()
+        }
+        compose.waitForIdle()
+    }
+
+    private fun back() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+    }
+
+    private fun assertMenu(open: Boolean) {
+        compose.waitForIdle()
+        assertEquals(open, model.panel is Panel.Start)
+        assertEquals(open, compose.onAllNodesWithText("A").fetchSemanticsNodes().isNotEmpty())
+        start.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, if (open) "Đang mở" else "Đang đóng"))
+    }
+
+    private fun capture(name: String) {
+        compose.waitForIdle()
+        val view = compose.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        var result = -1
+        compose.runOnUiThread {
+            PixelCopy.request(compose.activity.window, bitmap, { result = it }, Handler(Looper.getMainLooper()))
+        }
+        compose.waitForIdle()
+        ShadowLooper.idleMainLooper()
+        assertEquals(PixelCopy.SUCCESS, result)
+        val directory = File("build/screenshots").apply { mkdirs() }
+        File(directory, "$name-api${android.os.Build.VERSION.SDK_INT}.png").outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    private companion object {
+        const val DENSITY = 3f
+    }
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google giới hạn 25 MB cho mỗi app, quá mức là không sao lưu gì cả. Ảnh nền riêng chỉ đi theo khi chuyển máy trực tiếp. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="wallpaper/" />
+    </cloud-backup>
+</data-extraction-rules>
