@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.VectorPainter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -232,7 +233,7 @@ private fun ItemView(
     val app = item.app
     // Đang sắp xếp thì ẩn, vì góc đó là chỗ của nút gỡ
     val badge = if (app == null || model.editing) 0 else model.badge(app)
-    val spoken = if (badge > 0) stringResource(R.string.badge_label, label, badge) else label
+    val spoken = if (badge > 0) pluralStringResource(R.plurals.badge_label, badge, label, badge) else label
     val remove = stringResource(R.string.menu_remove)
     val configure = stringResource(R.string.widget_configure)
     val configurable = remember(item.content) { item.widget?.let(model.widgets::canConfigure) == true }

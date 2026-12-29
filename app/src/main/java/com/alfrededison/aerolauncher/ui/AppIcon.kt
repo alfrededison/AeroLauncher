@@ -23,7 +23,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
@@ -68,7 +68,7 @@ fun AppIcon(icon: ImageBitmap?, size: Dp, radius: Dp, modifier: Modifier = Modif
 
 @Composable
 private fun Badge(count: Int, modifier: Modifier) {
-    val label = stringResource(R.string.badge_count, count)
+    val label = pluralStringResource(R.plurals.badge_count, count, count)
     val shape = RoundedCornerShape(percent = 50)
     Box(
         modifier

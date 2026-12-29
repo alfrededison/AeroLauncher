@@ -47,6 +47,7 @@ import com.alfrededison.aerolauncher.model.Edge
 import com.alfrededison.aerolauncher.model.LauncherActions
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.model.Panel
+import com.alfrededison.aerolauncher.model.SettingsTab
 import com.alfrededison.aerolauncher.widgets.WidgetRequest
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -190,6 +191,39 @@ class AeroScreenTest {
         compose.onNodeWithText("Đã ghim Techcombank").assertIsDisplayed()
         compose.onNodeWithText("Hoàn tác").performClick()
         assertEquals(2, model.layout.pins.size)
+    }
+
+    @Test
+    @Config(qualifiers = "en-w412dp-h869dp-480dpi")
+    fun `giao dien tieng Anh`() {
+        badges.set("Shopee" to 1, "MB Bank" to 3)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Shopee, 1 notification").assertIsDisplayed()
+        compose.onNodeWithContentDescription("MB Bank, 3 notifications").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Open app list").performClick()
+        compose.onNodeWithText("Frequent").assertIsDisplayed()
+        capture("20-en-start")
+        letter('M').performClick()
+        capture("20b-en-tim")
+        press(center("MB Bank"))
+        compose.onRoot().performTouchInput { up() }
+        compose.onNodeWithText("Pin to taskbar").assertIsDisplayed()
+        capture("20c-en-giu-app")
+        for ((index, tab) in SettingsTab.entries.withIndex()) {
+            compose.runOnUiThread {
+                model.openSettings()
+                model.settingsTab = tab
+            }
+            capture("21-en-cai-dat-$index")
+        }
+        compose.runOnUiThread { model.openWidgets() }
+        compose.onNodeWithText("3 × 1 cells").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w412dp-h869dp-480dpi")
+    fun `ngon ngu chua dich thi dung tieng Anh`() {
+        compose.onNodeWithContentDescription("Open app list").assertIsDisplayed()
     }
 
     // Desktop

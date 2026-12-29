@@ -27,7 +27,6 @@ import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.layout.AppKey
 import com.alfrededison.aerolauncher.layout.ItemContent
 import java.text.Collator
-import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
@@ -67,7 +66,7 @@ class AppWidgets(
 
     override suspend fun owners(metrics: CellMetrics): List<WidgetOwner> = withContext(background) {
         val packages = context.packageManager
-        val collator = Collator.getInstance(Locale.forLanguageTag("vi"))
+        val collator = Collator.getInstance(context.resources.configuration.locales[0])
         users.userProfiles
             .flatMap { user -> manager.getInstalledProvidersForProfile(user) }
             .filter { it.widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0 }
