@@ -236,29 +236,32 @@ class AeroScreenTest {
     }
 
     @Test
-    fun `go them chu thi dong bi loai mo dan, dong con lai truot ve cho moi`() {
+    fun `go them chu thi ket qua mo dan tai cho, khong truot`() {
         start.performClick()
-        letter('M').performClick()
+        compose.runOnUiThread { model.start.type("m") }
         compose.waitForIdle()
-        val icon = compose.onNodeWithText("Messenger").getBoundsInRoot()
-        val x = (icon.left + 25.dp).toPx().toInt()
-        val y = ((icon.top + icon.bottom) / 2).toPx().toInt()
-        val from = top("Máy tính")
-        val before = capture("05g-truoc").getPixel(x, y)
+        val kept = iconPixel("Máy ảnh")
+        val gone = iconPixel("Messenger")
+        val before = capture("05g-truoc")
 
         compose.mainClock.autoAdvance = false
-        compose.runOnUiThread { model.start.tapLetter('T') }
+        compose.runOnUiThread { model.start.type("ma") }
         frames(5)
-        val fading = capture("05g-giua-chung").getPixel(x, y)
-        frames(5)
-        val between = top("Máy tính")
+        val between = capture("05g-giua-chung")
+        val moved = top("Máy tính")
         compose.mainClock.autoAdvance = true
-        compose.waitForIdle()
-        val to = top("Máy tính")
-        val after = capture("05g-sau").getPixel(x, y)
+        val after = capture("05g-sau")
 
-        assertTrue("Đang trượt: $from, $between, $to", between > minOf(from, to) && between < maxOf(from, to))
-        assertTrue("Icon đang mờ dần", fading != before && fading != after)
+        assertEquals("App đổi chỗ hiện ngay ở chỗ mới", top("Máy tính"), moved)
+        val colors = listOf(before, between, after).map { it.getPixel(gone.first, gone.second) }
+        assertEquals("Icon đang mờ dần", 3, colors.distinct().size)
+        assertEquals("App giữ nguyên chỗ thì đứng yên", before.getPixel(kept.first, kept.second), between.getPixel(kept.first, kept.second))
+    }
+
+    /** Một điểm nằm trên nền icon của dòng kết quả, tránh hình ở giữa. */
+    private fun iconPixel(app: String): Pair<Int, Int> {
+        val row = compose.onNodeWithText(app).getBoundsInRoot()
+        return (row.left + 9.dp).toPx().toInt() to ((row.top + row.bottom) / 2).toPx().toInt()
     }
 
     @Test

@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,7 +33,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -179,29 +177,29 @@ private fun Modifier.lineAbove(shown: Boolean) = if (!shown) {
 @Composable
 private fun Results(model: LauncherModel, menu: StartMenuModel, rows: List<StartRow>, onHaptic: () -> Unit) {
     val list = rememberLazyListState()
-    // Phải về đầu trước khi danh sách xếp lại. Cuộn sau đó thì các dòng nhảy thẳng tới chỗ mới, không trượt
-    DisposableEffect(menu.query) {
-        list.requestScrollToItem(0)
-        onDispose {}
-    }
+    LaunchedEffect(menu.query) { list.scrollToItem(0) }
     val bottomUp = model.settings.bestAtBottom
+    // Key gồm cả vị trí: app đổi chỗ thì mờ đi ở chỗ cũ và hiện lên ở chỗ mới, không trượt chéo qua các dòng khác.
+    // App giữ nguyên chỗ thì đứng yên
+    val header = "$RESULT_HEADER${rows.size}"
     LazyColumn(
         Modifier.fillMaxSize(),
         state = list,
         contentPadding = PaddingValues(Tokens.StartMenu.panePadding),
         reverseLayout = bottomUp,
     ) {
-        if (!bottomUp) item(key = RESULT_HEADER) { ResultHeader(rows.size, settle()) }
-        items(rows, key = { it.app.key.toString() }) { row -> AppRow(model, row, searching = true, onHaptic, settle()) }
-        if (bottomUp) item(key = RESULT_HEADER) { ResultHeader(rows.size, settle()) }
+        if (!bottomUp) item(key = header) { ResultHeader(rows.size, fade()) }
+        itemsIndexed(rows, key = { index, it -> "$index ${it.app.key}" }) { _, row ->
+            AppRow(model, row, searching = true, onHaptic, fade())
+        }
+        if (bottomUp) item(key = header) { ResultHeader(rows.size, fade()) }
     }
 }
 
-/** Gõ thêm chữ thì dòng bị loại mờ dần, dòng còn lại trượt về chỗ mới. */
-private fun LazyItemScope.settle() = Modifier.animateItem(
-    fadeInSpec = tween(Tokens.Motion.ROW_FADE_MS, Tokens.Motion.ROW_ENTER_DELAY_MS, LinearEasing),
-    placementSpec = tween(Tokens.Motion.SEARCH_MS, Tokens.Motion.ROW_MOVE_DELAY_MS),
-    fadeOutSpec = tween(Tokens.Motion.ROW_FADE_MS, easing = LinearEasing),
+private fun LazyItemScope.fade() = Modifier.animateItem(
+    fadeInSpec = tween(Tokens.Motion.ROW_ENTER_MS, Tokens.Motion.ROW_ENTER_DELAY_MS, LinearEasing),
+    placementSpec = null,
+    fadeOutSpec = tween(Tokens.Motion.ROW_EXIT_MS, easing = LinearEasing),
 )
 
 private const val RESULT_HEADER = "header"
