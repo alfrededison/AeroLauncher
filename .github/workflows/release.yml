@@ -1,0 +1,99 @@
+name: Release
+
+# Để phát hành: tăng versionCode và versionName trong app/build.gradle.kts, commit, push, chờ CI xanh,
+# rồi gắn tag trùng với versionName, ví dụ: git tag v1.0.1 && git push origin v1.0.1
+# Cần secret SIGNING_KEYSTORE_BASE64: file khóa ký phát hành ở dạng base64. Workflow này không chạy lại test.
+
+# GitHub không xét filter path với tag, nên chỉ lọc theo tên tag
+on:
+  push:
+    tags: ['v*']
+  # Chạy lại cho một tag đã có, từ tab Actions
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag cần phát hành, ví dụ v1.0.0
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+  # Khóa ký của mọi bản đã phát hành. Khác khóa thì máy đang dùng không cài đè được
+  SIGNING_SHA256: 8eeb734f5b55043e4e5df8c7ebc6c674854a20a809f79beaeca37659a7787db0
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          # Cần đủ lịch sử để viết danh sách thay đổi
+          fetch-depth: 0
+
+      - name: Kiểm tra tag khớp versionName
+        run: |
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Tag là $TAG nhưng versionName là $version"
+            exit 1
+          fi
+
+      - name: Lấy khóa ký
+        env:
+          KEYSTORE: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::error::Chưa có secret SIGNING_KEYSTORE_BASE64, xem đầu file release.yml"
+            exit 1
+          fi
+          mkdir -p ~/.android
+          echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore
+
+      - name: Viết danh sách thay đổi
+        run: |
+          previous=$(git describe --tags --abbrev=0 --match 'v*' "$TAG^" 2>/dev/null || true)
+          {
+            echo "## Thay đổi"
+            echo
+            git log --no-merges --format='- %s (%h)' "${previous:+$previous..}$TAG"
+            if [ -n "$previous" ]; then
+              echo
+              echo "[So với $previous]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$previous...$TAG)"
+            fi
+          } > "$RUNNER_TEMP/changelog.md"
+          cat "$RUNNER_TEMP/changelog.md"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Build
+        run: ./gradlew assembleRelease
+
+      - name: Kiểm tra chữ ký
+        run: |
+          apk="$RUNNER_TEMP/AeroLauncher-${TAG#v}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs "$apk" | tee "$RUNNER_TEMP/certs"
+          grep -q "$SIGNING_SHA256" "$RUNNER_TEMP/certs" || { echo "::error::APK ký sai khóa"; exit 1; }
+          echo "APK=$apk" >> "$GITHUB_ENV"
+
+      - name: Phát hành
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="$RUNNER_TEMP/changelog.md"
+          # Release có thể đã được tạo tay trên GitHub: chỉ thêm APK, và viết mô tả nếu còn trống
+          if body=$(gh release view "$TAG" --json body --jq .body 2>/dev/null); then
+            gh release upload "$TAG" "$APK" --clobber
+            [ -n "$body" ] || gh release edit "$TAG" --notes-file "$notes"
+          else
+            gh release create "$TAG" "$APK" --verify-tag --title "AeroLauncher ${TAG#v}" --notes-file "$notes"
+          fi

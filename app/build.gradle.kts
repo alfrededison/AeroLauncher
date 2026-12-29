@@ -23,7 +23,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Chưa phát hành, nên tạm ký bằng khóa debug. Cần khóa riêng trước khi phát hành
+            // Lấy khóa ở ~/.android/debug.keystore. Bản phát hành dùng khóa cố định, xem release.yml
             signingConfig = signingConfigs.getByName("debug")
         }
     }

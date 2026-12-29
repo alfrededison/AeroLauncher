@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+    # Chỉ chạy khi có thay đổi ảnh hưởng tới app hoặc bộ dữ liệu mà test đọc
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradle.properties'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'design/tokens.json'
+      - 'search/**'
+      - 'layout/**'
+      - '.github/workflows/ci.yml'
+  # Chạy tay từ tab Actions
+  workflow_dispatch:
+
+# Đẩy tiếp lên cùng nhánh thì bỏ lượt đang chạy dở
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test bản tham chiếu JavaScript
+        run: |
+          node search/search.test.js
+          node layout/arrange.test.js
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Nhớ các bản Android mà Robolectric tải về
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      - name: Test và lint
+        run: ./gradlew testDebugUnitTest lintDebug --continue
+
+      - name: Lưu báo cáo khi hỏng
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bao-cao
+          path: |
+            app/build/reports
+            app/build/screenshots
+          retention-days: 7
