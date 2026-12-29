@@ -1,6 +1,7 @@
 package com.alfrededison.aerolauncher
 
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
@@ -52,6 +53,7 @@ import com.alfrededison.aerolauncher.model.Panel
 import com.alfrededison.aerolauncher.model.SettingsTab
 import com.alfrededison.aerolauncher.widgets.WidgetRequest
 import java.io.File
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -209,10 +211,13 @@ class AeroScreenTest {
         start.performClick()
         compose.waitForIdle()
         val letterA = letter('A').getBoundsInRoot()
+        val group = compose.onNodeWithText("Hay dùng").getBoundsInRoot()
+        val app = compose.onNodeWithText("Zalo").getBoundsInRoot()
         compose.mainClock.autoAdvance = false
-        letter('M').performClick()
-        compose.mainClock.advanceTimeBy(100)
-        assertTrue("Cột nhóm còn đang rút đi", compose.onAllNodesWithText("Hay dùng").fetchSemanticsNodes().isNotEmpty())
+        compose.runOnUiThread { model.start.tapLetter('M') }
+        frames(5)
+        assertEquals("Cột nhóm mờ đi tại chỗ", group, compose.onNodeWithText("Hay dùng").getBoundsInRoot())
+        assertEquals("Danh sách cũ mờ đi tại chỗ", app, compose.onNodeWithText("Zalo").getBoundsInRoot())
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         compose.onAllNodesWithText("Hay dùng").assertCountEquals(0)
@@ -257,6 +262,27 @@ class AeroScreenTest {
         assertEquals("Icon đang mờ dần", 3, colors.distinct().size)
         assertEquals("App giữ nguyên chỗ thì đứng yên", before.getPixel(kept.first, kept.second), between.getPixel(kept.first, kept.second))
     }
+
+    @Test
+    fun `xoa het chu thi ket qua mo di deu, khong chop`() {
+        start.performClick()
+        compose.runOnUiThread { model.start.type("m") }
+        compose.waitForIdle()
+        val (x, y) = iconPixel("Messenger")
+        fun shot(name: String) = capture(name).getPixel(x, y)
+        val full = shot("05h-truoc")
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { model.start.type("") }
+        frames(4)
+        val first = shot("05h-bat-dau-mo")
+        frames(5)
+        val empty = shot("05h-giua-chung")
+        compose.mainClock.autoAdvance = true
+        assertTrue("Khung đầu còn gần nguyên", distance(first, full) < distance(first, empty))
+    }
+
+    private fun distance(a: Int, b: Int) =
+        listOf(Color::red, Color::green, Color::blue).sumOf { channel -> abs(channel(a) - channel(b)) }
 
     /** Một điểm nằm trên nền icon của dòng kết quả, tránh hình ở giữa. */
     private fun iconPixel(app: String): Pair<Int, Int> {

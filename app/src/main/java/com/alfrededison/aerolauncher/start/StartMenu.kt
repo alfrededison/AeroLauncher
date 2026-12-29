@@ -1,13 +1,12 @@
 package com.alfrededison.aerolauncher.start
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -43,7 +42,9 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -92,23 +93,13 @@ fun StartMenu(
                 BasicText(stringResource(R.string.start_pick_title, model.currentDesktop.name), style = AeroText.rowStrong)
             }
         }
-        Row(Modifier.weight(1f)) {
-            AppList(model, menu, onHaptic, Modifier.weight(1f))
-            // Bắt đầu tìm thì cột nhóm rút sang phải, kết quả tràn hết chiều ngang như Windows 7
-            AnimatedVisibility(
-                visible = !menu.searching,
-                enter = expandHorizontally(searchTween(), expandFrom = Alignment.Start) + fadeIn(searchTween()),
-                exit = shrinkHorizontally(searchTween(), shrinkTowards = Alignment.Start) + fadeOut(searchTween()),
-            ) { Groups(menu, Modifier.padding(start = Tokens.StartMenu.columnGap)) }
-        }
+        Apps(model, menu, onHaptic, Modifier.weight(1f))
         if (!typing) Letters(menu, model.settings.letterOrder)
         SearchBar(menu, onSettings = model::openSettings)
     }
 }
 
-private fun <T> searchTween() = tween<T>(Tokens.Motion.SEARCH_MS)
-
-/** Những gì khung danh sách đang hiện. Danh sách đang mờ đi giữ nguyên các dòng cũ của nó. */
+/** Những gì phần trên của menu đang hiện. Phần đang mờ đi giữ nguyên các dòng cũ của nó. */
 private data class Shown(val searching: Boolean, val rows: List<StartRow>) {
     val face = when {
         !searching -> Face.Browse
@@ -119,34 +110,51 @@ private data class Shown(val searching: Boolean, val rows: List<StartRow>) {
 
 private enum class Face { Browse, Results, NoMatch }
 
+/**
+ * Bắt đầu tìm thì danh sách và cột nhóm cùng mờ đi tại chỗ, để lộ khung kết quả rộng hết chiều ngang như Windows 7.
+ * Mỗi bên tự giữ bố cục của mình, nên không có gì co giãn hay xê dịch trong lúc mờ.
+ */
 @Composable
-private fun AppList(
-    model: LauncherModel,
-    menu: StartMenuModel,
-    onHaptic: () -> Unit,
-    modifier: Modifier,
-) {
+private fun Apps(model: LauncherModel, menu: StartMenuModel, onHaptic: () -> Unit, modifier: Modifier) {
     AnimatedContent(
         Shown(menu.searching, menu.rows),
-        modifier
-            .fillMaxSize()
-            .plate(Tokens.Control.paneFill, Tokens.Radius.listPane, Tokens.Control.paneBorder)
-            .clip(RoundedCornerShape(Tokens.Radius.listPane)),
-        transitionSpec = { fadeIn(searchTween()) togetherWith fadeOut(searchTween()) using null },
+        modifier.fillMaxWidth(),
+        transitionSpec = {
+            val fade = tween<Float>(Tokens.Motion.SEARCH_MS, easing = LinearEasing)
+            fadeIn(fade) togetherWith fadeOut(fade) using null
+        },
         contentKey = { it.face },
-        label = "list",
+        label = "apps",
     ) { shown ->
+        // Nền khung chuyển đều, còn chữ cũ mờ hết ở nửa đầu rồi chữ mới mới hiện, để hai lớp chữ không chồng lên nhau
+        val half = Tokens.Motion.SEARCH_MS / 2
+        val visible = transition.animateFloat(
+            { tween(half, delayMillis = if (targetState == EnterExitState.Visible) half else 0, easing = LinearEasing) },
+            label = "text",
+        ) { if (it == EnterExitState.Visible) 1f else 0f }
+        val inTurn = Modifier.graphicsLayer {
+            alpha = visible.value
+            // Hai lớp mờ lồng nhau, để mặc định thì khung hình đầu lúc mờ ra bị trống, trông như chớp
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        }
         when (shown.face) {
-            Face.Browse -> Browse(model, menu, shown.rows, onHaptic)
-            Face.Results -> Results(model, menu, shown.rows, onHaptic)
+            Face.Browse -> Row(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).listPane().then(inTurn)) { Browse(model, menu, shown.rows, onHaptic) }
+                Groups(menu, inTurn.padding(start = Tokens.StartMenu.columnGap))
+            }
+            Face.Results -> Box(Modifier.listPane().then(inTurn)) { Results(model, menu, shown.rows, onHaptic) }
             Face.NoMatch -> BasicText(
                 stringResource(R.string.start_no_match),
-                Modifier.fillMaxSize().padding(Tokens.StartMenu.emptyPadding),
+                Modifier.listPane().then(inTurn).padding(Tokens.StartMenu.emptyPadding),
                 style = AeroText.row,
             )
         }
     }
 }
+
+private fun Modifier.listPane() = fillMaxSize()
+    .plate(Tokens.Control.paneFill, Tokens.Radius.listPane, Tokens.Control.paneBorder)
+    .clip(RoundedCornerShape(Tokens.Radius.listPane))
 
 @Composable
 private fun Browse(model: LauncherModel, menu: StartMenuModel, rows: List<StartRow>, onHaptic: () -> Unit) {
