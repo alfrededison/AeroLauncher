@@ -139,8 +139,7 @@ private fun RowScope.Tasks(
     val room = taskRoom(with(LocalDensity.current) { geometry.screen.width.toDp() }, size)
     val gap = taskGap(room, size, taskSlots(room, size))
     val pinned = model.pinnedApps()
-    val recents = if (model.settings.showRecents) model.recents else emptyList()
-    val rest = recents.mapNotNull(model::app).filter { it !in pinned }
+    val rest = if (model.settings.showRecents) model.recents else emptyList()
 
     @Composable
     fun Task(app: AppEntry, recent: Boolean) = TaskButton(

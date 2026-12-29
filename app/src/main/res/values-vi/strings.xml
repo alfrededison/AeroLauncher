@@ -102,7 +102,7 @@
     <string name="taskbar_medium">Vừa</string>
     <string name="taskbar_large">Lớn</string>
     <string name="taskbar_recents">Hiện app vừa mở</string>
-    <string name="taskbar_recents_note">Lấp các ô còn trống sau app ghim</string>
+    <string name="taskbar_recents_note">Tối đa %1$d app, cuộn ngang để xem hết</string>
     <string name="taskbar_pins">App ghim, theo thứ tự trên taskbar</string>
     <string name="taskbar_no_pins">Chưa ghim app nào.</string>
     <string name="taskbar_pins_note">Để ghim thêm, giữ một app rồi chọn Ghim vào taskbar. Tối đa %1$d app.</string>

@@ -233,7 +233,7 @@ class LauncherModelTest {
     @Test
     fun `tha xuong taskbar de ghim hoac go`() {
         val model = model()
-        model.unpin(Sample.key("YouTube"))
+        model.unpin(Sample.key("Chrome"))
         val camera = model.icon("Máy ảnh")
         model.startLift(camera.id, Offset(50f, 180f))
         model.moveLift(Offset(100f, 850f))
@@ -275,40 +275,52 @@ class LauncherModelTest {
     }
 
     @Test
-    fun `ghim toi da ba app, bo ghim hoan tac ve dung cho`() {
+    fun `ghim toi da hai app, bo ghim hoan tac ve dung cho`() {
         val model = model()
         for (app in listOf("Zalo", "Slack")) model.pin(Sample.key(app))
-        assertEquals(listOf("Zalo", "Chrome", "YouTube").map(Sample::key), model.layout.pins)
-        assertEquals("Taskbar đã đủ 3 app ghim", model.notice?.text)
-        model.unpin(Sample.key("Chrome"))
-        assertEquals(2, model.layout.pins.size)
+        assertEquals(listOf("Zalo", "Chrome").map(Sample::key), model.layout.pins)
+        assertEquals("Taskbar đã đủ 2 app ghim", model.notice?.text)
+        model.unpin(Sample.key("Zalo"))
+        assertEquals(1, model.layout.pins.size)
         model.undo()
-        assertEquals(Sample.key("Chrome"), model.layout.pins[1])
+        assertEquals(Sample.key("Zalo"), model.layout.pins[0])
         model.movePinEarlier(Sample.key("Chrome"))
         assertEquals(Sample.key("Chrome"), model.layout.pins[0])
     }
 
     @Test
-    fun `bo cuc cu ghim nhieu hon thi giu ba app dau`() {
+    fun `bo cuc cu ghim nhieu hon thi giu hai app dau`() {
         val pins = listOf("Zalo", "Chrome", "YouTube", "Slack", "Grab").map(Sample::key)
-        assertEquals(pins.take(3), model(Sample.layout.copy(pins = pins)).layout.pins)
+        assertEquals(pins.take(2), model(Sample.layout.copy(pins = pins)).layout.pins)
+    }
+
+    @Test
+    fun `vua mo toi da sau app, khong tinh app da ghim`() {
+        val model = model()
+        for (app in listOf("Shopee", "Grab", "Be", "Zalo", "Slack", "Chrome", "MB Bank", "Netflix")) {
+            time += 1000
+            model.open(Sample.key(app))
+        }
+        assertEquals(listOf("Netflix", "MB Bank", "Slack", "Be", "Grab", "Shopee"), model.recents.map { it.label })
+        model.unpin(Sample.key("Chrome"))
+        assertEquals(listOf("Netflix", "MB Bank", "Chrome", "Slack", "Be", "Grab"), model.recents.map { it.label })
     }
 
     @Test
     fun `mo app thi len dau danh sach vua mo`() {
         val model = model()
-        assertEquals(Sample.key("Google Maps"), model.recents.first())
+        assertEquals(Sample.key("Google Maps"), model.recents.first().key)
         time += 1000
         model.openStart()
-        model.open(Sample.key("Zalo"))
-        assertEquals(listOf(Sample.key("Zalo")), catalog.launched)
-        assertEquals(Sample.key("Zalo"), model.recents.first())
+        model.open(Sample.key("Grab"))
+        assertEquals(listOf(Sample.key("Grab")), catalog.launched)
+        assertEquals(Sample.key("Grab"), model.recents.first().key)
         assertNull(model.panel)
 
         catalog.launchWorks = false
         model.open(Sample.key("Slack"))
         assertEquals("Không mở được Slack", model.notice?.text)
-        assertFalse(model.recents.first() == Sample.key("Slack"))
+        assertFalse(model.recents.first().key == Sample.key("Slack"))
     }
 
     @Test
@@ -382,10 +394,10 @@ class LauncherModelTest {
     @Test
     fun `go app khoi may thi icon va ghim bien mat`() {
         val model = model()
-        catalog.apps.value = catalog.apps.value!!.filter { it.label != "YouTube" }
+        catalog.apps.value = catalog.apps.value!!.filter { it.label != "YouTube" && it.label != "Chrome" }
         settle()
         assertTrue(model.layout.items.none { it.app == Sample.key("YouTube") })
-        assertEquals(listOf("Zalo", "Chrome").map(Sample::key), model.layout.pins)
+        assertEquals(listOf(Sample.key("Zalo")), model.layout.pins)
     }
 
     @Test

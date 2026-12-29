@@ -135,12 +135,14 @@ class LauncherModel(
 
     val currentDesktop: Desktop get() = layout.desktops[desktop.page.coerceIn(layout.desktops.indices)]
 
-    /** App vừa mở từ launcher, mới nhất đứng đầu. */
-    val recents: List<AppKey> by derivedStateOf {
-        usages.values.filter { it.lastOpened > 0 && it.key in appsByKey }
+    /** App vừa mở từ launcher, mới nhất đứng đầu. Không gồm app đã ghim trên taskbar. */
+    val recents: List<AppEntry> by derivedStateOf {
+        val pinned = pinnedApps()
+        usages.values.filter { it.lastOpened > 0 }
             .sortedByDescending { it.lastOpened }
+            .mapNotNull { appsByKey[it.key] }
+            .filter { it !in pinned }
             .take(Tokens.Taskbar.RECENT_LIMIT)
-            .map { it.key }
     }
 
     /** Chưa đọc xong cài đặt thì chưa nạp hình nền, để không nháy qua hình mặc định. */

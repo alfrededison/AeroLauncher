@@ -180,7 +180,7 @@ class AeroScreenTest {
     @Test
     fun `chon nhom va giu app trong danh sach`() {
         start.performClick()
-        compose.runOnUiThread { model.unpin(Sample.key("YouTube")) }
+        compose.runOnUiThread { model.unpin(Sample.key("Chrome")) }
         compose.onNodeWithText("Tài chính").performClick()
         compose.onNodeWithText("Techcombank").performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(500)
@@ -190,7 +190,7 @@ class AeroScreenTest {
         assertMenu(open = true)
         compose.onNodeWithText("Đã ghim Techcombank").assertIsDisplayed()
         compose.onNodeWithText("Hoàn tác").performClick()
-        assertEquals(2, model.layout.pins.size)
+        assertEquals(1, model.layout.pins.size)
     }
 
     @Test
@@ -412,7 +412,7 @@ class AeroScreenTest {
         compose.onNodeWithContentDescription("Đưa Chrome lên trước").performClick()
         assertEquals(Sample.key("Chrome"), model.layout.pins.first())
         compose.onNodeWithContentDescription("Bỏ ghim Zalo").performClick()
-        assertEquals(listOf("Chrome", "YouTube").map(Sample::key), model.layout.pins)
+        assertEquals(listOf(Sample.key("Chrome")), model.layout.pins)
 
         tab("Tìm app").performClick()
         capture("16-cai-dat-tim-app")
@@ -490,7 +490,7 @@ class AeroScreenTest {
         }
         compose.waitForIdle()
         val pinned = model.pinnedApps().map { it.label }
-        assertEquals(3, pinned.size)
+        assertEquals(2, pinned.size)
         fun leftOf(name: String) = compose.onAllNodes(hasContentDescription(name, substring = true) and hasClickAction())
             .fetchSemanticsNodes().map { it.boundsInRoot }.firstOrNull { it.top > 780.dp() }?.left
         val before = pinned.map(::leftOf)
