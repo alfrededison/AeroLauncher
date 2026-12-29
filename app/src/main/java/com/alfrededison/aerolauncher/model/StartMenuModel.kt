@@ -10,6 +10,7 @@ import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.layout.AppKey
+import com.alfrededison.aerolauncher.layout.PinPlace
 import com.alfrededison.aerolauncher.search.SearchMode
 import com.alfrededison.aerolauncher.search.nextLetters
 import com.alfrededison.aerolauncher.search.normalizeQuery
@@ -37,7 +38,7 @@ class StartMenuModel(private val launcher: LauncherModel) {
         val apps = launcher.apps
         if (searching) return@derivedStateOf find(query, mode)
         when (val group = group) {
-            StartGroup.Frequent -> apps.sortedWith(mostUsedFirst).take(Tokens.StartMenu.FREQUENT_COUNT).plain()
+            StartGroup.Frequent -> frequent(apps)
             StartGroup.All -> apps.plain()
             is StartGroup.Category -> apps.filter { launcher.categoryOf(it) == group.category }.plain()
         }
@@ -48,7 +49,14 @@ class StartMenuModel(private val launcher: LauncherModel) {
         nextLetters(launcher.apps.map { it.name }, query)
     }
 
-    private fun List<AppEntry>.plain() = map { StartRow(it, emptyList(), best = false) }
+    private fun List<AppEntry>.plain() = map { StartRow(it) }
+
+    /** App ghim đứng đầu, rồi tới app hay dùng cho đủ số dòng. */
+    private fun frequent(apps: List<AppEntry>): List<StartRow> {
+        val pinned = launcher.pinnedApps(PinPlace.Start)
+        val rest = apps.filter { it !in pinned }.sortedWith(mostUsedFirst)
+        return pinned.map { StartRow(it, pinned = true) } + rest.take(Tokens.StartMenu.FREQUENT_COUNT - pinned.size).plain()
+    }
 
     private fun find(query: String, mode: SearchMode): List<StartRow> =
         searchApps(launcher.apps, query, mode, { it.name }, { usage[it.key] ?: 0.0 })

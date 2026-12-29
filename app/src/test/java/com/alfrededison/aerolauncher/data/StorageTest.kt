@@ -1,14 +1,21 @@
 package com.alfrededison.aerolauncher.data
 
+import android.database.sqlite.SQLiteDatabase
 import androidx.compose.ui.graphics.Color
+import androidx.room.Room
 import com.alfrededison.aerolauncher.Sample
 import com.alfrededison.aerolauncher.design.TaskbarSize
 import com.alfrededison.aerolauncher.glass.GlassStyle
+import com.alfrededison.aerolauncher.layout.AppKey
+import com.alfrededison.aerolauncher.layout.Desktop
 import com.alfrededison.aerolauncher.layout.ItemContent
+import com.alfrededison.aerolauncher.layout.Layout
+import java.io.File
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -36,16 +43,19 @@ class StorageTest {
         val saved = store.layout()!!
         assertEquals(Sample.layout.desktops, saved.desktops)
         assertEquals(Sample.layout.pins, saved.pins)
+        assertEquals(Sample.layout.startPins, saved.startPins)
         assertEquals(Sample.layout.items.toSet(), saved.items.toSet())
 
         val changed = Sample.layout.copy(
             desktops = Sample.layout.desktops.reversed(),
             items = Sample.layout.items.drop(3),
             pins = Sample.layout.pins.reversed(),
+            startPins = Sample.layout.startPins.reversed(),
         )
         store.saveLayout(changed)
         assertEquals(changed.desktops, store.layout()!!.desktops)
         assertEquals(changed.pins, store.layout()!!.pins)
+        assertEquals(changed.startPins, store.layout()!!.startPins)
         assertEquals(changed.items.toSet(), store.layout()!!.items.toSet())
     }
 
@@ -81,6 +91,41 @@ class StorageTest {
         val unbound = Sample.layout.items.last().copy(id = 999, content = ItemContent.Widget(Sample.Kind.Battery.key, null))
         val layout = Sample.layout.copy(items = Sample.layout.items + unbound)
         assertEquals(layout, Backup.read(Backup.write(layout)))
+    }
+
+    @Test
+    fun `ban sao cu ghim ba app va chua co ghim Start`() {
+        val pins = listOf("Zalo", "Chrome", "YouTube").map(Sample::key)
+        val old = JSONObject(Backup.write(Sample.layout.copy(pins = pins))).apply { remove("startPins") }
+        val read = Backup.read(old.toString())!!
+        assertEquals(pins.take(2), read.pins)
+        assertEquals("App thừa ra chuyển sang menu Start", pins.drop(2), read.startPins)
+    }
+
+    @Test
+    fun `nang cap tu ban 1 thi giu nguyen bo cuc`() {
+        val context = RuntimeEnvironment.getApplication()
+        val schema = JSONObject(File("schemas/${LauncherDatabase::class.java.name}/1.json").readText()).getJSONObject("database")
+        context.getDatabasePath("old.db").parentFile!!.mkdirs()
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath("old.db"), null).use { old ->
+            val tables = schema.getJSONArray("entities")
+            for (i in 0 until tables.length()) {
+                val table = tables.getJSONObject(i)
+                old.execSQL(table.getString("createSql").replace("\${TABLE_NAME}", table.getString("tableName")))
+            }
+            val setup = schema.getJSONArray("setupQueries")
+            for (i in 0 until setup.length()) old.execSQL(setup.getString(i))
+            old.execSQL("INSERT INTO desktop VALUES (7, 0, 'Nhà')")
+            old.execSQL("INSERT INTO pin (position, packageName, className, user) VALUES (0, 'a', 'Main', 0)")
+            old.version = 1
+        }
+        val database = Room.databaseBuilder(context, LauncherDatabase::class.java, "old.db").build()
+        try {
+            val expected = Layout(listOf(Desktop(7, "Nhà")), emptyList(), listOf(AppKey("a", "Main", 0)))
+            assertEquals(expected, runBlocking { database.dao().layout() })
+        } finally {
+            database.close()
+        }
     }
 
     @Test

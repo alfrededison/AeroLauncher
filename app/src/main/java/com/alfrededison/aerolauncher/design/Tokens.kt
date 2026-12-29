@@ -481,7 +481,12 @@ object Tokens {
         val pickTitleHeight = 32.dp
         val pickHeight = 700.dp
         val keyboardHeight = 430.dp
+        /** Số dòng của nhóm Hay dùng, gồm cả app ghim. */
         const val FREQUENT_COUNT = 9
+
+        /** App ghim đứng đầu nhóm Hay dùng. Chưa có trong bản thiết kế. */
+        const val MAX_PINNED = 3
+        val pinnedLine = Color.White.copy(alpha = .22f)
         val emptyPadding = 14.dp
         val rowBest = Color.White.copy(alpha = .15f)
         val letterFill = Color.White.copy(alpha = .15f)

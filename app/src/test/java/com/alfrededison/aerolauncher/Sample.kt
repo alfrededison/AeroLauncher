@@ -94,6 +94,7 @@ object Sample {
             icons(20, listOf("Gmail", "Slack", "GitHub", "Google Drive", "Lịch", "Tài liệu", "Claude", "Ghi chú")) { Cell(it % 4, 7 + 2 * (it / 4), 1, 2) } +
             icons(30, listOf("YouTube", "Spotify", "Netflix", "TikTok", "Thư viện ảnh", "CapCut", "Lazada", "Tiki")) { Cell(it % 4, 7 + 2 * (it / 4), 1, 2) },
         listOf("Zalo", "Chrome").map(::key),
+        listOf("YouTube", "Spotify").map(::key),
     )
 
     enum class Kind(val label: String, val owner: String, val width: Int, val height: Int, val minWidth: Int, val minHeight: Int) {

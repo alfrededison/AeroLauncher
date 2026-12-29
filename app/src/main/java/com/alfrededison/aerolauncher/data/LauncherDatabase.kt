@@ -1,5 +1,6 @@
 package com.alfrededison.aerolauncher.data
 
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Embedded
@@ -34,6 +35,9 @@ data class ItemRow(
 @Entity(tableName = "pin")
 data class PinRow(@PrimaryKey val position: Int, @Embedded val key: AppKey)
 
+@Entity(tableName = "start_pin")
+data class StartPinRow(@PrimaryKey val position: Int, @Embedded val key: AppKey)
+
 @Entity(tableName = "app_usage", primaryKeys = ["packageName", "className", "user"])
 data class UsageRow(@Embedded val key: AppKey, val score: Double, val lastOpened: Long, val category: String?)
 
@@ -48,6 +52,9 @@ abstract class LauncherDao {
     @Query("SELECT * FROM pin ORDER BY position")
     protected abstract suspend fun pins(): List<PinRow>
 
+    @Query("SELECT * FROM start_pin ORDER BY position")
+    protected abstract suspend fun startPins(): List<StartPinRow>
+
     @Query("DELETE FROM desktop")
     protected abstract suspend fun clearDesktops()
 
@@ -57,6 +64,9 @@ abstract class LauncherDao {
     @Query("DELETE FROM pin")
     protected abstract suspend fun clearPins()
 
+    @Query("DELETE FROM start_pin")
+    protected abstract suspend fun clearStartPins()
+
     @Insert
     protected abstract suspend fun insertDesktops(rows: List<DesktopRow>)
 
@@ -65,6 +75,9 @@ abstract class LauncherDao {
 
     @Insert
     protected abstract suspend fun insertPins(rows: List<PinRow>)
+
+    @Insert
+    protected abstract suspend fun insertStartPins(rows: List<StartPinRow>)
 
     @Query("SELECT * FROM app_usage")
     abstract suspend fun usages(): List<UsageRow>
@@ -81,7 +94,7 @@ abstract class LauncherDao {
             val content = if (it.isWidget) ItemContent.Widget(it.key, it.appWidgetId) else ItemContent.App(it.key)
             DesktopItem(it.id, it.desktop, it.cell, content)
         }
-        return Layout(desktops, items, pins().map { it.key })
+        return Layout(desktops, items, pins().map { it.key }, startPins().map { it.key })
     }
 
     /** Bố cục chỉ vài chục dòng, nên ghi lại toàn bộ trong một giao dịch cho chắc. */
@@ -90,6 +103,7 @@ abstract class LauncherDao {
         clearDesktops()
         clearItems()
         clearPins()
+        clearStartPins()
         insertDesktops(layout.desktops.mapIndexed { index, it -> DesktopRow(it.id, index, it.name) })
         insertItems(
             layout.items.map {
@@ -100,10 +114,15 @@ abstract class LauncherDao {
             },
         )
         insertPins(layout.pins.mapIndexed(::PinRow))
+        insertStartPins(layout.startPins.mapIndexed(::StartPinRow))
     }
 }
 
-@Database(entities = [DesktopRow::class, ItemRow::class, PinRow::class, UsageRow::class], version = 1)
+@Database(
+    entities = [DesktopRow::class, ItemRow::class, PinRow::class, StartPinRow::class, UsageRow::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class LauncherDatabase : RoomDatabase() {
     abstract fun dao(): LauncherDao
 }

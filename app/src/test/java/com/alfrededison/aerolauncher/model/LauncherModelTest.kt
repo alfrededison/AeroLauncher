@@ -18,6 +18,7 @@ import com.alfrededison.aerolauncher.desktop.DesktopGeometry
 import com.alfrededison.aerolauncher.layout.Cell
 import com.alfrededison.aerolauncher.layout.DesktopItem
 import com.alfrededison.aerolauncher.layout.Layout
+import com.alfrededison.aerolauncher.layout.PinPlace
 import com.alfrededison.aerolauncher.widgets.WidgetRequest
 import java.io.File
 import java.time.Duration
@@ -289,9 +290,36 @@ class LauncherModelTest {
     }
 
     @Test
-    fun `bo cuc cu ghim nhieu hon thi giu hai app dau`() {
-        val pins = listOf("Zalo", "Chrome", "YouTube", "Slack", "Grab").map(Sample::key)
-        assertEquals(pins.take(2), model(Sample.layout.copy(pins = pins)).layout.pins)
+    fun `bo cuc cu ghim nhieu hon thi app thua sang menu Start`() {
+        val pins = listOf("Zalo", "Chrome", "YouTube", "Slack", "Grab", "Be").map(Sample::key)
+        val layout = model(Sample.layout.copy(pins = pins, startPins = emptyList())).layout
+        assertEquals(pins.take(2), layout.pins)
+        assertEquals(pins.subList(2, 5), layout.startPins)
+    }
+
+    @Test
+    fun `ghim menu Start toi da ba app va dung dau nhom Hay dung`() {
+        val model = model()
+        model.openStart()
+        fun names() = model.start.rows.map { it.app.label }
+        assertEquals(listOf("YouTube", "Spotify"), names().take(2))
+        model.pin(Sample.key("Be"), PinPlace.Start)
+        assertEquals(listOf("YouTube", "Spotify", "Be"), names().take(3))
+        assertEquals(listOf(true, true, true, false), model.start.rows.take(4).map { it.pinned })
+        assertEquals("Số dòng không đổi, app không lặp lại", 9, names().distinct().size)
+        assertEquals(9, names().size)
+        assertEquals("Không đụng tới taskbar", Sample.layout.pins, model.layout.pins)
+
+        model.pin(Sample.key("Slack"), PinPlace.Start)
+        assertEquals("Menu Start đã đủ 3 app ghim", model.notice?.text)
+        assertEquals(3, model.layout.startPins.size)
+
+        model.unpin(Sample.key("Spotify"), PinPlace.Start)
+        assertEquals(listOf("YouTube", "Be"), names().take(2))
+        model.undo()
+        assertEquals(listOf("YouTube", "Spotify", "Be"), names().take(3))
+        settle()
+        assertEquals(model.layout.startPins, runBlocking { store.layout() }!!.startPins)
     }
 
     @Test
@@ -398,6 +426,7 @@ class LauncherModelTest {
         settle()
         assertTrue(model.layout.items.none { it.app == Sample.key("YouTube") })
         assertEquals(listOf(Sample.key("Zalo")), model.layout.pins)
+        assertEquals(listOf(Sample.key("Spotify")), model.layout.startPins)
     }
 
     @Test

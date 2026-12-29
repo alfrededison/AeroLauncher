@@ -60,6 +60,8 @@
     <string name="menu_personalize">Cá nhân hóa</string>
     <string name="menu_pin">Ghim vào taskbar</string>
     <string name="menu_unpin">Bỏ ghim taskbar</string>
+    <string name="menu_pin_start">Ghim vào menu Start</string>
+    <string name="menu_unpin_start">Bỏ ghim menu Start</string>
     <string name="widget_configure">Chỉnh sửa widget</string>
     <string name="menu_remove">Gỡ khỏi desktop</string>
     <string name="menu_add_to_desktop">Thêm vào desktop</string>
@@ -128,6 +130,8 @@
     <string name="notice_unpinned">Đã bỏ ghim %1$s</string>
     <string name="notice_already_pinned">%1$s đã ở trên taskbar</string>
     <string name="notice_pins_full">Taskbar đã đủ %1$d app ghim</string>
+    <string name="notice_already_pinned_start">%1$s đã ở trong menu Start</string>
+    <string name="notice_pins_full_start">Menu Start đã đủ %1$d app ghim</string>
     <string name="notice_category">%1$s vào nhóm %2$s</string>
     <string name="notice_no_room">Desktop này không đủ chỗ</string>
     <string name="notice_all_full">Các desktop đều đã đầy</string>

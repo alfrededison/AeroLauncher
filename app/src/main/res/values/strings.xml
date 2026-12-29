@@ -64,6 +64,8 @@
     <string name="menu_personalize">Personalize</string>
     <string name="menu_pin">Pin to taskbar</string>
     <string name="menu_unpin">Unpin from taskbar</string>
+    <string name="menu_pin_start">Pin to Start menu</string>
+    <string name="menu_unpin_start">Unpin from Start menu</string>
     <string name="widget_configure">Edit widget</string>
     <string name="menu_remove">Remove from desktop</string>
     <string name="menu_add_to_desktop">Add to desktop</string>
@@ -132,6 +134,8 @@
     <string name="notice_unpinned">Unpinned %1$s</string>
     <string name="notice_already_pinned">%1$s is already on the taskbar</string>
     <string name="notice_pins_full">The taskbar already has %1$d pinned apps</string>
+    <string name="notice_already_pinned_start">%1$s is already pinned to the Start menu</string>
+    <string name="notice_pins_full_start">The Start menu already has %1$d pinned apps</string>
     <string name="notice_category">Moved %1$s to %2$s</string>
     <string name="notice_no_room">Not enough room on this desktop</string>
     <string name="notice_all_full">All desktops are full</string>

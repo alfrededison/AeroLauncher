@@ -35,9 +35,37 @@ data class Desktop(val id: Long, val name: String)
 data class Layout(
     val desktops: List<Desktop>,
     val items: List<DesktopItem>,
+    /** App ghim trên taskbar. */
     val pins: List<AppKey>,
+    /** App ghim đầu menu Start. */
+    val startPins: List<AppKey> = emptyList(),
 ) {
     fun itemsOn(desktop: Long) = items.filter { it.desktop == desktop }
+
+    fun pinsAt(place: PinPlace) = when (place) {
+        PinPlace.Taskbar -> pins
+        PinPlace.Start -> startPins
+    }
+
+    fun withPins(place: PinPlace, keys: List<AppKey>) = when (place) {
+        PinPlace.Taskbar -> copy(pins = keys)
+        PinPlace.Start -> copy(startPins = keys)
+    }
+
+    /** Bản cũ cho ghim taskbar nhiều hơn. App thừa ra chuyển sang menu Start nếu còn chỗ. */
+    fun fitPins(): Layout {
+        val taskbar = pins.distinct()
+        return copy(
+            pins = taskbar.take(PinPlace.Taskbar.limit),
+            startPins = (startPins + taskbar.drop(PinPlace.Taskbar.limit)).distinct().take(PinPlace.Start.limit),
+        )
+    }
+}
+
+/** Chỗ ghim app. */
+enum class PinPlace(val limit: Int) {
+    Taskbar(Tokens.Taskbar.MAX_PINNED),
+    Start(Tokens.StartMenu.MAX_PINNED),
 }
 
 /** Chỗ trống gần [wanted] nhất. Khoảng cách tính bằng số nửa hàng, cộng 2 lần số cột. */
