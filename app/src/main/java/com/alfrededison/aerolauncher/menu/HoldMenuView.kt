@@ -159,11 +159,12 @@ private fun MenuRowView(row: MenuRow) {
 }
 
 @Composable
-private fun blankRows(model: LauncherModel) = listOf(
+private fun blankRows(model: LauncherModel) = listOfNotNull(
     MenuRow(stringResource(R.string.menu_add_widget), Glyphs.widget) { model.openWidgets() },
     MenuRow(stringResource(R.string.menu_add_app), Glyphs.plus) { model.openStart(pick = true) },
     MenuRow(stringResource(R.string.menu_arrange), Glyphs.move) { model.startEditing() },
     MenuRow(stringResource(R.string.overview_title), Glyphs.desktops) { model.toggleOverview() },
+    if (model.history.on) MenuRow(stringResource(R.string.history_title), Glyphs.history) { model.openHistory() } else null,
     MenuRow(stringResource(R.string.menu_personalize), Glyphs.tune, separated = true) { model.openSettings() },
 )
 

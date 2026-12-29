@@ -134,7 +134,14 @@
     <string name="search_category_note">To change a category, hold an app in the Start menu and choose Change category.</string>
     <string name="desktop_labels">Show names under icons</string>
     <string name="desktop_badges">Show notification counts on icons</string>
-    <string name="desktop_badges_note">Only counts them, never stores their content</string>
+    <string name="desktop_badges_note">Counting never stores what they say</string>
+    <string name="history_title">Notification history</string>
+    <string name="history_keep">Keep notification history</string>
+    <string name="history_keep_note">Keeps what they say for %1$d days, only on this phone. Unlock to view. Turning this off deletes everything.</string>
+    <string name="history_open">View history</string>
+    <string name="history_empty">Nothing yet. New notifications will show up here.</string>
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday</string>
     <string name="desktop_badges_ask">AeroLauncher needs notification access. Turn this on to open the phone\'s settings.</string>
     <string name="desktop_layout">Layout</string>
     <string name="desktop_backup">Back up</string>
@@ -159,6 +166,7 @@
     <string name="notice_widget_configure_failed">Could not open this widget\'s settings</string>
     <string name="notice_widget_gone">The app for this widget is no longer on the phone</string>
     <string name="notice_no_shade">This phone does not let launchers open notifications</string>
+    <string name="notice_no_lock">Set a screen lock in the phone\'s settings first</string>
     <string name="notice_wallpaper_removed">Deleted photo %1$d</string>
     <string name="notice_wallpaper_failed">Could not read this photo</string>
     <string name="notice_backup_done">Layout backup saved</string>

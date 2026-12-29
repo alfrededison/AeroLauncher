@@ -66,6 +66,7 @@ import com.alfrededison.aerolauncher.design.AeroText
 import com.alfrededison.aerolauncher.design.TaskbarSize
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.glass.GlassStyle
+import com.alfrededison.aerolauncher.history.NotificationHistory
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.model.SettingsTab
 import com.alfrededison.aerolauncher.ui.AppIcon
@@ -495,6 +496,22 @@ private fun DesktopTab(model: LauncherModel) {
         model.settings.showBadges && model.badgesAllowed,
         model::showBadges,
     )
+    val keeping = model.history.on && model.badgesAllowed
+    ToggleRow(
+        R.string.history_keep,
+        if (model.badgesAllowed) {
+            stringResource(R.string.history_keep_note, NotificationHistory.DAYS)
+        } else {
+            stringResource(R.string.desktop_badges_ask)
+        },
+        keeping,
+        model::keepHistory,
+    )
+    if (keeping) {
+        Box(Modifier.padding(top = Tokens.SettingsSheet.sectionBottom)) {
+            BarButton(model::openHistory) { BasicText(stringResource(R.string.history_open), style = AeroText.button) }
+        }
+    }
     SectionTitle(R.string.desktop_layout)
     Row(horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.gap)) {
         BarButton({ save.launch(BACKUP_NAME) }) { BasicText(stringResource(R.string.desktop_backup), style = AeroText.button) }

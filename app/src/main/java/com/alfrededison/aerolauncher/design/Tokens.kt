@@ -410,6 +410,18 @@ object Tokens {
         val addPadding = 16.dp
     }
 
+    /** Lịch sử thông báo. Chưa có trong bản thiết kế. */
+    object HistorySheet {
+        val dayTop = 12.dp
+        val dayBottom = 4.dp
+        val rowPadding = 8.dp
+        val rowGap = 12.dp
+        val icon = 36.dp
+
+        /** Đủ đọc một tin nhắn vừa phải mà một thông báo dài không chiếm hết bảng. */
+        const val MAX_LINES = 6
+    }
+
     object SettingsSheet {
         /** Bản thiết kế là 372, thêm chỗ cho dòng tên trên bốn ô hình nền. */
         val contentHeight = 396.dp

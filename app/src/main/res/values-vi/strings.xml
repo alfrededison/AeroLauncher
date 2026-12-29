@@ -128,7 +128,14 @@
     <string name="search_category_note">Để đổi danh mục, giữ app trong menu Start rồi chọn Đổi danh mục.</string>
     <string name="desktop_labels">Hiện tên dưới icon</string>
     <string name="desktop_badges">Hiện số thông báo trên icon</string>
-    <string name="desktop_badges_note">Chỉ đếm số, không lưu nội dung</string>
+    <string name="desktop_badges_note">Việc đếm số không lưu nội dung</string>
+    <string name="history_title">Lịch sử thông báo</string>
+    <string name="history_keep">Lưu lịch sử thông báo</string>
+    <string name="history_keep_note">Giữ nội dung %1$d ngày, chỉ trên máy này. Mở khóa mới xem được. Tắt là xóa hết.</string>
+    <string name="history_open">Xem lịch sử</string>
+    <string name="history_empty">Chưa có gì. Thông báo mới sẽ hiện ở đây.</string>
+    <string name="history_today">Hôm nay</string>
+    <string name="history_yesterday">Hôm qua</string>
     <string name="desktop_badges_ask">Cần cho AeroLauncher đọc thông báo. Bật mục này để mở cài đặt của máy.</string>
     <string name="desktop_layout">Bố cục</string>
     <string name="desktop_backup">Sao lưu</string>
@@ -153,6 +160,7 @@
     <string name="notice_widget_configure_failed">Không mở được phần chỉnh sửa của widget này</string>
     <string name="notice_widget_gone">App của widget này không còn trên máy</string>
     <string name="notice_no_shade">Máy này không cho launcher mở bảng thông báo</string>
+    <string name="notice_no_lock">Hãy đặt khóa màn hình trong cài đặt của máy trước</string>
     <string name="notice_wallpaper_removed">Đã xóa ảnh %1$d</string>
     <string name="notice_wallpaper_failed">Không đọc được ảnh này</string>
     <string name="notice_backup_done">Đã lưu bản sao bố cục</string>

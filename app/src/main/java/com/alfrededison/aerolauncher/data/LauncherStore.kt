@@ -77,6 +77,12 @@ class LauncherStore(private val dao: LauncherDao, private val preferences: DataS
     suspend fun saveNewAppsSince(since: Long) {
         preferences.edit { it[Keys.newAppsSince] = since }
     }
+
+    suspend fun keepsHistory(): Boolean = preferences.data.first()[Keys.keepHistory] == true
+
+    suspend fun saveKeepsHistory(on: Boolean) {
+        preferences.edit { it[Keys.keepHistory] = on }
+    }
 }
 
 private object Keys {
@@ -99,6 +105,7 @@ private object Keys {
     val showBadges = booleanPreferencesKey("show_badges")
     val askedHome = booleanPreferencesKey("asked_home")
     val newAppsSince = longPreferencesKey("new_apps_since")
+    val keepHistory = booleanPreferencesKey("keep_history")
 }
 
 private fun MutablePreferences.put(settings: Settings) {

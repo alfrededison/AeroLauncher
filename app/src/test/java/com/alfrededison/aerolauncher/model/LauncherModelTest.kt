@@ -16,6 +16,7 @@ import com.alfrededison.aerolauncher.data.Backup
 import com.alfrededison.aerolauncher.data.Settings
 import com.alfrededison.aerolauncher.data.WallpaperChoice
 import com.alfrededison.aerolauncher.desktop.DesktopGeometry
+import com.alfrededison.aerolauncher.history.NotificationHistory
 import com.alfrededison.aerolauncher.layout.Cell
 import com.alfrededison.aerolauncher.layout.DesktopItem
 import com.alfrededison.aerolauncher.layout.ItemContent
@@ -166,7 +167,7 @@ class LauncherModelTest {
             if (saved != null) store.saveLayout(saved)
             Sample.usages(time).forEach { store.saveUsage(it) }
         }
-        return LauncherModel(context, catalog, widgets, FakeBadges(), store, scope) { time }.also {
+        return LauncherModel(context, catalog, widgets, FakeBadges(), NotificationHistory(Sample.historyDao(context), store, scope) { time }, store, scope) { time }.also {
             if (measure) it.measured(geometry)
             repeat(200) { _ -> if (!it.ready) settle() }
             assertTrue(it.ready)

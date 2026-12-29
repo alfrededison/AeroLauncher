@@ -55,6 +55,7 @@ import com.alfrededison.aerolauncher.glass.tintAlphaFor
 import com.alfrededison.aerolauncher.menu.HoldMenuView
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.model.Panel
+import com.alfrededison.aerolauncher.sheet.HistorySheet
 import com.alfrededison.aerolauncher.sheet.SettingsSheet
 import com.alfrededison.aerolauncher.sheet.WidgetSheet
 import com.alfrededison.aerolauncher.start.StartMenu
@@ -207,6 +208,7 @@ private fun BoxScope.PanelLayer(
             is Panel.Start -> StartMenu(model, panel.pick, typing, onHaptic)
             Panel.Widgets -> WidgetSheet(model, geometry.metrics, style)
             Panel.Settings -> SettingsSheet(model)
+            Panel.History -> HistorySheet(model)
         }
     }
 }
@@ -223,7 +225,7 @@ private fun Modifier.panelHeight(panel: Panel, typing: Boolean, room: Dp): Modif
             },
         ),
     )
-    Panel.Widgets -> height(min(room, Tokens.WidgetSheet.height))
+    Panel.Widgets, Panel.History -> height(min(room, Tokens.WidgetSheet.height))
     Panel.Settings -> heightIn(max = room)
 }
 

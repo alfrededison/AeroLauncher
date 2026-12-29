@@ -13,6 +13,9 @@ sealed interface Panel {
     data class Start(val pick: Boolean) : Panel
     data object Widgets : Panel
     data object Settings : Panel
+
+    /** Lịch sử thông báo. Chỉ mở sau khi người dùng mở khóa. */
+    data object History : Panel
 }
 
 enum class SettingsTab { Look, Taskbar, Search, Desktop }

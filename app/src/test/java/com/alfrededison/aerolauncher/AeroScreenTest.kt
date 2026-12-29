@@ -49,10 +49,13 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import com.alfrededison.aerolauncher.apps.PinnedShortcut
+import com.alfrededison.aerolauncher.badges.BadgeOwner
 import com.alfrededison.aerolauncher.data.IconStyle
 import com.alfrededison.aerolauncher.data.LetterOrder
 import com.alfrededison.aerolauncher.data.WallpaperChoice
 import com.alfrededison.aerolauncher.design.TaskbarSize
+import com.alfrededison.aerolauncher.history.HistoryNote
+import com.alfrededison.aerolauncher.history.NotificationHistory
 import com.alfrededison.aerolauncher.layout.Cell
 import com.alfrededison.aerolauncher.layout.PinPlace
 import com.alfrededison.aerolauncher.model.Edge
@@ -100,6 +103,7 @@ class AeroScreenTest {
     private var fontScale by mutableFloatStateOf(1f)
     private val files = CoroutineScope(Dispatchers.IO)
     private val scope = CoroutineScope(Dispatchers.Main)
+    private lateinit var history: NotificationHistory
     private lateinit var model: LauncherModel
     private val start get() = compose.onNodeWithContentDescription("Mở danh sách app")
 
@@ -111,15 +115,13 @@ class AeroScreenTest {
             store.saveLayout(Sample.layout)
             Sample.usages(now).forEach { store.saveUsage(it) }
         }
-        model = LauncherModel(compose.activity, catalog, widgets, badges, store, scope) { now }
+        history = NotificationHistory(Sample.historyDao(compose.activity), store, scope) { now }
+        model = LauncherModel(compose.activity, catalog, widgets, badges, history, store, scope) { now }
         compose.setContent {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) { AeroScreen(model, Dispatchers.Unconfined) }
         }
-        compose.waitUntil(5_000) {
-            ShadowLooper.idleMainLooper()
-            model.ready
-        }
+        waitFor { model.ready }
         compose.waitForIdle()
     }
 
@@ -710,6 +712,7 @@ class AeroScreenTest {
         model.actions = object : LauncherActions {
             override fun askNotificationAccess() = Unit
             override fun openNotifications() = true
+            override fun unlock() = true
             override val pendingWidgetId = null
             override fun bindWidget(request: WidgetRequest) = Unit
             override fun configureWidget(appWidgetId: Int) {
@@ -821,6 +824,7 @@ class AeroScreenTest {
             override fun askNotificationAccess() {
                 asked++
             }
+            override fun unlock() = true
             override val pendingWidgetId: Int? = null
         }
         badges.allowed = false
@@ -840,6 +844,79 @@ class AeroScreenTest {
     }
 
     @Test
+    fun `lich su thong bao chi xem duoc sau khi mo khoa`() {
+        var hasLock = false
+        var asked = 0
+        model.actions = object : LauncherActions {
+            override fun bindWidget(request: WidgetRequest) = Unit
+            override fun configureWidget(appWidgetId: Int) = Unit
+            override fun openNotifications() = true
+            override fun askNotificationAccess() = Unit
+            override fun unlock(): Boolean {
+                asked++
+                return hasLock
+            }
+            override val pendingWidgetId: Int? = null
+        }
+        compose.runOnUiThread { model.openSettings() }
+        tab("Desktop").performClick()
+        val toggle = compose.onNodeWithContentDescription("Lưu lịch sử thông báo")
+        toggle.assertIsOff()
+        compose.onNodeWithText("Xem lịch sử").assertDoesNotExist()
+        toggle.performClick()
+        waitFor { history.on }
+        toggle.assertIsOn()
+        capture("23-bat-lich-su-thong-bao")
+
+        val hour = 3_600_000L
+        fun note(app: String, ago: Long, title: String, text: String) = history.posted(
+            HistoryNote("$app$ago", BadgeOwner(Sample.key(app).packageName, 0), now - ago * hour, title, text),
+        )
+        compose.runOnUiThread {
+            note("Gmail", 75, "Hóa đơn tháng này", "Hóa đơn điện của bạn đã sẵn sàng. Hạn thanh toán là ngày 15.")
+            note("Shopee", 26, "Đơn hàng đang giao", "Đơn hàng của bạn sẽ tới trong hôm nay, nhớ để ý điện thoại.")
+            note("Zalo", 0, "Mẹ", "Tối nay về ăn cơm không con?")
+            history.posted(HistoryNote("sys", BadgeOwner("he.thong", 0), now, "Đã cập nhật", ""))
+        }
+
+        // Máy chưa có khóa màn hình thì không mở
+        compose.onNodeWithText("Xem lịch sử").performScrollTo().performClick()
+        compose.onNodeWithText("Hãy đặt khóa màn hình trong cài đặt của máy trước").assertIsDisplayed()
+        assertEquals(1, asked)
+
+        // Hỏi xong mà chưa mở khóa được thì vẫn chưa thấy gì
+        hasLock = true
+        compose.onNodeWithText("Xem lịch sử").performClick()
+        compose.waitForIdle()
+        assertEquals(2, asked)
+        assertEquals(Panel.Settings, model.panel)
+
+        compose.runOnUiThread { model.unlocked() }
+        waitFor { compose.onAllNodesWithText("he.thong").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Hôm nay").assertIsDisplayed()
+        compose.onNodeWithText("he.thong").assertIsDisplayed()
+        compose.onNodeWithText("Hóa đơn tháng này").assertIsDisplayed()
+        capture("23b-lich-su-thong-bao")
+
+        compose.runOnUiThread { model.lockHistory() }
+        compose.waitForIdle()
+        assertNull("Rời launcher là khóa lại", model.panel)
+        compose.onNodeWithText("Mẹ").assertDoesNotExist()
+
+        // Mở từ menu khi giữ chỗ trống
+        compose.runOnUiThread { model.holdBlank(Offset(300f, 300f)) }
+        compose.waitForIdle()
+        capture("23c-menu-co-lich-su")
+        compose.onNodeWithText("Lịch sử thông báo").performClick()
+        assertEquals(3, asked)
+        compose.runOnUiThread { model.unlocked() }
+        waitFor { compose.onAllNodesWithText("Mẹ").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Mẹ").performClick()
+        assertEquals(listOf(Sample.key("Zalo")), catalog.launched)
+        assertNull(model.panel)
+    }
+
+    @Test
     fun `vuot xuong mo bang thong bao`() {
         var opened = 0
         var works = true
@@ -851,6 +928,7 @@ class AeroScreenTest {
                 opened++
                 return works
             }
+            override fun unlock() = true
             override val pendingWidgetId: Int? = null
         }
         swipe { moveBy(Offset(0f, 30.dp())) }
@@ -1023,6 +1101,12 @@ class AeroScreenTest {
     private fun back() {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
+    }
+
+    /** Chờ cả việc đọc và ghi ở luồng khác. */
+    private fun waitFor(done: () -> Boolean) = compose.waitUntil(5_000) {
+        ShadowLooper.idleMainLooper()
+        done()
     }
 
     private fun assertMenu(open: Boolean) {
