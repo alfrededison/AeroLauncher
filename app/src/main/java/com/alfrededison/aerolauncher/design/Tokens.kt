@@ -225,6 +225,9 @@ object Tokens {
         val barButtonPadding = 17.dp
         val barButtonGap = 9.dp
         val barGlyph = 21.dp
+
+        /** Từ bề ngang này, tính ở cỡ chữ thường, thanh nút đủ chỗ cho mọi hình và nút Hoàn tác. */
+        val roomyWidth = 400.dp
     }
 
     /** Màn hình xem tất cả desktop. Main.dc.html. */

@@ -143,6 +143,11 @@
     <!-- Thông báo -->
     <string name="notice_added">Added %1$s to the desktop</string>
     <string name="notice_removed">Removed %1$s</string>
+    <plurals name="notice_removed_many">
+        <item quantity="one">Removed %1$d item</item>
+        <item quantity="other">Removed %1$d items</item>
+    </plurals>
+    <string name="notice_select_many">Hold to select several items, then drag them together</string>
     <string name="notice_pinned">Pinned %1$s</string>
     <string name="notice_unpinned">Unpinned %1$s</string>
     <string name="notice_already_pinned">%1$s is already on the taskbar</string>

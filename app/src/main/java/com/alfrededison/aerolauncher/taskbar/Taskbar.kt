@@ -96,7 +96,7 @@ fun Taskbar(
         when {
             model.lift != null -> DropZones(model)
             // Bảng chọn app và widget khi đang sắp xếp vẫn giữ các nút của chế độ sắp xếp
-            model.editing -> EditButtons(model)
+            model.editing -> EditButtons(model, geometry)
             else -> Tasks(model, geometry, size, onHaptic)
         }
     }
@@ -224,16 +224,32 @@ private fun TaskButton(
 }
 
 @Composable
-private fun RowScope.EditButtons(model: LauncherModel) {
+private fun RowScope.EditButtons(model: LauncherModel, geometry: DesktopGeometry) {
+    // Màn hình hẹp hoặc chữ to thì bỏ hình, nhường chỗ cho nút Hoàn tác
+    val density = LocalDensity.current
+    val roomy = with(density) { geometry.screen.width.toDp() } / density.fontScale >= Tokens.Edit.roomyWidth
+    val glyphs = roomy || !model.canUndoEdit
     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Tokens.Taskbar.editGap)) {
         BarButton(model::openWidgets) {
-            Glyph(Glyphs.barWidget, Tokens.Edit.barGlyph)
+            if (glyphs) Glyph(Glyphs.barWidget, Tokens.Edit.barGlyph)
             BasicText(stringResource(R.string.edit_widget), style = AeroText.button)
         }
         BarButton({ model.openStart(pick = true) }) {
-            Glyph(Glyphs.barPlus, Tokens.Edit.barGlyph)
+            if (glyphs) Glyph(Glyphs.barPlus, Tokens.Edit.barGlyph)
             BasicText(stringResource(R.string.edit_app), style = AeroText.button)
         }
+    }
+    if (model.canUndoEdit) {
+        val undo = stringResource(R.string.undo)
+        Box(
+            Modifier
+                .padding(horizontal = Tokens.Taskbar.editGap)
+                .size(Tokens.Edit.barButtonHeight)
+                .plate(Tokens.Control.fill, Tokens.Radius.largeButton)
+                .semantics { contentDescription = undo }
+                .press(onClick = model::undoEdit),
+            contentAlignment = Alignment.Center,
+        ) { Glyph(Glyphs.barUndo, Tokens.Edit.barGlyph) }
     }
     BarButton(
         {
@@ -248,9 +264,8 @@ private fun RowScope.EditButtons(model: LauncherModel) {
 
 @Composable
 private fun RowScope.DropZones(model: LauncherModel) {
-    val lifted = model.layout.items.find { it.id == model.lift?.id }
     Row(Modifier.weight(1f).fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(Tokens.Taskbar.editGap)) {
-        if (lifted?.app != null) {
+        if (model.canPinLifted) {
             DropTile(
                 Glyphs.barPin,
                 stringResource(R.string.drop_pin),

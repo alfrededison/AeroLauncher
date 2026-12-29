@@ -55,24 +55,33 @@ fun Modifier.desktopGestures(model: LauncherModel, geometry: DesktopGeometry, on
                 return@awaitEachGesture
             }
             val item = (target as? Target.Item)?.item
-            if (editing && item != null) model.select(item.id)
 
             val pass = if (editing) PointerEventPass.Initial else PointerEventPass.Main
             when (val end = awaitPress(down.id, down.position, slop, pass)) {
                 PressEnd.Up -> when {
                     target is Target.RemoveButton -> model.remove(target.item.id)
                     target is Target.ConfigureButton -> model.configureWidget(target.item)
-                    editing -> if (item == null) model.select(null)
+                    editing -> if (item == null) model.select(null) else model.tapItem(item.id)
                     item == null -> Unit
                     item.widget == null -> model.open(item, geometry.bounds(item).toAndroid())
                     !model.isWidgetReady(item) -> model.rebindWidget(item)
                 }
                 PressEnd.Held -> {
+                    if (!editing || item != null) haptic()
                     if (!editing) {
-                        haptic()
                         model.hold(item, down.position, Tokens.ContextMenu.itemOffsetX.toPx())
+                    } else if (item != null) {
+                        model.toggleSelected(item.id)
                     }
-                    if (item == null) swallowUntilUp(down.id) else awaitMove(down, slop)?.let { lift(model, geometry, down, it, item) }
+                    if (item == null) {
+                        swallowUntilUp(down.id)
+                    } else {
+                        awaitMove(down, slop)?.let {
+                            // Giữ là để kéo chứ không phải để chọn thêm, nên trả lại nhóm như trước
+                            if (editing) model.toggleSelected(item.id)
+                            lift(model, geometry, down, it, item)
+                        }
+                    }
                 }
                 is PressEnd.Moved -> if (editing && item != null) {
                     lift(model, geometry, down, end.position, item)

@@ -15,10 +15,11 @@ function freeSpot(taken, it) {
   }
   return best;
 }
-// Đặt một ô vào vị trí mới, những ô bị đè tự dạt sang chỗ trống gần nhất; null nếu không đủ chỗ
+// Đặt một ô hoặc nhiều ô cùng desktop vào vị trí mới, những ô bị đè tự dạt sang chỗ trống gần nhất; null nếu không đủ chỗ
 function arrange(all, me) {
-  const near = all.filter((i) => i.id !== me.id && i.p === me.p), done = [me, ...near.filter((i) => !overlap(i, me))], put = { [me.id]: me };
-  for (const m of near.filter((i) => overlap(i, me)).sort((a, b) => b.w * b.h - a.w * a.h)) {
+  const us = [].concat(me), put = Object.fromEntries(us.map((i) => [i.id, i])), hit = (i) => us.some((u) => overlap(i, u));
+  const near = all.filter((i) => !put[i.id] && i.p === us[0].p), done = [...us, ...near.filter((i) => !hit(i))];
+  for (const m of near.filter(hit).sort((a, b) => b.w * b.h - a.w * a.h)) {
     const s = freeSpot(done, m); if (!s) return null;
     put[m.id] = { ...m, c: s.c, r: s.r }; done.push(put[m.id]);
   }
