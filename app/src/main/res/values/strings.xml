@@ -106,7 +106,7 @@
     <string name="taskbar_medium">Medium</string>
     <string name="taskbar_large">Large</string>
     <string name="taskbar_recents">Show recently opened apps</string>
-    <string name="taskbar_recents_note">Fills the empty slots after pinned apps</string>
+    <string name="taskbar_recents_note">Up to %1$d apps, scroll sideways for more</string>
     <string name="taskbar_pins">Pinned apps, in taskbar order</string>
     <string name="taskbar_no_pins">No apps pinned yet.</string>
     <string name="taskbar_pins_note">To pin another app, hold it and choose Pin to taskbar. Up to %1$d apps.</string>

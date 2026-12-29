@@ -396,7 +396,11 @@ private fun TaskbarTab(model: LauncherModel) {
             Segment(stringResource(size.label), size == settings.taskbarSize) { model.change(settings.copy(taskbarSize = size)) }
         }
     }
-    ToggleRow(R.string.taskbar_recents, R.string.taskbar_recents_note, settings.showRecents) {
+    ToggleRow(
+        R.string.taskbar_recents,
+        stringResource(R.string.taskbar_recents_note, Tokens.Taskbar.RECENT_LIMIT),
+        settings.showRecents,
+    ) {
         model.change(settings.copy(showRecents = it))
     }
     SectionTitle(R.string.taskbar_pins)
@@ -452,8 +456,8 @@ private fun PinRow(app: AppEntry, first: Boolean, model: LauncherModel) {
 
 @Composable
 private fun SearchTab(settings: Settings, onChange: (Settings) -> Unit) {
-    ToggleRow(R.string.search_auto, R.string.search_auto_note, settings.autoOpen) { onChange(settings.copy(autoOpen = it)) }
-    ToggleRow(R.string.search_bottom, R.string.search_bottom_note, settings.bestAtBottom) {
+    ToggleRow(R.string.search_auto, stringResource(R.string.search_auto_note), settings.autoOpen) { onChange(settings.copy(autoOpen = it)) }
+    ToggleRow(R.string.search_bottom, stringResource(R.string.search_bottom_note), settings.bestAtBottom) {
         onChange(settings.copy(bestAtBottom = it))
     }
     BasicText(
@@ -480,7 +484,7 @@ private fun DesktopTab(model: LauncherModel) {
     }
     ToggleRow(
         R.string.desktop_badges,
-        if (model.badgesAllowed) R.string.desktop_badges_note else R.string.desktop_badges_ask,
+        stringResource(if (model.badgesAllowed) R.string.desktop_badges_note else R.string.desktop_badges_ask),
         model.settings.showBadges && model.badgesAllowed,
         model::showBadges,
     )
@@ -539,14 +543,14 @@ private fun SectionTitle(@StringRes title: Int) {
 }
 
 @Composable
-private fun ToggleRow(@StringRes title: Int, @StringRes note: Int?, on: Boolean, onChange: (Boolean) -> Unit) {
+private fun ToggleRow(@StringRes title: Int, note: String?, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = Tokens.SettingsSheet.toggleRow),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             BasicText(stringResource(title), style = AeroText.row)
-            if (note != null) BasicText(stringResource(note), style = AeroText.small)
+            if (note != null) BasicText(note, style = AeroText.small)
         }
         Switch(on, stringResource(title), onChange)
     }

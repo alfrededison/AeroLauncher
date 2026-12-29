@@ -268,8 +268,8 @@ object Tokens {
         val paddingHorizontal = 8.dp
         val defaultSize = TaskbarSize.Medium
 
-        /** Chủ dự án chọn 3, tokens.json là 6. App ghim đứng yên, phần vừa mở cuộn ngang. */
-        const val MAX_PINNED = 3
+        /** Chủ dự án chọn 2, tokens.json là 6. App ghim đứng yên, phần vừa mở cuộn ngang. */
+        const val MAX_PINNED = 2
         val cellGap = 6.dp
         val recentLineWidth = 8.dp
         val recentLineHeight = 3.dp
@@ -286,8 +286,8 @@ object Tokens {
         val iconLift = 5.dp
         val recentLineRadius = 2.dp
 
-        /** Bản thiết kế là 7, thêm vì giờ cuộn được. */
-        const val RECENT_LIMIT = 12
+        /** Không tính app đã ghim. Bản thiết kế là 7. */
+        const val RECENT_LIMIT = 6
         val menuOffsetX = 60.dp
         val editGap = 8.dp
     }
