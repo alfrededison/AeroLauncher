@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -33,6 +34,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -56,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.alfrededison.aerolauncher.R
 import com.alfrededison.aerolauncher.data.LetterOrder
 import com.alfrededison.aerolauncher.design.AeroText
@@ -162,6 +165,10 @@ private fun Browse(model: LauncherModel, menu: StartMenuModel, rows: List<StartR
     val list = rememberLazyListState()
     LaunchedEffect(menu.group) { list.scrollToItem(0) }
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(Tokens.StartMenu.panePadding)) {
+        // Đang ở đầu danh sách thì đứng yên ở đầu, để app vừa cài chen lên trên không bị khuất
+        Snapshot.withoutReadObservation {
+            if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0) list.requestScrollToItem(0)
+        }
         itemsIndexed(rows, key = { _, it -> it.app.key.toString() }) { index, row ->
             AppRow(model, row, searching = false, onHaptic, Modifier.lineAbove(!row.pinned && rows.getOrNull(index - 1)?.pinned == true))
         }
@@ -293,21 +300,29 @@ private fun Groups(menu: StartMenuModel, modifier: Modifier) {
                     .plateIf(chosen, Tokens.Radius.button)
                     .semantics { selected = chosen }
                     .press(role = Role.Tab) { menu.group = group }
-                    .padding(horizontal = Tokens.StartMenu.rowEnd),
+                    .padding(start = Tokens.StartMenu.rowEnd, end = if (hint) Tokens.NewApp.dotEnd else Tokens.StartMenu.rowEnd),
                 horizontalArrangement = Arrangement.spacedBy(Tokens.NewApp.dotGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BasicText(
                     name,
-                    Modifier.weight(1f).spokenAs(spoken),
+                    Modifier
+                        .weight(1f, fill = false)
+                        .widthIn(min = if (hint) hintedNameWidth else 0.dp)
+                        .spokenAs(spoken),
                     style = if (chosen) AeroText.bodyStrong else AeroText.body,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (hint) NewDot()
             }
         }
     }
 }
+
+/** Tên nhóm ngắn thì rộng chừng này, để các chấm thẳng hàng và cách mép bằng lề của chữ. */
+private val hintedNameWidth =
+    Tokens.StartMenu.categoryWidth - Tokens.StartMenu.rowEnd * 2 - Tokens.NewApp.dot - Tokens.NewApp.dotGap
 
 /** Chấm sáng báo nhóm có app mới cài. */
 @Composable

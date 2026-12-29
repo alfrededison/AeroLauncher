@@ -324,7 +324,12 @@ object Tokens {
         val dot = 6.dp
         val dotFill = Color(0xFFE4F5FF)
         val dotGlow = Glow(Color(0xFFB2E2FF).copy(alpha = .8f), blur = 7.dp, spread = 3.dp)
-        val dotGap = 6.dp
+
+        /** Khoảng hở ít nhất giữa tên nhóm và chấm. */
+        val dotGap = 4.dp
+
+        /** Tên nhóm dài thì chấm lùi ra tới sát mép này, để không chiếm chỗ của chữ. */
+        val dotEnd = 2.dp
     }
 
     /** Menu hiện khi giữ. */

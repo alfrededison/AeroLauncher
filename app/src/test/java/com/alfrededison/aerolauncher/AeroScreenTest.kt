@@ -6,7 +6,12 @@ import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -39,6 +44,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import com.alfrededison.aerolauncher.apps.PinnedShortcut
@@ -47,11 +54,14 @@ import com.alfrededison.aerolauncher.data.LetterOrder
 import com.alfrededison.aerolauncher.data.WallpaperChoice
 import com.alfrededison.aerolauncher.design.TaskbarSize
 import com.alfrededison.aerolauncher.layout.Cell
+import com.alfrededison.aerolauncher.layout.PinPlace
 import com.alfrededison.aerolauncher.model.Edge
 import com.alfrededison.aerolauncher.model.LauncherActions
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.model.Panel
 import com.alfrededison.aerolauncher.model.SettingsTab
+import com.alfrededison.aerolauncher.model.StartGroup
+import com.alfrededison.aerolauncher.model.label
 import com.alfrededison.aerolauncher.widgets.WidgetRequest
 import java.io.File
 import kotlin.math.abs
@@ -87,6 +97,7 @@ class AeroScreenTest {
     private val widgets = FakeWidgets()
     private val badges = FakeBadges()
     private var now = 0L
+    private var fontScale by mutableFloatStateOf(1f)
     private val files = CoroutineScope(Dispatchers.IO)
     private val scope = CoroutineScope(Dispatchers.Main)
     private lateinit var model: LauncherModel
@@ -101,7 +112,10 @@ class AeroScreenTest {
             Sample.usages(now).forEach { store.saveUsage(it) }
         }
         model = LauncherModel(compose.activity, catalog, widgets, badges, store, scope) { now }
-        compose.setContent { AeroScreen(model, Dispatchers.Unconfined) }
+        compose.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) { AeroScreen(model, Dispatchers.Unconfined) }
+        }
         compose.waitUntil(5_000) {
             ShadowLooper.idleMainLooper()
             model.ready
@@ -332,6 +346,48 @@ class AeroScreenTest {
         compose.onNodeWithContentDescription("Tài liệu, mới cài").assertDoesNotExist()
     }
 
+    private fun brightness(color: Int) = Color.red(color) + Color.green(color) + Color.blue(color)
+
+    /** Các nhóm không hiện đủ tên. */
+    private fun cutGroups() = StartGroup.entries.map { compose.activity.getString(it.label) }.filter { name ->
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNode(hasText(name) and !hasClickAction(), useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        layouts.single().run { hasVisualOverflow || isLineEllipsized(0) }
+    }
+
+    @Test
+    fun `cham khong lam mat chu khi co chu lon`() {
+        start.performClick()
+        now += 10_000
+        for (scale in listOf(1f, 1.15f, 1.3f)) {
+            compose.runOnUiThread {
+                fontScale = scale
+                catalog.apps.value = Sample.apps()
+            }
+            compose.waitForIdle()
+            val before = cutGroups()
+            compose.runOnUiThread { catalog.apps.value = Sample.apps().map { it.label to now - 1 }.let { Sample.apps(it.toMap()) } }
+            compose.waitForIdle()
+            compose.onNodeWithContentDescription("Mua sắm, có app mới").assertIsDisplayed()
+            capture("22h-co-chu-$scale")
+            assertEquals("Cỡ chữ $scale", before, cutGroups())
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "vi-w360dp-h640dp-480dpi")
+    fun `app cai xong khi menu dang mo thi hien ngay tren dau`() {
+        compose.runOnUiThread { for (app in listOf("YouTube", "Spotify")) model.unpin(Sample.key(app), PinPlace.Start) }
+        start.performClick()
+        compose.waitForIdle()
+        val first = top(model.start.rows.first().app.label)
+        now += 10_000
+        compose.runOnUiThread { catalog.apps.value = Sample.apps(mapOf("Netflix" to now - 1)) }
+        compose.waitForIdle()
+        assertEquals(first, top("Netflix"))
+    }
+
     @Test
     fun `quang sang chi nam ngoai icon`() {
         // Icon trong suốt, để thấy ngay nếu quầng sáng lọt vào bên trong
@@ -352,6 +408,13 @@ class AeroScreenTest {
             return distance(plain.getPixel(x, y), lit.getPixel(x, y))
         }
         assertTrue("Sáng ngay trên icon", change(4) > 100)
+        val rim = ((row.top + 6.dp).toPx() + 1).toInt()
+        assertTrue("Viền icon sáng hơn", brightness(lit.getPixel(x, rim)) > brightness(plain.getPixel(x, rim)) + 60)
+
+        val all = compose.onNodeWithText("Tất cả").getBoundsInRoot()
+        val dot = (all.right - 15.dp).toPx().toInt() to ((all.top + all.bottom) / 2).toPx().toInt()
+        assertNotEquals(0xFFE4F5FF.toInt(), plain.getPixel(dot.first, dot.second))
+        assertEquals("Chấm ở cuối dòng", 0xFFE4F5FF.toInt(), lit.getPixel(dot.first, dot.second))
         for (down in listOf(8, 12, 24, 36, 40)) assertEquals("Bên trong icon giữ nguyên, cách đỉnh dòng $down dp", 0, change(down))
     }
 
