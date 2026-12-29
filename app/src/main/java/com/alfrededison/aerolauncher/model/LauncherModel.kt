@@ -154,15 +154,23 @@ class LauncherModel(
     }
 
     /** Mốc để tính app mới. Đọc xong trước khi có [apps]. */
-    private var newAppsSince = Long.MAX_VALUE
+    private var newAppsSince by mutableLongStateOf(Long.MAX_VALUE)
 
     /** Giờ dùng để xét app nào còn mới. Lấy lại mỗi lần mở menu Start và mỗi khi danh sách app đổi. */
     private var newAppsAt by mutableLongStateOf(0)
 
+    /**
+     * Lần cuối mở từng app, tính chung mọi màn hình chính của nó. Nhờ vậy app có nhiều icon, hoặc nâng cấp
+     * rồi đổi tên màn hình chính, chỉ cần mở một lần là hết mới.
+     */
+    private val packagesOpened by derivedStateOf {
+        usages.values.groupingBy { it.key.owner }.fold(0L) { last, usage -> maxOf(last, usage.lastOpened) }
+    }
+
     /** App mới cài mà chưa mở, mới nhất đứng đầu. Rỗng khi tắt trong cài đặt. */
     val newApps: List<AppEntry> by derivedStateOf {
         if (!settings.highlightNew) return@derivedStateOf emptyList()
-        apps.filter { isNewApp(it.firstInstallTime, usages[it.key]?.lastOpened ?: 0, newAppsSince, newAppsAt) }
+        apps.filter { isNewApp(it.firstInstallTime, packagesOpened[it.key.owner] ?: 0, newAppsSince, newAppsAt) }
             .sortedByDescending { it.firstInstallTime }
     }
 
@@ -296,6 +304,16 @@ class LauncherModel(
     fun showBadges(on: Boolean) {
         change(settings.copy(showBadges = on))
         if (on && !badges.allowed) actions?.askNotificationAccess()
+    }
+
+    /** Bật lại thì tính từ lúc này, để tắt rồi bật là các app đang sáng đều hết sáng, ví dụ sau khi chuyển máy. */
+    fun highlightNew(on: Boolean) {
+        if (on && !settings.highlightNew) {
+            val since = now()
+            newAppsSince = since
+            scope.launch { store.saveNewAppsSince(since) }
+        }
+        change(settings.copy(highlightNew = on))
     }
 
     fun openNotifications() {
@@ -925,6 +943,9 @@ class LauncherModel(
         const val MIN_TOP_SCORE = 5.0
     }
 }
+
+/** Gói và hồ sơ chứa app, không kể màn hình nào. */
+internal val AppKey.owner get() = packageName to user
 
 private fun Layout.widgetIds(): Set<Int> = items.mapNotNull { it.widget?.appWidgetId }.toSet()
 

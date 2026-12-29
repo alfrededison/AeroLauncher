@@ -60,14 +60,22 @@ class LauncherStore(private val dao: LauncherDao, private val preferences: DataS
     /**
      * Lần đầu chạy bản launcher biết làm nổi app mới. Chưa có thì lấy [now] và lưu lại.
      * Mốc cũ hơn [launcherInstalled] là của máy trước, theo bản sao lưu của Google sang, nên phải lấy lại.
+     * Đồng hồ máy có thể từng chạy nhanh: mốc nằm ở tương lai thì cũng lấy lại, còn giờ cài launcher
+     * nằm ở tương lai thì không dùng để so.
      */
     suspend fun newAppsSince(launcherInstalled: Long, now: Long): Long {
         var since = now
         preferences.edit {
-            since = it[Keys.newAppsSince]?.takeIf { saved -> saved >= launcherInstalled } ?: now
+            since = it[Keys.newAppsSince]?.takeIf { saved ->
+                saved <= now && (saved >= launcherInstalled || launcherInstalled > now)
+            } ?: now
             it[Keys.newAppsSince] = since
         }
         return since
+    }
+
+    suspend fun saveNewAppsSince(since: Long) {
+        preferences.edit { it[Keys.newAppsSince] = since }
     }
 }
 

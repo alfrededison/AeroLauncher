@@ -56,7 +56,8 @@ class StartMenuModel(private val launcher: LauncherModel) {
     private fun frequent(apps: List<AppEntry>): List<StartRow> {
         val pinned = launcher.pinnedApps(PinPlace.Start)
         val new = launcher.newApps.filter { it !in pinned }
-        val newest = new.take(Tokens.NewApp.MAX_FREQUENT)
+        // App có nhiều icon chỉ chiếm một chỗ
+        val newest = new.distinctBy { it.key.owner }.take(Tokens.NewApp.MAX_FREQUENT)
         // App mới không lọt vào nhóm trên thì xuống cuối, chỉ hiện khi máy không đủ app khác
         val rest = apps.filter { it !in pinned && it !in newest }.sortedWith(compareBy<AppEntry> { it in new }.then(mostUsedFirst))
         return pinned.map { StartRow(it, pinned = true) } +

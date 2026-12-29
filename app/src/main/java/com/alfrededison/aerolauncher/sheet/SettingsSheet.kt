@@ -61,7 +61,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.alfrededison.aerolauncher.R
 import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.data.IconStyle
-import com.alfrededison.aerolauncher.data.Settings
 import com.alfrededison.aerolauncher.data.WallpaperChoice
 import com.alfrededison.aerolauncher.design.AeroText
 import com.alfrededison.aerolauncher.design.TaskbarSize
@@ -112,7 +111,7 @@ fun SettingsSheet(model: LauncherModel, modifier: Modifier = Modifier) {
             when (model.settingsTab) {
                 SettingsTab.Look -> LookTab(model)
                 SettingsTab.Taskbar -> TaskbarTab(model)
-                SettingsTab.Search -> SearchTab(model.settings, model::change)
+                SettingsTab.Search -> SearchTab(model)
                 SettingsTab.Desktop -> DesktopTab(model)
             }
         }
@@ -455,14 +454,19 @@ private fun PinRow(app: AppEntry, first: Boolean, model: LauncherModel) {
 // Tìm app
 
 @Composable
-private fun SearchTab(settings: Settings, onChange: (Settings) -> Unit) {
+private fun SearchTab(model: LauncherModel) {
+    val settings = model.settings
+    val onChange = model::change
     ToggleRow(R.string.search_auto, stringResource(R.string.search_auto_note), settings.autoOpen) { onChange(settings.copy(autoOpen = it)) }
     ToggleRow(R.string.search_bottom, stringResource(R.string.search_bottom_note), settings.bestAtBottom) {
         onChange(settings.copy(bestAtBottom = it))
     }
-    ToggleRow(R.string.search_new, stringResource(R.string.search_new_note, Tokens.NewApp.DAYS), settings.highlightNew) {
-        onChange(settings.copy(highlightNew = it))
-    }
+    ToggleRow(
+        R.string.search_new,
+        stringResource(R.string.search_new_note, Tokens.NewApp.DAYS),
+        settings.highlightNew,
+        model::highlightNew,
+    )
     BasicText(
         stringResource(R.string.search_category_note),
         Modifier.padding(top = Tokens.SettingsSheet.sectionTop),
