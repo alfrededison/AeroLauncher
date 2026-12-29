@@ -137,7 +137,7 @@
     <string name="desktop_badges_note">Counting never stores what they say</string>
     <string name="history_title">Notification history</string>
     <string name="history_keep">Keep notification history</string>
-    <string name="history_keep_note">Keeps what they say for %1$d days, only on this phone. View them from the Start menu after unlocking. Turning this off deletes everything.</string>
+    <string name="history_keep_note">Keeps what they say for %1$d days, only on this phone. Turning this off deletes everything. View them from the Start menu, unlocking required.</string>
     <!-- Hai dòng cho vừa nút trong menu Start -->
     <string name="history_button">Notification\nhistory</string>
     <string name="history_empty">Nothing yet. New notifications will show up here.</string>

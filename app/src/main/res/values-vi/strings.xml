@@ -131,7 +131,7 @@
     <string name="desktop_badges_note">Việc đếm số không lưu nội dung</string>
     <string name="history_title">Lịch sử thông báo</string>
     <string name="history_keep">Lưu lịch sử thông báo</string>
-    <string name="history_keep_note">Giữ nội dung %1$d ngày, chỉ trên máy này. Mở khóa rồi xem ở menu Start. Tắt là xóa hết.</string>
+    <string name="history_keep_note">Giữ nội dung %1$d ngày, chỉ trên máy này. Tắt là xóa hết. Xem ở menu Start, yêu cầu mở khóa để xem.</string>
     <string name="history_button">Lịch sử\nthông báo</string>
     <string name="history_empty">Chưa có gì. Thông báo mới sẽ hiện ở đây.</string>
     <string name="history_today">Hôm nay</string>
