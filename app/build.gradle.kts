@@ -14,8 +14,8 @@ android {
         applicationId = "com.alfrededison.aerolauncher"
         minSdk = 31
         targetSdk = 37
-        versionCode = 9
-        versionName = "1.0.0"
+        versionCode = 10
+        versionName = "1.1.0"
     }
 
     buildTypes {
