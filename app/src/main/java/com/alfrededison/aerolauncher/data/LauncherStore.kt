@@ -16,15 +16,22 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
+import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.glass.GlassStyle
 import com.alfrededison.aerolauncher.layout.Layout
+import com.alfrededison.aerolauncher.perf.Session
 import kotlinx.coroutines.flow.first
 
-/** Nơi lưu xuống máy: bố cục và lịch sử mở app bằng Room, cài đặt bằng DataStore. */
-class LauncherStore(private val dao: LauncherDao, private val preferences: DataStore<Preferences>) {
+/** Nơi lưu xuống máy: bố cục, lịch sử mở app và lịch sử hiệu năng bằng Room, cài đặt bằng DataStore. */
+class LauncherStore(
+    private val dao: LauncherDao,
+    private val sessions: SessionDao,
+    private val preferences: DataStore<Preferences>,
+) {
 
     constructor(context: Context) : this(
         Room.databaseBuilder(context, LauncherDatabase::class.java, "launcher.db").build().dao(),
+        Room.databaseBuilder(context, SessionDatabase::class.java, SessionDatabase.FILE).build().dao(),
         PreferenceDataStoreFactory.create(
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
         ) { context.preferencesDataStoreFile("settings") },
@@ -40,6 +47,9 @@ class LauncherStore(private val dao: LauncherDao, private val preferences: DataS
 
     suspend fun saveUsage(usage: AppUsage) =
         dao.saveUsage(UsageRow(usage.key, usage.score, usage.lastOpened, usage.category?.name))
+
+    /** Lưu thêm [added] và trả về mọi lần dùng app còn giữ, mới nhất đứng đầu. */
+    suspend fun sessions(added: List<Session>, now: Long): List<Session> = sessions.update(added, now)
 
     suspend fun settings(): Settings = preferences.data.first().toSettings()
 
@@ -104,6 +114,9 @@ private object Keys {
     val showLabels = booleanPreferencesKey("show_labels")
     val showBadges = booleanPreferencesKey("show_badges")
     val historyGrouping = stringPreferencesKey("history_grouping")
+    val perfRate = intPreferencesKey("perf_rate")
+    val perfGpu = booleanPreferencesKey("perf_gpu")
+    val perfLog = booleanPreferencesKey("perf_log")
     val askedHome = booleanPreferencesKey("asked_home")
     val newAppsSince = longPreferencesKey("new_apps_since")
     val keepHistory = booleanPreferencesKey("keep_history")
@@ -128,6 +141,9 @@ private fun MutablePreferences.put(settings: Settings) {
     this[Keys.showLabels] = settings.showLabels
     this[Keys.showBadges] = settings.showBadges
     this[Keys.historyGrouping] = settings.historyGrouping.name
+    this[Keys.perfRate] = settings.perfRate
+    this[Keys.perfGpu] = settings.perfGpu
+    this[Keys.perfLog] = settings.perfLog
 }
 
 private fun Preferences.toSettings(): Settings {
@@ -154,6 +170,9 @@ private fun Preferences.toSettings(): Settings {
         showLabels = this[Keys.showLabels] ?: default.showLabels,
         showBadges = this[Keys.showBadges] ?: default.showBadges,
         historyGrouping = this[Keys.historyGrouping]?.let { enumOrNull(it) } ?: default.historyGrouping,
+        perfRate = this[Keys.perfRate]?.takeIf { it in Tokens.Performance.rates } ?: default.perfRate,
+        perfGpu = this[Keys.perfGpu] ?: default.perfGpu,
+        perfLog = this[Keys.perfLog] ?: default.perfLog,
     )
 }
 

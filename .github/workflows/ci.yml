@@ -37,6 +37,8 @@ jobs:
         run: |
           node search/search.test.js
           node layout/arrange.test.js
+          node perf/overload.test.js
+          node perf/sessions.test.js
 
       - uses: actions/setup-java@v6
         with:

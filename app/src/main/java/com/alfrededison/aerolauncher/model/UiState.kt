@@ -8,6 +8,7 @@ import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.layout.AppKey
 import com.alfrededison.aerolauncher.layout.DesktopItem
 import com.alfrededison.aerolauncher.layout.ItemContent
+import com.alfrededison.aerolauncher.perf.Session
 
 /** Bảng đang mở phía trên taskbar. Mỗi lúc chỉ có một. */
 sealed interface Panel {
@@ -18,6 +19,9 @@ sealed interface Panel {
 
     /** Lịch sử thông báo. Chỉ mở sau khi người dùng mở khóa. */
     data object History : Panel
+
+    /** Chi tiết từng số đo, xem [LauncherModel.metric]. */
+    data object Performance : Panel
 }
 
 enum class SettingsTab { Look, Taskbar, Search, Desktop }
@@ -90,3 +94,6 @@ class Notice(
     val removed: List<DesktopItem> = emptyList(),
     val onExpire: () -> Unit = {},
 )
+
+/** Một lần dùng [app] đã ghi. */
+class AppSession(val app: AppEntry, val session: Session)

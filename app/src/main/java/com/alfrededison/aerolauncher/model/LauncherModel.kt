@@ -54,9 +54,15 @@ import com.alfrededison.aerolauncher.layout.fitTo
 import com.alfrededison.aerolauncher.layout.frame
 import com.alfrededison.aerolauncher.layout.place
 import com.alfrededison.aerolauncher.wallpaper.OwnWallpaper
+import com.alfrededison.aerolauncher.perf.Metric
+import com.alfrededison.aerolauncher.perf.Performance
+import com.alfrededison.aerolauncher.perf.Session
+import com.alfrededison.aerolauncher.perf.SessionRecorder
 import com.alfrededison.aerolauncher.widgets.WidgetChoice
 import com.alfrededison.aerolauncher.widgets.WidgetRequest
 import com.alfrededison.aerolauncher.widgets.Widgets
+import com.alfrededison.aerolauncher.widgets.WidgetsWithBuiltIn
+import com.alfrededison.aerolauncher.widgets.isBuiltIn
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -100,13 +106,17 @@ interface LauncherActions {
 class LauncherModel(
     private val context: Context,
     private val catalog: AppCatalog,
-    val widgets: Widgets,
+    appWidgets: Widgets,
     private val badges: Badges,
     val noteHistory: NotificationHistory,
     private val store: LauncherStore,
     private val scope: CoroutineScope,
+    val performance: Performance,
+    private val recorder: SessionRecorder,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
+    /** Widget của các app và widget dựng sẵn. */
+    val widgets: Widgets = WidgetsWithBuiltIn(context, appWidgets)
     var actions: LauncherActions? = null
 
     var settings by mutableStateOf(Settings())
@@ -129,6 +139,22 @@ class LauncherModel(
     var panel by mutableStateOf<Panel?>(null)
         private set
     var settingsTab by mutableStateOf(SettingsTab.Look)
+
+    /** Mục đang xem trong bảng Hiệu năng. */
+    var metric by mutableStateOf(Metric.Cpu)
+
+    /** Bảng Hiệu năng đang xem lịch sử theo app thay vì lúc này. Chỉ CPU và GPU có. */
+    var byApp by mutableStateOf(false)
+
+    /** App đang xem lịch sử. Null thì xem app đứng đầu. */
+    var historyApp by mutableStateOf<AppKey?>(null)
+
+    /** Các lần dùng app đã ghi, mới nhất đứng đầu. */
+    private var sessions by mutableStateOf<List<Session>>(emptyList())
+
+    /** Bảng thêm widget đang hiện bản xem trước của widget Hiệu năng. */
+    var previewingPerformance by mutableStateOf(false)
+
     var overview by mutableStateOf(false)
         private set
     var editing by mutableStateOf(false)
@@ -202,6 +228,29 @@ class LauncherModel(
             .sortedByDescending { it.firstInstallTime }
     }
 
+    /** Các app vừa mở từ launcher để dừng bớt, gồm cả app ghim. */
+    val lastOpened: List<AppEntry> by derivedStateOf {
+        usages.values.filter { it.lastOpened > 0 && it.key.packageName != context.packageName }
+            .sortedByDescending { it.lastOpened }
+            .mapNotNull { app(it.key) }
+            .distinct()
+            .take(Tokens.Performance.RECENT_APPS)
+    }
+
+    private val lastSessions by derivedStateOf {
+        sessions.mapNotNull { session -> app(session.app)?.let { AppSession(it, session) } }.distinctBy { it.app.key }
+    }
+
+    /** Lần dùng gần nhất của từng app, số đo [metric] cao đứng trước. */
+    fun lastSessions(metric: Metric): List<AppSession> =
+        lastSessions.filter { it.session.stats(metric) != null }.sortedByDescending { it.session.stats(metric)?.average }
+
+    /** Có số đo nào đang hiện không. Không có thì ngừng đo để đỡ tốn pin. */
+    val showsPerformance: Boolean by derivedStateOf {
+        val seen = if (overview) layout.items else layout.itemsOn(currentDesktop.id)
+        panel == Panel.Performance || previewingPerformance || seen.any { it.widget?.provider?.isBuiltIn == true }
+    }
+
     /** Chưa đọc xong cài đặt thì chưa nạp hình nền, để không nháy qua hình mặc định. */
     var settingsLoaded by mutableStateOf(false)
         private set
@@ -237,6 +286,7 @@ class LauncherModel(
             val launcher = context.packageManager.getPackageInfo(context.packageName, 0)
             newAppsSince = store.newAppsSince(launcher.firstInstallTime, now())
             store.usages().forEach { usages[it.key] = it }
+            sessions = store.sessions(emptyList(), now())
             val saved = store.layout()
             catalog.apps.filterNotNull().collect { list ->
                 newAppsAt = now()
@@ -458,7 +508,19 @@ class LauncherModel(
         }
     }
 
+    /** Launcher vừa khuất hẳn. Vừa mở một app thì bắt đầu ghi, nếu người dùng đã bật. */
+    fun hidden() {
+        if (settings.perfLog && layout.items.any { it.widget?.provider?.isBuiltIn == true }) recorder.start()
+    }
+
+    /** Launcher vừa hiện lại. */
+    fun shown() {
+        val added = recorder.finish()
+        if (added.isNotEmpty()) scope.launch { sessions = store.sessions(added, now()) }
+    }
+
     private fun opened(key: AppKey) {
+        if (key.packageName != context.packageName) recorder.opened(key)
         saveUsage((usages[key] ?: AppUsage(key)).opened(now()))
         panel = null
         holdMenu = null
@@ -496,6 +558,20 @@ class LauncherModel(
         settingsTab = SettingsTab.Look
         panel = Panel.Settings
     }
+
+    fun openPerformance(at: Metric) {
+        holdMenu = null
+        overview = false
+        stopEditing()
+        metric = at
+        byApp = false
+        historyApp = null
+        panel = Panel.Performance
+    }
+
+    val hasDeviceCare get() = catalog.hasDeviceCare
+
+    fun openDeviceCare() = catalog.openDeviceCare()
 
     fun closePanel() {
         panel = null
@@ -722,6 +798,10 @@ class LauncherModel(
     }
 
     fun requestWidget(choice: WidgetChoice) {
+        if (choice.provider.isBuiltIn) {
+            add(Cell(0, 0, choice.width, choice.height), ItemContent.Widget(choice.provider, null), choice.label)
+            return
+        }
         actions?.bindWidget(WidgetRequest(choice.provider, choice.width, choice.height, itemId = null))
     }
 
