@@ -43,6 +43,8 @@
     <string name="start_no_match">Không có app nào khớp. Xóa bớt chữ rồi thử lại.</string>
     <string name="start_results">Ứng dụng (%1$d)</string>
     <string name="start_pick_title">Chạm app để thêm vào desktop %1$s</string>
+    <string name="letters_to_abc">Xếp chữ theo ABC</string>
+    <string name="letters_to_qwerty">Xếp chữ theo bàn phím QWERTY</string>
     <string name="group_frequent">Hay dùng</string>
     <string name="group_all">Tất cả</string>
     <string name="category_contact">Liên lạc</string>

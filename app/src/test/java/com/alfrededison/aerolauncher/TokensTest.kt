@@ -3,6 +3,7 @@ package com.alfrededison.aerolauncher
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
+import com.alfrededison.aerolauncher.data.LetterOrder
 import com.alfrededison.aerolauncher.design.Stop
 import com.alfrededison.aerolauncher.design.TaskbarSize
 import com.alfrededison.aerolauncher.design.Tokens
@@ -127,7 +128,7 @@ class TokensTest {
         assertDp(letter, "gapX", Tokens.StartMenu.letterGapX)
         assertDp(letter, "gapY", Tokens.StartMenu.letterGapY)
         assertEquals(letter.getInt("columns"), Tokens.StartMenu.LETTER_COLUMNS)
-        assertEquals(letter.getInt("rows"), Tokens.StartMenu.LETTER_ROWS)
+        assertEquals(letter.getInt("rows"), LetterOrder.Abc.rows.size)
         assertEquals(letter.getDouble("disabledAlpha"), Tokens.StartMenu.LETTER_DISABLED_ALPHA.toDouble(), EPSILON)
 
         val hold = json.getJSONObject("menu")

@@ -40,6 +40,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.DpRect
 import com.alfrededison.aerolauncher.data.IconStyle
+import com.alfrededison.aerolauncher.data.LetterOrder
 import com.alfrededison.aerolauncher.data.WallpaperChoice
 import com.alfrededison.aerolauncher.design.TaskbarSize
 import com.alfrededison.aerolauncher.layout.Cell
@@ -234,6 +235,31 @@ class AeroScreenTest {
     }
 
     @Test
+    fun `doi bang chu cai giua ABC va QWERTY`() {
+        start.performClick()
+        assertTrue(leftOf('A') < leftOf('S') || top("A") < top("S"))
+        val corner = compose.onNodeWithContentDescription("Xếp chữ theo bàn phím QWERTY")
+        val before = corner.getBoundsInRoot()
+        corner.performClick()
+        compose.waitForIdle()
+        assertEquals(LetterOrder.Qwerty, model.settings.letterOrder)
+        capture("05f-qwerty")
+        val rows = LetterOrder.Qwerty.rows.map { row -> row.uppercase().map { top("$it") }.distinct() }
+        assertEquals("Mỗi hàng nằm trên một đường", listOf(1, 1, 1), rows.map { it.size })
+        assertTrue(rows[0][0] < rows[1][0] && rows[1][0] < rows[2][0])
+        for (row in LetterOrder.Qwerty.rows) assertEquals(row.uppercase().toList(), row.uppercase().toList().sortedBy(::leftOf))
+        val back = compose.onNodeWithContentDescription("Xếp chữ theo ABC")
+        assertEquals("Nút vẫn ở góc dưới phải", before.right, back.getBoundsInRoot().right)
+        assertEquals(before.bottom, back.getBoundsInRoot().bottom)
+
+        letter('M').performClick()
+        back.assertDoesNotExist()
+        compose.onNodeWithContentDescription("Xóa một chữ").performClick()
+        back.performClick()
+        assertEquals(LetterOrder.Abc, model.settings.letterOrder)
+    }
+
+    @Test
     @Config(qualifiers = "en-w412dp-h869dp-480dpi")
     fun `giao dien tieng Anh`() {
         badges.set("Shopee" to 1, "MB Bank" to 3)
@@ -267,6 +293,8 @@ class AeroScreenTest {
     }
 
     private fun top(text: String) = compose.onNodeWithText(text).getBoundsInRoot().top
+
+    private fun leftOf(letter: Char) = letter(letter).getBoundsInRoot().left
 
     // Desktop
 

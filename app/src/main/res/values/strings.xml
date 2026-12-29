@@ -47,6 +47,10 @@
     <string name="start_no_match">No apps match. Delete a few letters and try again.</string>
     <string name="start_results">Apps (%1$d)</string>
     <string name="start_pick_title">Tap an app to add it to desktop %1$s</string>
+    <string name="letters_abc" translatable="false">ABC</string>
+    <string name="letters_qwerty" translatable="false">QWE</string>
+    <string name="letters_to_abc">Arrange letters in ABC order</string>
+    <string name="letters_to_qwerty">Arrange letters like a QWERTY keyboard</string>
     <string name="group_frequent">Frequent</string>
     <string name="group_all">All</string>
     <string name="category_contact">Contacts</string>

@@ -10,6 +10,12 @@ import com.alfrededison.aerolauncher.glass.GlassStyle
 
 enum class IconStyle { Original, Glass }
 
+/** Cách xếp bảng chữ cái trong menu Start. */
+enum class LetterOrder(val rows: List<String>) {
+    Abc(('a'..'z').chunked(Tokens.StartMenu.LETTER_COLUMNS) { it.joinToString("") }),
+    Qwerty(listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")),
+}
+
 enum class WallpaperChoice(
     /** Null là ảnh của người dùng, xem [Settings.ownWallpaper]. */
     @param:DrawableRes val image: Int?,
@@ -37,6 +43,7 @@ data class Settings(
     val autoOpen: Boolean = false,
     /** Kết quả tốt nhất nằm dưới cùng, sát ngón cái. */
     val bestAtBottom: Boolean = true,
+    val letterOrder: LetterOrder = LetterOrder.Abc,
     val showLabels: Boolean = true,
     /** Chỉ có tác dụng khi máy đã cho đọc thông báo. */
     val showBadges: Boolean = true,
