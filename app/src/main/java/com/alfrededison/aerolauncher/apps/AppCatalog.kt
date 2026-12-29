@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.data.IconStyle
 import com.alfrededison.aerolauncher.layout.AppKey
+import com.alfrededison.aerolauncher.layout.ShortcutKey
 import com.alfrededison.aerolauncher.search.SearchName
 import kotlinx.coroutines.flow.StateFlow
 
@@ -29,6 +30,9 @@ class AppEntry(
 
 /** Một mục trong menu của app, do chính app khai báo. */
 class AppShortcut(val key: AppKey, val id: String, val label: String)
+
+/** Tên và icon hiện tại của một lối tắt đã ghim. [icon] trống khi app không cho icon hoặc không vẽ được. */
+class PinnedShortcut(val label: String, val icon: ImageBitmap?)
 
 /** Danh sách app trên máy và các thao tác với app. */
 interface AppCatalog {
@@ -52,6 +56,17 @@ interface AppCatalog {
     suspend fun shortcuts(key: AppKey): List<AppShortcut>
 
     fun launch(shortcut: AppShortcut, source: Rect?): Boolean
+
+    /** Các lối tắt mà hệ thống ghi nhận là launcher này đang ghim. Tự cập nhật khi app đổi tên hoặc icon. */
+    val pinnedShortcuts: StateFlow<Map<ShortcutKey, PinnedShortcut>>
+
+    /** Ghim lại những lối tắt đã mất ghim, nếu app còn cung cấp, rồi đọc lại [pinnedShortcuts]. */
+    fun pin(shortcuts: Collection<ShortcutKey>)
+
+    /** Báo hệ thống là không dùng các lối tắt này nữa. */
+    fun unpin(shortcuts: Collection<ShortcutKey>)
+
+    fun unpinAllExcept(shortcuts: Set<ShortcutKey>)
 
     /** App đặt sẵn trên desktop đầu tiên. */
     fun defaultShortcuts(): List<AppKey>

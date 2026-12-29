@@ -7,7 +7,9 @@ import com.alfrededison.aerolauncher.Sample
 import com.alfrededison.aerolauncher.design.TaskbarSize
 import com.alfrededison.aerolauncher.glass.GlassStyle
 import com.alfrededison.aerolauncher.layout.AppKey
+import com.alfrededison.aerolauncher.layout.Cell
 import com.alfrededison.aerolauncher.layout.Desktop
+import com.alfrededison.aerolauncher.layout.DesktopItem
 import com.alfrededison.aerolauncher.layout.ItemContent
 import com.alfrededison.aerolauncher.layout.Layout
 import java.io.File
@@ -88,6 +90,16 @@ class StorageTest {
     }
 
     @Test
+    fun `luu va sao luu loi tat`() = runBlocking {
+        val shortcut = ItemContent.Shortcut(Sample.shortcut("Chrome", "passwords"), "Trình quản lý mật khẩu")
+        val item = Sample.layout.items.first().copy(id = 999, content = shortcut)
+        val layout = Sample.layout.copy(items = Sample.layout.items + item)
+        assertEquals(layout, Backup.read(Backup.write(layout)))
+        store.saveLayout(layout)
+        assertEquals(layout.items.toSet(), store.layout()!!.items.toSet())
+    }
+
+    @Test
     fun `sao luu roi khoi phuc`() {
         val unbound = Sample.layout.items.last().copy(id = 999, content = ItemContent.Widget(Sample.Kind.Battery.key, null))
         val layout = Sample.layout.copy(items = Sample.layout.items + unbound)
@@ -117,12 +129,18 @@ class StorageTest {
             val setup = schema.getJSONArray("setupQueries")
             for (i in 0 until setup.length()) old.execSQL(setup.getString(i))
             old.execSQL("INSERT INTO desktop VALUES (7, 0, 'Nhà')")
+            old.execSQL(
+                "INSERT INTO item (id, desktop, `column`, row, width, height, app_packageName, app_className, app_user, isWidget) " +
+                    "VALUES (8, 7, 0, 2, 1, 2, 'a', 'Main', 0, 0)",
+            )
             old.execSQL("INSERT INTO pin (position, packageName, className, user) VALUES (0, 'a', 'Main', 0)")
             old.version = 1
         }
         val database = Room.databaseBuilder(context, LauncherDatabase::class.java, "old.db").build()
         try {
-            val expected = Layout(listOf(Desktop(7, "Nhà")), emptyList(), listOf(AppKey("a", "Main", 0)))
+            val app = AppKey("a", "Main", 0)
+            val icon = DesktopItem(8, 7, Cell(0, 2, 1, 2), ItemContent.App(app))
+            val expected = Layout(listOf(Desktop(7, "Nhà")), listOf(icon), listOf(app))
             assertEquals(expected, runBlocking { database.dao().layout() })
         } finally {
             database.close()

@@ -17,8 +17,10 @@ import com.alfrededison.aerolauncher.data.WallpaperChoice
 import com.alfrededison.aerolauncher.desktop.DesktopGeometry
 import com.alfrededison.aerolauncher.layout.Cell
 import com.alfrededison.aerolauncher.layout.DesktopItem
+import com.alfrededison.aerolauncher.layout.ItemContent
 import com.alfrededison.aerolauncher.layout.Layout
 import com.alfrededison.aerolauncher.layout.PinPlace
+import com.alfrededison.aerolauncher.layout.ShortcutKey
 import com.alfrededison.aerolauncher.widgets.WidgetRequest
 import java.io.File
 import java.time.Duration
@@ -157,13 +159,13 @@ class LauncherModelTest {
         assertEquals(setOf("1.webp"), photoFiles())
     }
 
-    private fun model(saved: Layout? = Sample.layout): LauncherModel {
+    private fun model(saved: Layout? = Sample.layout, measure: Boolean = true): LauncherModel {
         runBlocking {
             if (saved != null) store.saveLayout(saved)
             Sample.usages(time).forEach { store.saveUsage(it) }
         }
         return LauncherModel(context, catalog, widgets, FakeBadges(), store, scope) { time }.also {
-            it.measured(geometry)
+            if (measure) it.measured(geometry)
             repeat(200) { _ -> if (!it.ready) settle() }
             assertTrue(it.ready)
         }
@@ -184,6 +186,68 @@ class LauncherModelTest {
     }
 
     private fun LauncherModel.icon(app: String): DesktopItem = layout.items.first { it.app == Sample.key(app) }
+
+    @Test
+    fun `them loi tat, mo, go va hoan tac`() {
+        val model = model()
+        val key = Sample.shortcut("Chrome", "passwords")
+        model.desktop.jump(3, 1)
+        assertTrue(model.addShortcut(key, "Mật khẩu"))
+        val item = model.layout.items.first { it.shortcut != null }
+        assertEquals("Đặt ở desktop đang xem", 20L, item.desktop)
+        assertFalse("Người dùng đang ở app khác", model.editing)
+        settle()
+        assertEquals("Tên mới nhất từ hệ thống", "passwords", model.labelOf(item))
+        assertEquals(model.layout.items.toSet(), runBlocking { store.layout() }!!.items.toSet())
+
+        model.open(item)
+        assertEquals(listOf("passwords"), catalog.launchedShortcuts)
+        catalog.launchWorks = false
+        model.open(item)
+        assertEquals("Không mở được passwords", model.notice!!.text)
+
+        model.remove(item.id)
+        waitMs(4000)
+        assertTrue("Còn hoàn tác được thì chưa bỏ ghim", key in catalog.pinnedShortcuts.value)
+        model.undo()
+        assertEquals(item, model.layout.items.first { it.shortcut != null })
+        waitMs(9000)
+        assertTrue(key in catalog.pinnedShortcuts.value)
+        model.remove(item.id)
+        waitMs(5100)
+        assertTrue(catalog.pinnedShortcuts.value.isEmpty())
+    }
+
+    @Test
+    fun `hai o cung mot loi tat thi go mot o van con ghim`() {
+        val model = model()
+        val key = Sample.shortcut("Chrome", "passwords")
+        repeat(2) { assertTrue(model.addShortcut(key, "Mật khẩu")) }
+        model.remove(model.layout.items.first { it.shortcut != null }.id)
+        waitMs(5100)
+        assertTrue(key in catalog.pinnedShortcuts.value)
+    }
+
+    @Test
+    fun `mo lai launcher thi bo ghim loi tat khong con tren desktop`() {
+        val kept = Sample.shortcut("Chrome", "passwords")
+        val gone = DesktopItem(998, 10, Cell(3, 14, 1, 2), ItemContent.Shortcut(ShortcutKey("app.la", "x", 0), "Lạ"))
+        val item = DesktopItem(999, 10, Cell(2, 14, 1, 2), ItemContent.Shortcut(kept, "Mật khẩu"))
+        catalog.pin(listOf(kept, Sample.shortcut("Chrome", "cu")))
+        val model = model(Sample.layout.copy(items = Sample.layout.items + item + gone))
+        assertEquals(setOf(kept), catalog.pinnedShortcuts.value.keys)
+        assertEquals("App đã gỡ thì lối tắt mất theo", listOf(999L), model.layout.items.filter { it.shortcut != null }.map { it.id })
+    }
+
+    @Test
+    fun `them loi tat khi chua do man hinh`() {
+        val model = model(measure = false)
+        assertTrue(model.addShortcut(Sample.shortcut("Chrome", "passwords"), "Mật khẩu"))
+        model.measured(DesktopGeometry(IntSize(412, 600), 42, 0, Density(1f)))
+        val items = model.layout.items
+        assertTrue("Đo xong thì mọi ô nằm trong lưới", items.any { it.shortcut != null })
+        for (a in items) assertTrue(items.none { it.id != a.id && it.desktop == a.desktop && it.cell.overlaps(a.cell) })
+    }
 
     @Test
     fun `lan mo dau tien co san desktop va app ghim`() {

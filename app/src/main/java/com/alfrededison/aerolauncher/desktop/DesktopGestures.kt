@@ -63,8 +63,9 @@ fun Modifier.desktopGestures(model: LauncherModel, geometry: DesktopGeometry, on
                     target is Target.RemoveButton -> model.remove(target.item.id)
                     target is Target.ConfigureButton -> model.configureWidget(target.item)
                     editing -> if (item == null) model.select(null)
-                    item?.app != null -> item.app?.let { model.open(it, geometry.bounds(item).toAndroid()) }
-                    item != null && !model.isWidgetReady(item) -> model.rebindWidget(item)
+                    item == null -> Unit
+                    item.widget == null -> model.open(item, geometry.bounds(item).toAndroid())
+                    !model.isWidgetReady(item) -> model.rebindWidget(item)
                 }
                 PressEnd.Held -> {
                     if (!editing) {
@@ -89,6 +90,7 @@ private fun LauncherModel.hold(item: DesktopItem?, at: Offset, menuOffset: Float
     when {
         item == null -> holdBlank(at)
         app != null -> holdApp(app, at + Offset(menuOffset, 0f), item.id)
+        item.shortcut != null -> holdShortcut(item, at + Offset(menuOffset, 0f))
         else -> startEditing(item.id)
     }
 }

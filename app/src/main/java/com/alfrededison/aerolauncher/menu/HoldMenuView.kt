@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -51,6 +52,9 @@ import kotlin.math.roundToInt
 /** Một dòng trong menu. [separated] là có vạch ngăn phía trên. */
 private class MenuRow(val label: String, val glyph: ImageVector, val separated: Boolean = false, val onClick: () -> Unit)
 
+/** Phần đầu của menu: đang giữ thứ gì. */
+private class MenuHead(val icon: ImageBitmap?, val title: String, val note: String?)
+
 /** Menu hiện cạnh ngón tay khi giữ vào chỗ trống hoặc giữ một app. */
 @Composable
 fun HoldMenuView(
@@ -63,10 +67,16 @@ fun HoldMenuView(
     val rows = when (menu) {
         is HoldMenu.Blank -> blankRows(model)
         is HoldMenu.App -> if (menu.choosingCategory) categoryRows(model, menu) else appRows(model, menu)
+        is HoldMenu.Shortcut -> shortcutRows(model, menu)
     }
-    val app = (menu as? HoldMenu.App)?.let { model.app(it.key) }
+    val head = when (menu) {
+        is HoldMenu.Blank -> null
+        is HoldMenu.App -> model.app(menu.key)?.let { MenuHead(it.icon, it.label, stringResource(model.categoryOf(it).label)) }
+        is HoldMenu.Shortcut ->
+            MenuHead(model.iconOf(menu.content), model.labelOf(menu.content), model.app(menu.content.key.owner)?.label)
+    }
     val height = Tokens.ContextMenu.rowHeight * rows.size + Tokens.ContextMenu.padding * 2 +
-        if (app != null) Tokens.ContextMenu.headHeight else Tokens.ContextMenu.padding * 0
+        if (head != null) Tokens.ContextMenu.headHeight else Tokens.ContextMenu.padding * 0
     Box(
         Modifier
             .fillMaxSize()
@@ -87,16 +97,18 @@ fun HoldMenuView(
         scrim = Tokens.Glass.contextMenuScrim,
     ) {
         Column(Modifier.padding(Tokens.ContextMenu.padding)) {
-            if (app != null) {
+            if (head != null) {
                 Row(
                     Modifier.height(Tokens.ContextMenu.headHeight).padding(horizontal = Tokens.ContextMenu.rowPadding),
                     horizontalArrangement = Arrangement.spacedBy(Tokens.ContextMenu.headGap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AppIcon(app.icon, Tokens.ContextMenu.headIcon, Tokens.Radius.listIcon)
+                    AppIcon(head.icon, Tokens.ContextMenu.headIcon, Tokens.Radius.listIcon)
                     Column {
-                        BasicText(app.label, style = AeroText.rowStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        BasicText(stringResource(model.categoryOf(app).label), style = AeroText.tiny)
+                        BasicText(head.title, style = AeroText.rowStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (head.note != null) {
+                            BasicText(head.note, style = AeroText.tiny, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
@@ -179,6 +191,14 @@ private fun appRows(model: LauncherModel, menu: HoldMenu.App): List<MenuRow> {
         MenuRow(stringResource(R.string.menu_info), Glyphs.info) { model.openInfo(menu.key) },
     )
 }
+
+@Composable
+private fun shortcutRows(model: LauncherModel, menu: HoldMenu.Shortcut) = listOfNotNull(
+    MenuRow(stringResource(R.string.menu_remove), Glyphs.trash) { model.remove(menu.itemId) },
+    model.app(menu.content.key.owner)?.let { app ->
+        MenuRow(stringResource(R.string.menu_info), Glyphs.info) { model.openInfo(app.key) }
+    },
+)
 
 @Composable
 private fun categoryRows(model: LauncherModel, menu: HoldMenu.App): List<MenuRow> {

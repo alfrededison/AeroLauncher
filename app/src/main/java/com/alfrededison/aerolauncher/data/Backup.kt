@@ -7,6 +7,7 @@ import com.alfrededison.aerolauncher.layout.Desktop
 import com.alfrededison.aerolauncher.layout.DesktopItem
 import com.alfrededison.aerolauncher.layout.ItemContent
 import com.alfrededison.aerolauncher.layout.Layout
+import com.alfrededison.aerolauncher.layout.ShortcutKey
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -56,20 +57,34 @@ object Backup {
         .apply {
             when (val content = item.content) {
                 is ItemContent.App -> put("app", keyToJson(content.key))
+                is ItemContent.Shortcut -> put("shortcut", shortcutToJson(content))
                 is ItemContent.Widget -> put("widget", keyToJson(content.provider)).put("appWidgetId", content.appWidgetId)
             }
         }
 
     private fun itemFromJson(json: JSONObject): DesktopItem {
-        val content = if (json.has("app")) {
-            ItemContent.App(keyFromJson(json.getJSONObject("app")))
-        } else {
-            val id = if (json.has("appWidgetId")) json.getInt("appWidgetId") else null
-            ItemContent.Widget(keyFromJson(json.getJSONObject("widget")), id)
+        val content = when {
+            json.has("app") -> ItemContent.App(keyFromJson(json.getJSONObject("app")))
+            json.has("shortcut") -> shortcutFromJson(json.getJSONObject("shortcut"))
+            else -> {
+                val id = if (json.has("appWidgetId")) json.getInt("appWidgetId") else null
+                ItemContent.Widget(keyFromJson(json.getJSONObject("widget")), id)
+            }
         }
         val cell = Cell(json.getInt("column"), json.getInt("row"), json.getInt("width"), json.getInt("height"))
         return DesktopItem(json.getLong("id"), json.getLong("desktop"), cell, content)
     }
+
+    private fun shortcutToJson(shortcut: ItemContent.Shortcut) = JSONObject()
+        .put("package", shortcut.key.packageName)
+        .put("id", shortcut.key.id)
+        .put("user", shortcut.key.user)
+        .put("label", shortcut.label)
+
+    private fun shortcutFromJson(json: JSONObject) = ItemContent.Shortcut(
+        ShortcutKey(json.getString("package"), json.getString("id"), json.getLong("user")),
+        json.getString("label"),
+    )
 
     private fun keyToJson(key: AppKey) =
         JSONObject().put("package", key.packageName).put("class", key.className).put("user", key.user)

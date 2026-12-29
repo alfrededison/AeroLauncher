@@ -5,6 +5,7 @@ import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.apps.AppShortcut
 import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.layout.AppKey
+import com.alfrededison.aerolauncher.layout.ItemContent
 
 /** Bảng đang mở phía trên taskbar. Mỗi lúc chỉ có một. */
 sealed interface Panel {
@@ -49,6 +50,8 @@ sealed interface HoldMenu {
         val shortcuts: List<AppShortcut>,
         val choosingCategory: Boolean = false,
     ) : HoldMenu
+
+    data class Shortcut(override val anchor: Offset, val itemId: Long, val content: ItemContent.Shortcut) : HoldMenu
 }
 
 /** Ô đang được kéo. [grab] là khoảng từ góc ô lưới tới ngón tay, px. */

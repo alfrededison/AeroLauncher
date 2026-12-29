@@ -25,6 +25,7 @@ import androidx.room.Room
 import com.alfrededison.aerolauncher.apps.AppCatalog
 import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.apps.AppShortcut
+import com.alfrededison.aerolauncher.apps.PinnedShortcut
 import com.alfrededison.aerolauncher.badges.BadgeOwner
 import com.alfrededison.aerolauncher.badges.Badges
 import com.alfrededison.aerolauncher.data.AppCategory
@@ -39,6 +40,7 @@ import com.alfrededison.aerolauncher.layout.Desktop
 import com.alfrededison.aerolauncher.layout.DesktopItem
 import com.alfrededison.aerolauncher.layout.ItemContent
 import com.alfrededison.aerolauncher.layout.Layout
+import com.alfrededison.aerolauncher.layout.ShortcutKey
 import com.alfrededison.aerolauncher.widgets.CellMetrics
 import com.alfrededison.aerolauncher.widgets.ResizeLimits
 import com.alfrededison.aerolauncher.widgets.WidgetChoice
@@ -111,6 +113,8 @@ object Sample {
         val key get() = AppKey(key(owner).packageName, name, 0)
     }
 
+    fun shortcut(app: String, id: String) = ShortcutKey(key(app).packageName, id, 0)
+
     /** Lưu trong bộ nhớ, mỗi lần gọi là một máy mới. */
     fun store(context: Context, scope: CoroutineScope) = LauncherStore(
         Room.inMemoryDatabaseBuilder(context, LauncherDatabase::class.java)
@@ -161,7 +165,27 @@ class FakeCatalog : AppCatalog {
             emptyList()
         }
 
-    override fun launch(shortcut: AppShortcut, source: Rect?) = launch(shortcut.key, source)
+    val launchedShortcuts = mutableListOf<String>()
+
+    override fun launch(shortcut: AppShortcut, source: Rect?): Boolean {
+        launchedShortcuts += shortcut.id
+        return launch(shortcut.key, source)
+    }
+
+    /** Lối tắt đang ghim, giống sổ ghi của hệ thống. */
+    override val pinnedShortcuts = MutableStateFlow<Map<ShortcutKey, PinnedShortcut>>(emptyMap())
+
+    override fun pin(shortcuts: Collection<ShortcutKey>) {
+        pinnedShortcuts.value = shortcuts.associateWith { PinnedShortcut(it.id, null) } + pinnedShortcuts.value
+    }
+
+    override fun unpin(shortcuts: Collection<ShortcutKey>) {
+        pinnedShortcuts.value -= shortcuts.toSet()
+    }
+
+    override fun unpinAllExcept(shortcuts: Set<ShortcutKey>) {
+        pinnedShortcuts.value = pinnedShortcuts.value.filterKeys { it in shortcuts }
+    }
 
     override fun defaultShortcuts() = listOf("Điện thoại", "Máy ảnh").map(Sample::key)
 
