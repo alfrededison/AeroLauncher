@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.alfrededison.aerolauncher.R
 import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.data.AppCategory
+import com.alfrededison.aerolauncher.data.LetterOrder
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.layout.AppKey
 import com.alfrededison.aerolauncher.layout.PinPlace
@@ -88,6 +89,14 @@ class StartMenuModel(private val launcher: LauncherModel) {
 
     fun backspace() {
         query = query.dropLast(1)
+    }
+
+    fun switchLetterOrder() {
+        val next = when (launcher.settings.letterOrder) {
+            LetterOrder.Abc -> LetterOrder.Qwerty
+            LetterOrder.Qwerty -> LetterOrder.Abc
+        }
+        launcher.change(launcher.settings.copy(letterOrder = next))
     }
 
     fun openBest() {

@@ -463,7 +463,6 @@ object Tokens {
         val categoryHeight = 44.dp
         val letterHeight = 44.dp
         const val LETTER_COLUMNS = 9
-        const val LETTER_ROWS = 3
         val letterGapX = 4.dp
         val letterGapY = 5.dp
         const val LETTER_DISABLED_ALPHA = .32f

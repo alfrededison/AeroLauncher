@@ -71,6 +71,7 @@ private object Keys {
     val showRecents = booleanPreferencesKey("show_recents")
     val autoOpen = booleanPreferencesKey("auto_open")
     val bestAtBottom = booleanPreferencesKey("best_at_bottom")
+    val letterOrder = stringPreferencesKey("letter_order")
     val showLabels = booleanPreferencesKey("show_labels")
     val showBadges = booleanPreferencesKey("show_badges")
     val askedHome = booleanPreferencesKey("asked_home")
@@ -90,6 +91,7 @@ private fun MutablePreferences.put(settings: Settings) {
     this[Keys.showRecents] = settings.showRecents
     this[Keys.autoOpen] = settings.autoOpen
     this[Keys.bestAtBottom] = settings.bestAtBottom
+    this[Keys.letterOrder] = settings.letterOrder.name
     this[Keys.showLabels] = settings.showLabels
     this[Keys.showBadges] = settings.showBadges
 }
@@ -113,6 +115,7 @@ private fun Preferences.toSettings(): Settings {
         showRecents = this[Keys.showRecents] ?: default.showRecents,
         autoOpen = this[Keys.autoOpen] ?: default.autoOpen,
         bestAtBottom = this[Keys.bestAtBottom] ?: default.bestAtBottom,
+        letterOrder = this[Keys.letterOrder]?.let { enumOrNull(it) } ?: default.letterOrder,
         showLabels = this[Keys.showLabels] ?: default.showLabels,
         showBadges = this[Keys.showBadges] ?: default.showBadges,
     )

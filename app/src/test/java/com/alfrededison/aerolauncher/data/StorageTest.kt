@@ -72,6 +72,7 @@ class StorageTest {
             showRecents = false,
             autoOpen = true,
             bestAtBottom = false,
+            letterOrder = LetterOrder.Qwerty,
             showLabels = false,
             showBadges = false,
         )

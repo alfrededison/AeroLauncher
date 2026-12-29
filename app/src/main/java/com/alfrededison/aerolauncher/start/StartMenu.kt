@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import com.alfrededison.aerolauncher.R
+import com.alfrededison.aerolauncher.data.LetterOrder
 import com.alfrededison.aerolauncher.design.AeroText
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.model.LauncherModel
@@ -64,6 +66,7 @@ import com.alfrededison.aerolauncher.model.label
 import com.alfrededison.aerolauncher.ui.AppIcon
 import com.alfrededison.aerolauncher.ui.Glyph
 import com.alfrededison.aerolauncher.ui.Glyphs
+import com.alfrededison.aerolauncher.ui.bleed
 import com.alfrededison.aerolauncher.ui.plate
 import com.alfrededison.aerolauncher.ui.plateIf
 import com.alfrededison.aerolauncher.ui.press
@@ -97,7 +100,7 @@ fun StartMenu(
                 exit = shrinkHorizontally(searchTween(), shrinkTowards = Alignment.Start) + fadeOut(searchTween()),
             ) { Groups(menu, Modifier.padding(start = Tokens.StartMenu.columnGap)) }
         }
-        if (!typing) Letters(menu)
+        if (!typing) Letters(menu, model.settings.letterOrder)
         SearchBar(menu, onSettings = model::openSettings)
     }
 }
@@ -266,26 +269,34 @@ private fun Groups(menu: StartMenuModel, modifier: Modifier) {
     }
 }
 
-/** 26 chữ luôn ở một chỗ. Chữ không còn dẫn tới app nào thì mờ đi và không bấm được. */
+/**
+ * 26 chữ luôn ở một chỗ. Chữ không còn dẫn tới app nào thì mờ đi và không bấm được.
+ * Góc dưới phải là nút đổi cách xếp chữ, khi đang tìm thì là nút xóa.
+ */
 @Composable
-private fun Letters(menu: StartMenuModel) {
+private fun Letters(menu: StartMenuModel, order: LetterOrder) {
     val usable = menu.letters
+    val columns = order.rows.maxOf { it.length }
+    val gap = Tokens.StartMenu.letterGapX / 2
+    val height = Modifier.height(Tokens.StartMenu.letterHeight)
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.StartMenu.letterGapY)) {
-        repeat(Tokens.StartMenu.LETTER_ROWS) { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.letterGapX)) {
-                repeat(Tokens.StartMenu.LETTER_COLUMNS) { column ->
-                    val cell = Modifier.weight(1f).height(Tokens.StartMenu.letterHeight)
-                    val letter = 'a' + row * Tokens.StartMenu.LETTER_COLUMNS + column
-                    if (letter <= 'z') {
-                        LetterKey(
-                            letter,
-                            usable = letter in usable,
-                            onClick = { menu.tapLetter(letter) },
-                            cell,
-                        )
-                    } else {
-                        Backspace(shown = menu.searching, menu::backspace, cell)
-                    }
+        order.rows.forEachIndexed { index, letters ->
+            // Khe nằm trong từng ô, nên mọi hàng chia theo cùng một cỡ phím
+            Row(Modifier.bleed(gap, gap)) {
+                val free = (columns - letters.length).toFloat()
+                // Bàn phím QWERTY thì hàng ngắn nằm giữa
+                val before = if (order == LetterOrder.Qwerty) free / 2 else 0f
+                val after = free - before
+                if (before > 0) Spacer(Modifier.weight(before))
+                for (letter in letters) {
+                    val cell = Modifier.weight(1f).padding(horizontal = gap).then(height)
+                    LetterKey(letter, usable = letter in usable, onClick = { menu.tapLetter(letter) }, cell)
+                }
+                if (index == order.rows.lastIndex) {
+                    val cell = Modifier.weight(after).padding(horizontal = gap).then(height)
+                    if (menu.searching) Backspace(menu::backspace, cell) else OrderKey(order, menu::switchLetterOrder, cell)
+                } else if (after > 0) {
+                    Spacer(Modifier.weight(after))
                 }
             }
         }
@@ -307,19 +318,33 @@ private fun LetterKey(letter: Char, usable: Boolean, onClick: () -> Unit, modifi
 }
 
 @Composable
-private fun Backspace(shown: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val label = stringResource(R.string.start_backspace)
+private fun Backspace(onClick: () -> Unit, modifier: Modifier) =
+    CornerKey(stringResource(R.string.start_backspace), onClick, modifier) {
+        Glyph(Glyphs.backspace, Tokens.StartMenu.backspaceGlyph)
+    }
+
+/** Đổi giữa ABC và QWERTY. Trên nút là cách xếp sẽ chuyển sang. */
+@Composable
+private fun OrderKey(order: LetterOrder, onClick: () -> Unit, modifier: Modifier) {
+    val (label, name) = when (order) {
+        LetterOrder.Abc -> R.string.letters_to_qwerty to R.string.letters_qwerty
+        LetterOrder.Qwerty -> R.string.letters_to_abc to R.string.letters_abc
+    }
+    CornerKey(stringResource(label), onClick, modifier) {
+        BasicText(stringResource(name), style = AeroText.keyLabel, maxLines = 1, softWrap = false)
+    }
+}
+
+/** Nút ở góc bảng chữ cái, nền tối để khác các chữ. */
+@Composable
+private fun CornerKey(label: String, onClick: () -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
     Box(
-        if (!shown) {
-            modifier
-        } else {
-            modifier
-                .plate(Tokens.StartMenu.backspaceFill, Tokens.Radius.button)
-                .semantics { contentDescription = label }
-                .press(onClick = onClick)
-        },
+        modifier
+            .plate(Tokens.StartMenu.backspaceFill, Tokens.Radius.button)
+            .semantics { contentDescription = label }
+            .press(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { if (shown) Glyph(Glyphs.backspace, Tokens.StartMenu.backspaceGlyph) }
+    ) { content() }
 }
 
 @Composable

@@ -32,6 +32,7 @@ object AeroText {
     val small = style(Tokens.Type.small).copy(color = Tokens.Palette.textSecondary)
     val note = small.copy(lineHeight = Tokens.Type.noteLine)
     val tiny = style(Tokens.Type.label).copy(color = Tokens.Palette.textSecondary)
+    val keyLabel = style(Tokens.Type.label, FontWeight.Medium)
     val badge = style(Tokens.Type.badge, FontWeight.SemiBold)
 
     /** Tên dưới icon nằm thẳng trên hình nền, nên cần viền tối quanh chữ. */
