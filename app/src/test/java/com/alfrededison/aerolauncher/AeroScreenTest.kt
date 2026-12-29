@@ -41,6 +41,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import com.alfrededison.aerolauncher.apps.PinnedShortcut
 import com.alfrededison.aerolauncher.data.IconStyle
 import com.alfrededison.aerolauncher.data.LetterOrder
 import com.alfrededison.aerolauncher.data.WallpaperChoice
@@ -393,6 +394,28 @@ class AeroScreenTest {
         compose.onNodeWithText("Hoàn tác").performClick()
         assertEquals(Sample.layout.items.size, model.layout.items.size)
         assertEquals("Giữ rồi nhả không được mở app", 1, catalog.launched.size)
+    }
+
+    @Test
+    fun `loi tat cham thi mo, giu thi go duoc`() {
+        val key = Sample.shortcut("Chrome", "passwords")
+        catalog.pinnedShortcuts.value = mapOf(key to PinnedShortcut("Mật khẩu", null))
+        compose.runOnUiThread {
+            model.remove(item("Máy ảnh").id)
+            assertTrue(model.addShortcut(key, "Tên cũ"))
+        }
+        compose.waitForIdle()
+        val item = model.layout.items.first { it.shortcut != null }
+        assertEquals(Cell(0, 2, 1, 2), item.cell)
+        compose.onRoot().performTouchInput { click(cell(0, 2)) }
+        assertEquals(listOf("passwords"), catalog.launchedShortcuts)
+        press(cell(0, 2))
+        compose.onRoot().performTouchInput { up() }
+        compose.onNodeWithText("Mật khẩu").assertIsDisplayed()
+        compose.onNodeWithText("Thông tin app").assertIsDisplayed()
+        capture("03c-giu-loi-tat")
+        compose.onNodeWithText("Gỡ khỏi desktop").performClick()
+        assertTrue(model.layout.items.none { it.shortcut != null })
     }
 
     @Test

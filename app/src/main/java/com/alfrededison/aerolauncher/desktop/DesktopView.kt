@@ -231,6 +231,7 @@ private fun ItemView(
     val selected = model.editing && model.selected == item.id && !lifted
     val label = model.labelOf(item)
     val app = item.app
+    val isIcon = item.widget == null
     // Đang sắp xếp thì ẩn, vì góc đó là chỗ của nút gỡ
     val badge = if (app == null || model.editing) 0 else model.badge(app)
     val spoken = if (badge > 0) pluralStringResource(R.plurals.badge_label, badge, label, badge) else label
@@ -256,13 +257,13 @@ private fun ItemView(
                     else -> 0f
                 }
             }
-            .itemSemantics(whole = app != null) {
+            .itemSemantics(whole = isIcon) {
                 if (page != model.desktop.page || model.overview || model.panel != null) hideFromAccessibility()
                 contentDescription = spoken
-                if (app != null) {
+                if (isIcon) {
                     role = Role.Button
                     onClick {
-                        model.open(app)
+                        model.open(item)
                         true
                     }
                 }
@@ -279,14 +280,10 @@ private fun ItemView(
             }
             .then(if (selected) Modifier.selection(resizable = item.widget != null, configurable) else Modifier),
     ) {
+        val framed = model.editing && !model.overview && !selected
         when (val content = item.content) {
-            is ItemContent.App -> IconContent(
-                model,
-                content,
-                label,
-                badge,
-                framed = model.editing && !model.overview && !selected,
-            )
+            is ItemContent.App -> IconContent(model, model.app(content.key)?.icon, label, badge, framed)
+            is ItemContent.Shortcut -> IconContent(model, model.iconOf(content), label, badge, framed)
             is ItemContent.Widget -> WidgetContent(
                 model,
                 item,
@@ -306,7 +303,7 @@ private fun Modifier.itemSemantics(whole: Boolean, properties: SemanticsProperty
     if (whole) clearAndSetSemantics(properties) else semantics(properties = properties)
 
 @Composable
-private fun IconContent(model: LauncherModel, content: ItemContent.App, label: String, badge: Int, framed: Boolean) {
+private fun IconContent(model: LauncherModel, icon: ImageBitmap?, label: String, badge: Int, framed: Boolean) {
     Column(
         Modifier
             .fillMaxSize()
@@ -320,7 +317,7 @@ private fun IconContent(model: LauncherModel, content: ItemContent.App, label: S
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Tokens.Desktop.iconLabelGap),
     ) {
-        AppIcon(model.app(content.key)?.icon, Tokens.Desktop.icon, Tokens.Radius.desktopIcon, badge = badge)
+        AppIcon(icon, Tokens.Desktop.icon, Tokens.Radius.desktopIcon, badge = badge)
         if (model.settings.showLabels) {
             BasicText(
                 label,

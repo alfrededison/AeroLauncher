@@ -44,6 +44,20 @@
             </intent-filter>
         </activity>
 
+        <!-- Hệ thống mở khi app khác xin thêm lối tắt. Thiếu màn hình này thì máy coi như launcher không hỗ trợ -->
+        <activity
+            android:name=".AddShortcutActivity"
+            android:autoRemoveFromRecents="true"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.AeroLauncher.Dialog">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Đếm thông báo để hiện số trên icon -->
         <service
             android:name=".badges.BadgeService"

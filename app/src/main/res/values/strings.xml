@@ -8,6 +8,7 @@
     <string name="done">Done</string>
     <string name="close">Close</string>
     <string name="add">Add</string>
+    <string name="cancel">Cancel</string>
     <string name="undo">Undo</string>
     <string name="percent">%1$d%%</string>
     <string name="pixels">%1$d px</string>
@@ -79,6 +80,9 @@
     <string name="menu_info">App info</string>
     <string name="menu_back">Back</string>
 
+    <!-- Hộp hỏi khi app khác xin thêm lối tắt -->
+    <string name="shortcut_title">Add this shortcut to the desktop?</string>
+
     <!-- Bảng thêm widget -->
     <string name="widgets_empty">No app on this phone has widgets.</string>
     <string name="widget_size">%1$d × %2$s cells</string>
@@ -146,6 +150,7 @@
     <string name="notice_all_full">All desktops are full</string>
     <string name="notice_desktop_removed">Deleted desktop %1$s</string>
     <string name="notice_cannot_open">Could not open %1$s</string>
+    <string name="notice_shortcut_failed">Could not add this shortcut</string>
     <string name="notice_widget_failed">Could not add this widget</string>
     <string name="notice_widget_configure_failed">Could not open this widget\'s settings</string>
     <string name="notice_widget_gone">The app for this widget is no longer on the phone</string>

@@ -17,11 +17,15 @@ import com.alfrededison.aerolauncher.layout.Desktop
 import com.alfrededison.aerolauncher.layout.DesktopItem
 import com.alfrededison.aerolauncher.layout.ItemContent
 import com.alfrededison.aerolauncher.layout.Layout
+import com.alfrededison.aerolauncher.layout.ShortcutKey
 
 @Entity(tableName = "desktop")
 data class DesktopRow(@PrimaryKey val id: Long, val position: Int, val name: String)
 
-/** Một ô trên desktop. [isWidget] cho biết [key] là app hay là nơi cung cấp widget. */
+/**
+ * Một ô trên desktop. [isWidget] cho biết [key] là app hay là nơi cung cấp widget.
+ * Có [shortcutId] thì là lối tắt của app [key], tên là [label].
+ */
 @Entity(tableName = "item")
 data class ItemRow(
     @PrimaryKey val id: Long,
@@ -30,6 +34,8 @@ data class ItemRow(
     @Embedded(prefix = "app_") val key: AppKey,
     val isWidget: Boolean,
     val appWidgetId: Int?,
+    val shortcutId: String? = null,
+    val label: String? = null,
 )
 
 @Entity(tableName = "pin")
@@ -91,7 +97,12 @@ abstract class LauncherDao {
         val desktops = desktops().map { Desktop(it.id, it.name) }
         if (desktops.isEmpty()) return null
         val items = items().map {
-            val content = if (it.isWidget) ItemContent.Widget(it.key, it.appWidgetId) else ItemContent.App(it.key)
+            val content = when {
+                it.isWidget -> ItemContent.Widget(it.key, it.appWidgetId)
+                it.shortcutId != null ->
+                    ItemContent.Shortcut(ShortcutKey(it.key.packageName, it.shortcutId, it.key.user), it.label.orEmpty())
+                else -> ItemContent.App(it.key)
+            }
             DesktopItem(it.id, it.desktop, it.cell, content)
         }
         return Layout(desktops, items, pins().map { it.key }, startPins().map { it.key })
@@ -109,6 +120,16 @@ abstract class LauncherDao {
             layout.items.map {
                 when (val content = it.content) {
                     is ItemContent.App -> ItemRow(it.id, it.desktop, it.cell, content.key, isWidget = false, appWidgetId = null)
+                    is ItemContent.Shortcut -> ItemRow(
+                        it.id,
+                        it.desktop,
+                        it.cell,
+                        content.key.owner,
+                        isWidget = false,
+                        appWidgetId = null,
+                        content.key.id,
+                        content.label,
+                    )
                     is ItemContent.Widget -> ItemRow(it.id, it.desktop, it.cell, content.provider, isWidget = true, content.appWidgetId)
                 }
             },
@@ -120,8 +141,8 @@ abstract class LauncherDao {
 
 @Database(
     entities = [DesktopRow::class, ItemRow::class, PinRow::class, StartPinRow::class, UsageRow::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class LauncherDatabase : RoomDatabase() {
     abstract fun dao(): LauncherDao

@@ -178,6 +178,9 @@ object Tokens {
 
         /** Một icon chiếm một cột, hai nửa hàng. */
         const val ICON_HALF_ROWS = 2
+
+        /** Số nửa hàng của khung thiết kế 412 x 869, dùng khi chưa đo được màn hình. */
+        const val USUAL_HALF_ROWS = 14
     }
 
     /** Chế độ sắp xếp và kéo thả. */
@@ -325,6 +328,16 @@ object Tokens {
         val popDistance = 8.dp
         const val POP_MS = 140
         const val MAX_SHORTCUTS = 4
+    }
+
+    /** Hộp hỏi khi app khác xin thêm lối tắt. Chưa có trong bản thiết kế. */
+    object AddShortcut {
+        val width = 340.dp
+        val margin = 16.dp
+        val padding = 18.dp
+        val gap = 18.dp
+        val iconGap = 14.dp
+        val buttonGap = 8.dp
     }
 
     /** Thông báo ngắn ở góc dưới phải. Main.dc.html. */

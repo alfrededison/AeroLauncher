@@ -6,6 +6,12 @@ import kotlin.math.abs
 /** Một app trong một hồ sơ người dùng (cá nhân, công việc, Secure Folder). */
 data class AppKey(val packageName: String, val className: String, val user: Long)
 
+/** Một lối tắt mà app khác ghim ra desktop, ví dụ một thiết bị trong SmartThings. */
+data class ShortcutKey(val packageName: String, val id: String, val user: Long) {
+    /** App chủ của lối tắt. Lối tắt không gắn với màn hình nào nên để trống tên lớp. */
+    val owner get() = AppKey(packageName, "", user)
+}
+
 /** Vị trí và cỡ trên lưới. [row] và [height] tính bằng nửa hàng. */
 data class Cell(val column: Int, val row: Int, val width: Int, val height: Int) {
     fun overlaps(other: Cell) = column < other.column + other.width && other.column < column + width &&
@@ -20,6 +26,9 @@ data class GridSize(val columns: Int, val rows: Int) {
 sealed interface ItemContent {
     data class App(val key: AppKey) : ItemContent
 
+    /** [label] là tên lúc ghim, dùng khi chưa đọc được tên hiện tại từ hệ thống. */
+    data class Shortcut(val key: ShortcutKey, val label: String) : ItemContent
+
     /** [appWidgetId] là null khi widget chưa được gắn, ví dụ sau khi khôi phục bố cục. */
     data class Widget(val provider: AppKey, val appWidgetId: Int?) : ItemContent
 }
@@ -27,6 +36,7 @@ sealed interface ItemContent {
 data class DesktopItem(val id: Long, val desktop: Long, val cell: Cell, val content: ItemContent) {
     val widget get() = content as? ItemContent.Widget
     val app get() = (content as? ItemContent.App)?.key
+    val shortcut get() = content as? ItemContent.Shortcut
 }
 
 data class Desktop(val id: Long, val name: String)
