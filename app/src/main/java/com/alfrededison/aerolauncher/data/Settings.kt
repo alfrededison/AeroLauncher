@@ -16,6 +16,12 @@ enum class LetterOrder(val rows: List<String>) {
     Qwerty(listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")),
 }
 
+/** Cách gom các dòng trong lịch sử thông báo. */
+enum class HistoryGrouping(@param:StringRes val label: Int) {
+    Day(R.string.history_by_day),
+    App(R.string.history_by_app),
+}
+
 enum class WallpaperChoice(
     /** Null là ảnh của người dùng, xem [Settings.ownWallpaper]. */
     @param:DrawableRes val image: Int?,
@@ -49,4 +55,5 @@ data class Settings(
     val showLabels: Boolean = true,
     /** Chỉ có tác dụng khi máy đã cho đọc thông báo. */
     val showBadges: Boolean = true,
+    val historyGrouping: HistoryGrouping = HistoryGrouping.Day,
 )

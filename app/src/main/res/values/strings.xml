@@ -141,6 +141,8 @@
     <!-- Hai dòng cho vừa nút trong menu Start -->
     <string name="history_button">Notification\nhistory</string>
     <string name="history_empty">Nothing yet. New notifications will show up here.</string>
+    <string name="history_by_day">By day</string>
+    <string name="history_by_app">By app</string>
     <string name="history_today">Today</string>
     <string name="history_yesterday">Yesterday</string>
     <string name="desktop_badges_ask">AeroLauncher needs notification access. Turn this on to open the phone\'s settings.</string>

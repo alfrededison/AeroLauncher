@@ -412,8 +412,9 @@ object Tokens {
 
     /** Lịch sử thông báo. Chưa có trong bản thiết kế. */
     object HistorySheet {
-        val dayTop = 12.dp
-        val dayBottom = 4.dp
+        val groupingBottom = 6.dp
+        val titleTop = 12.dp
+        val titleBottom = 4.dp
         val rowPadding = 8.dp
         val rowGap = 12.dp
         val icon = 36.dp

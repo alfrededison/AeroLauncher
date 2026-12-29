@@ -134,6 +134,8 @@
     <string name="history_keep_note">Giữ nội dung %1$d ngày, chỉ trên máy này. Tắt là xóa hết. Xem ở menu Start, yêu cầu mở khóa để xem.</string>
     <string name="history_button">Lịch sử\nthông báo</string>
     <string name="history_empty">Chưa có gì. Thông báo mới sẽ hiện ở đây.</string>
+    <string name="history_by_day">Theo ngày</string>
+    <string name="history_by_app">Theo app</string>
     <string name="history_today">Hôm nay</string>
     <string name="history_yesterday">Hôm qua</string>
     <string name="desktop_badges_ask">Cần cho AeroLauncher đọc thông báo. Bật mục này để mở cài đặt của máy.</string>

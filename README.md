@@ -53,7 +53,7 @@ A desktop-style home screen for Android: icons and widgets across several deskto
 
 ### Notification history
 
-- Reread notifications from the last 7 days, even ones you have dismissed. Tap one to open its app.
+- Reread notifications from the last 7 days, even ones you have dismissed, sorted by day or grouped by app. Tap one to open its app.
 - Off until you turn it on: settings, **Desktop** tab, **Keep notification history**. Then tap **Notification history** at the bottom of the Start menu.
 - Opening it always asks for your fingerprint, face or screen lock, and it locks again as soon as you leave the launcher.
 - The history stays on this phone and is never part of a backup. Turning it off deletes everything.

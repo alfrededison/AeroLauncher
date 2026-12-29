@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import com.alfrededison.aerolauncher.apps.PinnedShortcut
 import com.alfrededison.aerolauncher.badges.BadgeOwner
+import com.alfrededison.aerolauncher.data.HistoryGrouping
 import com.alfrededison.aerolauncher.data.IconStyle
 import com.alfrededison.aerolauncher.data.LetterOrder
 import com.alfrededison.aerolauncher.data.WallpaperChoice
@@ -878,6 +879,7 @@ class AeroScreenTest {
         compose.runOnUiThread {
             note("Gmail", 75, "Hóa đơn tháng này", "Hóa đơn điện của bạn đã sẵn sàng. Hạn thanh toán là ngày 15.")
             note("Shopee", 26, "Đơn hàng đang giao", "Đơn hàng của bạn sẽ tới trong hôm nay, nhớ để ý điện thoại.")
+            note("Zalo", 49, "Lan", "Mai đi cà phê nhé")
             note("Zalo", 0, "Mẹ", "Tối nay về ăn cơm không con?")
             history.posted(HistoryNote("sys", BadgeOwner("he.thong", 0), now, "Đã cập nhật", ""))
         }
@@ -905,7 +907,15 @@ class AeroScreenTest {
         compose.onNodeWithText("Hôm nay").assertIsDisplayed()
         compose.onNodeWithText("he.thong").assertIsDisplayed()
         compose.onNodeWithText("Hóa đơn tháng này").assertIsDisplayed()
+        assertTrue("Theo ngày", top("Đơn hàng đang giao") < top("Lan"))
         capture("23b-lich-su-thong-bao")
+
+        compose.onNodeWithText("Theo app").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Zalo").assertCountEquals(1)
+        assertTrue("Các thông báo của một app đứng liền nhau", top("Lan") < top("Đơn hàng đang giao"))
+        assertEquals(HistoryGrouping.App, model.settings.historyGrouping)
+        capture("23e-lich-su-theo-app")
 
         compose.runOnUiThread { model.lockHistory() }
         compose.waitForIdle()
