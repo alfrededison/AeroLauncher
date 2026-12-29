@@ -28,6 +28,11 @@ android {
         }
     }
 
+    // Cho chọn ngôn ngữ riêng cho launcher trong cài đặt của máy, từ Android 13
+    androidResources {
+        generateLocaleConfig = true
+    }
+
     buildFeatures {
         compose = true
     }

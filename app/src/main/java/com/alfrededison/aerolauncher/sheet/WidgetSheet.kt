@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -51,6 +52,7 @@ import com.alfrededison.aerolauncher.ui.press
 import com.alfrededison.aerolauncher.widgets.CellMetrics
 import com.alfrededison.aerolauncher.widgets.WidgetChoice
 import com.alfrededison.aerolauncher.widgets.WidgetOwner
+import java.text.NumberFormat
 
 /** Bảng thêm widget: cột trái là app có widget, bên phải là các widget của app đang chọn. */
 @Composable
@@ -155,12 +157,11 @@ private fun Shelf(
     }
 }
 
-/** Cỡ tính theo ô icon, nên nửa hàng hiện thành ",5". */
+/** Cỡ tính theo ô icon, nên nửa hàng hiện thành ",5", hoặc ".5" tùy ngôn ngữ. */
 @Composable
 private fun sizeText(choice: WidgetChoice): String {
-    val rows = choice.height / Tokens.Grid.ICON_HALF_ROWS
-    val half = choice.height % Tokens.Grid.ICON_HALF_ROWS != 0
-    return stringResource(R.string.widget_size, choice.width, if (half) "$rows,5" else "$rows")
+    val number = NumberFormat.getInstance(LocalConfiguration.current.locales[0])
+    return stringResource(R.string.widget_size, choice.width, number.format(choice.height / Tokens.Grid.ICON_HALF_ROWS.toDouble()))
 }
 
 /** Bản xem trước dựng đúng cỡ thật rồi thu nhỏ cho vừa bảng. */

@@ -19,7 +19,6 @@ import com.alfrededison.aerolauncher.data.IconStyle
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.layout.AppKey
 import java.text.Collator
-import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -96,7 +95,7 @@ class LauncherAppsCatalog(
         val stale = mutableListOf<Pair<AppEntry, LauncherActivityInfo>>()
         val known = state.value.orEmpty().associateBy { it.key }
         val entries = withContext(background) {
-            val collator = Collator.getInstance(Locale.forLanguageTag("vi"))
+            val collator = Collator.getInstance(context.resources.configuration.locales[0])
             launcherApps.profiles
                 .flatMap { user -> activities(null, user) }
                 .filter { it.componentName.packageName != context.packageName }
