@@ -13,11 +13,13 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
 import com.alfrededison.aerolauncher.R
 import com.alfrededison.aerolauncher.apps.AppCatalog
 import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.apps.AppShortcut
+import com.alfrededison.aerolauncher.apps.PinnedShortcut
 import com.alfrededison.aerolauncher.badges.BadgeOwner
 import com.alfrededison.aerolauncher.badges.Badges
 import com.alfrededison.aerolauncher.data.AppCategory
@@ -34,9 +36,11 @@ import com.alfrededison.aerolauncher.layout.Cell
 import com.alfrededison.aerolauncher.layout.Desktop
 import com.alfrededison.aerolauncher.layout.DesktopFactory
 import com.alfrededison.aerolauncher.layout.DesktopItem
+import com.alfrededison.aerolauncher.layout.GridSize
 import com.alfrededison.aerolauncher.layout.ItemContent
 import com.alfrededison.aerolauncher.layout.Layout
 import com.alfrededison.aerolauncher.layout.PinPlace
+import com.alfrededison.aerolauncher.layout.ShortcutKey
 import com.alfrededison.aerolauncher.layout.arrange
 import com.alfrededison.aerolauncher.layout.fitTo
 import com.alfrededison.aerolauncher.layout.place
@@ -102,6 +106,7 @@ class LauncherModel(
     private val appsByKey by derivedStateOf { apps.associateBy { it.key } }
     private val appsByPackage by derivedStateOf { apps.groupBy { it.key.packageName to it.key.user } }
     private val usages = mutableStateMapOf<AppKey, AppUsage>()
+    private var pinnedShortcuts by mutableStateOf<Map<ShortcutKey, PinnedShortcut>>(emptyMap())
 
     var panel by mutableStateOf<Panel?>(null)
         private set
@@ -182,6 +187,7 @@ class LauncherModel(
                 if (ready) dropUninstalled() else open(saved)
             }
         }
+        scope.launch { catalog.pinnedShortcuts.collect { pinnedShortcuts = it } }
         scope.launch { widgets.changes.collect { if (ready) dropUninstalled() } }
     }
 
@@ -208,6 +214,7 @@ class LauncherModel(
         geometry?.let { fit(it) }
         // Widget bị gỡ mà launcher tắt trước khi hết giờ Hoàn tác thì còn sót id
         widgets.deleteAllExcept(first.widgetIds() + setOfNotNull(actions?.pendingWidgetId))
+        catalog.unpinAllExcept(first.shortcutKeys())
     }
 
     private fun firstLayout(): Layout {
@@ -248,6 +255,7 @@ class LauncherModel(
         val items = layout.items.filter {
             when (val content = it.content) {
                 is ItemContent.App -> app(content.key) != null || catalog.isInstalled(content.key)
+                is ItemContent.Shortcut -> app(content.key.owner) != null || catalog.isInstalled(content.key.owner)
                 is ItemContent.Widget -> widgets.isInstalled(content.provider) || catalog.isInstalled(content.provider)
             }
         }
@@ -310,6 +318,22 @@ class LauncherModel(
 
     fun open(shortcut: AppShortcut) {
         if (catalog.launch(shortcut, null)) opened(shortcut.key) else say(text(R.string.notice_cannot_open, shortcut.label))
+    }
+
+    /** Mở icon trên desktop. Widget thì tự nhận chạm, không mở theo đường này. */
+    fun open(item: DesktopItem, source: Rect? = null) {
+        when (val content = item.content) {
+            is ItemContent.App -> open(content.key, source)
+            is ItemContent.Shortcut -> {
+                val label = labelOf(content)
+                if (catalog.launch(AppShortcut(content.key.owner, content.key.id, label), source)) {
+                    app(content.key.owner)?.let { opened(it.key) }
+                } else {
+                    say(text(R.string.notice_cannot_open, label))
+                }
+            }
+            is ItemContent.Widget -> Unit
+        }
     }
 
     private fun opened(key: AppKey) {
@@ -386,6 +410,10 @@ class LauncherModel(
                 holdMenu = current.copy(shortcuts = shortcuts)
             }
         }
+    }
+
+    fun holdShortcut(item: DesktopItem, at: Offset) {
+        holdMenu = HoldMenu.Shortcut(at, item.id, item.shortcut ?: return)
     }
 
     fun chooseCategory(choosing: Boolean) {
@@ -504,6 +532,24 @@ class LauncherModel(
         add(iconCell(), ItemContent.App(app.key), app.label)
     }
 
+    /**
+     * Đặt lên desktop một lối tắt mà app khác vừa xin ghim và hệ thống đã ghi nhận. Chỉ gọi khi [ready].
+     * Người dùng đang ở app kia nên không vào chế độ sắp xếp. Trả về false khi các desktop đều đã đầy.
+     */
+    fun addShortcut(key: ShortcutKey, label: String): Boolean {
+        val item = DesktopItem(newId(), currentDesktop.id, iconCell(), ItemContent.Shortcut(key, label))
+        // Launcher vừa được gọi dậy thì chưa đo màn hình. Đặt tạm theo lưới đoán, đo xong sẽ dời nếu lệch
+        val grid = geometry?.grid ?: GridSize(Tokens.Grid.COLUMNS, Tokens.Grid.USUAL_HALF_ROWS)
+        val (next, placed) = layout.place(item, desktop.page, grid, factory) ?: run {
+            release(listOf(item))
+            return false
+        }
+        update(next)
+        desktop.resize(next.desktops.size, next.desktops.indexOfFirst { it.id == placed.desktop })
+        catalog.pin(listOf(key))
+        return true
+    }
+
     fun requestWidget(choice: WidgetChoice) {
         actions?.bindWidget(WidgetRequest(choice.provider, choice.width, choice.height, itemId = null))
     }
@@ -563,8 +609,15 @@ class LauncherModel(
 
     fun labelOf(item: DesktopItem): String = when (val content = item.content) {
         is ItemContent.App -> app(content.key)?.label ?: content.key.packageName
+        is ItemContent.Shortcut -> labelOf(content)
         is ItemContent.Widget -> widgets.label(content) ?: text(R.string.widget)
     }
+
+    fun labelOf(shortcut: ItemContent.Shortcut) = pinnedShortcuts[shortcut.key]?.label ?: shortcut.label
+
+    /** Chưa đọc được icon của lối tắt thì dùng icon của app chủ. */
+    fun iconOf(shortcut: ItemContent.Shortcut): ImageBitmap? =
+        pinnedShortcuts[shortcut.key]?.icon ?: app(shortcut.key.owner)?.icon
 
     fun remove(id: Long) {
         val item = layout.items.find { it.id == id } ?: return
@@ -598,10 +651,12 @@ class LauncherModel(
         desktop.resize(layout.desktops.size)
     }
 
-    /** Trả lại id của các widget không còn dùng. */
+    /** Trả lại id của các widget và bỏ ghim các lối tắt không còn dùng. */
     private fun release(items: List<DesktopItem>) {
         val used = layout.widgetIds()
         items.mapNotNull { it.widget?.appWidgetId }.filter { it !in used }.forEach(widgets::delete)
+        val shortcuts = items.mapNotNull { it.shortcut?.key } - layout.shortcutKeys()
+        if (shortcuts.isNotEmpty()) catalog.unpin(shortcuts)
     }
 
     // Sắp xếp
@@ -832,6 +887,7 @@ class LauncherModel(
         update(geometry?.let { restored.fitTo(it.grid, factory) } ?: restored)
         desktop.jump(layout.desktops.size, 0)
         dropUninstalled()
+        catalog.pin(layout.shortcutKeys())
         say(
             text(R.string.notice_restored),
             undo = {
@@ -852,6 +908,8 @@ class LauncherModel(
 }
 
 private fun Layout.widgetIds(): Set<Int> = items.mapNotNull { it.widget?.appWidgetId }.toSet()
+
+private fun Layout.shortcutKeys(): Set<ShortcutKey> = items.mapNotNull { it.shortcut?.key }.toSet()
 
 private val PinPlace.alreadyPinned: Int
     @StringRes get() = when (this) {

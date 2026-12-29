@@ -82,6 +82,7 @@ class MainActivity : ComponentActivity(), LauncherActions {
     override fun onResume() {
         super.onResume()
         app.badges.refresh()
+        app.catalog.retryShortcuts()
     }
 
     override fun onStop() {

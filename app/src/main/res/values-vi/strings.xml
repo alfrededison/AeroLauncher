@@ -6,6 +6,7 @@
     <string name="done">Xong</string>
     <string name="close">Đóng</string>
     <string name="add">Thêm</string>
+    <string name="cancel">Hủy</string>
     <string name="undo">Hoàn tác</string>
     <string name="percent">%1$d%%</string>
     <string name="pixels">%1$d px</string>
@@ -72,6 +73,9 @@
     <string name="menu_category_current">%1$s (đang chọn)</string>
     <string name="menu_info">Thông tin app</string>
     <string name="menu_back">Quay lại</string>
+
+    <!-- Hộp hỏi khi app khác xin thêm lối tắt -->
+    <string name="shortcut_title">Thêm lối tắt này vào desktop?</string>
 
     <!-- Bảng thêm widget -->
     <string name="widgets_empty">Chưa có app nào trên máy có widget.</string>
@@ -140,6 +144,7 @@
     <string name="notice_all_full">Các desktop đều đã đầy</string>
     <string name="notice_desktop_removed">Đã xóa desktop %1$s</string>
     <string name="notice_cannot_open">Không mở được %1$s</string>
+    <string name="notice_shortcut_failed">Không thêm được lối tắt này</string>
     <string name="notice_widget_failed">Không thêm được widget này</string>
     <string name="notice_widget_configure_failed">Không mở được phần chỉnh sửa của widget này</string>
     <string name="notice_widget_gone">App của widget này không còn trên máy</string>

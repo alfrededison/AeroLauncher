@@ -18,6 +18,7 @@ import android.util.Log
 import com.alfrededison.aerolauncher.data.IconStyle
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.layout.AppKey
+import com.alfrededison.aerolauncher.layout.ShortcutKey
 import java.text.Collator
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -42,8 +43,17 @@ class LauncherAppsCatalog(
     private val state = MutableStateFlow<List<AppEntry>?>(null)
     override val apps: StateFlow<List<AppEntry>?> = state.asStateFlow()
 
+    private val pinned = MutableStateFlow<Map<ShortcutKey, PinnedShortcut>>(emptyMap())
+    override val pinnedShortcuts: StateFlow<Map<ShortcutKey, PinnedShortcut>> = pinned.asStateFlow()
+
+    /** False khi có hồ sơ chưa cho đọc lối tắt, vì đang khóa hoặc launcher chưa được đặt làm mặc định. */
+    private var pinnedComplete = false
+
     private sealed interface Change {
         data class Packages(val names: Set<String>, val user: UserHandle) : Change
+
+        /** Chỉ lối tắt đổi, không phải đọc lại app. Rỗng là mọi gói. */
+        data class Shortcuts(val names: Set<String> = emptySet(), val user: UserHandle? = null) : Change
         data object Everything : Change
     }
 
@@ -70,6 +80,13 @@ class LauncherAppsCatalog(
                 changed(user, *names)
             override fun onPackagesUnavailable(names: Array<String>, user: UserHandle, replacing: Boolean) =
                 changed(user, *names)
+            override fun onShortcutsChanged(packageName: String, shortcuts: List<ShortcutInfo>, user: UserHandle) {
+                // App nhắn tin đổi lối tắt liên tục, chỉ quan tâm app có lối tắt đang ghim
+                val serial = users.getSerialNumberForUser(user)
+                if (pinned.value.keys.any { it.packageName == packageName && it.user == serial }) {
+                    changes.trySend(Change.Shortcuts(setOf(packageName), user))
+                }
+            }
         })
         // Xử lý lần lượt, nên không bao giờ có hai lượt đọc ghi đè nhau
         scope.launch {
@@ -90,7 +107,16 @@ class LauncherAppsCatalog(
         changes.trySend(Change.Everything)
     }
 
+    /** Gọi khi quay lại launcher. Lần trước chưa đọc đủ lối tắt thì thử lại. */
+    fun retryShortcuts() {
+        if (started && !pinnedComplete) changes.trySend(Change.Shortcuts())
+    }
+
     private suspend fun reload(change: Change) {
+        if (change is Change.Shortcuts) {
+            reloadPinned(change.names, change.user)
+            return
+        }
         val style = iconStyle
         val stale = mutableListOf<Pair<AppEntry, LauncherActivityInfo>>()
         val known = state.value.orEmpty().associateBy { it.key }
@@ -105,6 +131,7 @@ class LauncherAppsCatalog(
                     val touched = when (change) {
                         Change.Everything -> true
                         is Change.Packages -> info.user == change.user && key.packageName in change.names
+                        is Change.Shortcuts -> false
                     }
                     if (old != null && !touched) return@map old
                     val label = info.label?.toString()?.trim().orEmpty().ifEmpty { key.packageName }
@@ -117,6 +144,7 @@ class LauncherAppsCatalog(
                 .sortedWith { a, b -> collator.compare(a.label, b.label) }
         }
         state.value = entries
+        if (change is Change.Packages) reloadPinned(change.names, change.user) else reloadPinned()
         // Icon hiện dần. Danh sách thì dùng được ngay, không phải chờ
         withContext(background) {
             for ((entry, info) in stale) {
@@ -128,6 +156,82 @@ class LauncherAppsCatalog(
                 } catch (e: RuntimeException) {
                     Log.w(TAG, "Không vẽ được icon của ${entry.key}", e)
                 }
+            }
+        }
+    }
+
+    /** Đọc lại lối tắt của [names] trong hồ sơ [user], hoặc của mọi app khi để trống. */
+    private suspend fun reloadPinned(names: Set<String> = emptySet(), user: UserHandle? = null) {
+        val (read, complete) = withContext(background) {
+            val lists = if (user == null) {
+                launcherApps.profiles.map { pinnedInfos(null, it) }
+            } else {
+                names.map { pinnedInfos(it, user) }
+            }
+            lists.filterNotNull().flatten().associate { keyOf(it) to describe(it) } to (null !in lists)
+        }
+        if (user == null) {
+            pinnedComplete = complete
+            pinned.value = read
+        } else {
+            pinnedComplete = pinnedComplete && complete
+            val serial = users.getSerialNumberForUser(user)
+            pinned.value = pinned.value.filterKeys { it.user != serial || it.packageName !in names } + read
+        }
+    }
+
+    /** Null khi hệ thống chưa cho đọc. */
+    private fun pinnedInfos(packageName: String?, user: UserHandle): List<ShortcutInfo>? {
+        if (!launcherApps.hasShortcutHostPermission()) return null
+        val query = LauncherApps.ShortcutQuery()
+            .setPackage(packageName)
+            .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
+        return try {
+            launcherApps.getShortcuts(query, user).orEmpty()
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "Không đọc được lối tắt đã ghim của $user", e)
+            null
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Không đọc được lối tắt đã ghim của $user", e)
+            null
+        }
+    }
+
+    /** Tên và icon của một lối tắt, kể cả khi nó còn đang chờ người dùng đồng ý ghim. */
+    fun describe(info: ShortcutInfo): PinnedShortcut {
+        val icon = try {
+            val drawable = if (info.userHandle == Process.myUserHandle()) {
+                launcherApps.getShortcutIconDrawable(info, 0)
+            } else {
+                launcherApps.getShortcutBadgedIconDrawable(info, 0)
+            }
+            drawable?.let { renderIcon(it, iconStyle, iconSize) }
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Không vẽ được icon của lối tắt ${info.id}", e)
+            null
+        }
+        return PinnedShortcut(labelOf(info), icon)
+    }
+
+    fun keyOf(info: ShortcutInfo) = ShortcutKey(info.`package`, info.id, users.getSerialNumberForUser(info.userHandle))
+
+    fun labelOf(info: ShortcutInfo) = (info.shortLabel ?: info.longLabel ?: info.id).toString()
+
+    override fun pin(shortcuts: Collection<ShortcutKey>) = editPins(shortcuts) { now, ids -> now + ids }
+
+    override fun unpin(shortcuts: Collection<ShortcutKey>) = editPins(shortcuts) { now, ids -> now - ids }
+
+    override fun unpinAllExcept(shortcuts: Set<ShortcutKey>) =
+        unpin(launcherApps.profiles.flatMap { pinnedInfos(null, it).orEmpty() }.map(::keyOf) - shortcuts)
+
+    /** Hệ thống chỉ nhận cả danh sách ghim của từng app, nên phải đọc danh sách hiện có trước. */
+    private fun editPins(shortcuts: Collection<ShortcutKey>, edit: (Set<String>, Set<String>) -> Set<String>) {
+        for ((owner, keys) in shortcuts.groupBy { it.owner }) {
+            attempt(owner) { user ->
+                val now = pinnedInfos(owner.packageName, user)?.map { it.id }?.toSet() ?: return@attempt
+                val next = edit(now, keys.map { it.id }.toSet())
+                if (next != now) launcherApps.pinShortcuts(owner.packageName, next.toList(), user)
+                changes.trySend(Change.Shortcuts(setOf(owner.packageName), user))
             }
         }
     }
@@ -179,7 +283,7 @@ class LauncherAppsCatalog(
                 .filter { it.isEnabled && (it.activity == null || it.activity?.className == key.className) }
                 .sortedWith(compareBy<ShortcutInfo> { !it.isDeclaredInManifest }.thenBy { it.rank })
                 .take(Tokens.ContextMenu.MAX_SHORTCUTS)
-                .map { AppShortcut(key, it.id, (it.shortLabel ?: it.longLabel ?: it.id).toString()) }
+                .map { AppShortcut(key, it.id, labelOf(it)) }
         } catch (e: IllegalStateException) {
             // Hồ sơ đang khóa
             Log.w(TAG, "Không đọc được lối tắt của $key", e)
