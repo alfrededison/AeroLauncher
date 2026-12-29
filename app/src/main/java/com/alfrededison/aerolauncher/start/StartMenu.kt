@@ -2,6 +2,7 @@ package com.alfrededison.aerolauncher.start
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -32,6 +34,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -108,7 +111,15 @@ fun StartMenu(
 private fun <T> searchTween() = tween<T>(Tokens.Motion.SEARCH_MS)
 
 /** Những gì khung danh sách đang hiện. Danh sách đang mờ đi giữ nguyên các dòng cũ của nó. */
-private data class Shown(val searching: Boolean, val rows: List<StartRow>)
+private data class Shown(val searching: Boolean, val rows: List<StartRow>) {
+    val face = when {
+        !searching -> Face.Browse
+        rows.isNotEmpty() -> Face.Results
+        else -> Face.NoMatch
+    }
+}
+
+private enum class Face { Browse, Results, NoMatch }
 
 @Composable
 private fun AppList(
@@ -124,13 +135,13 @@ private fun AppList(
             .plate(Tokens.Control.paneFill, Tokens.Radius.listPane, Tokens.Control.paneBorder)
             .clip(RoundedCornerShape(Tokens.Radius.listPane)),
         transitionSpec = { fadeIn(searchTween()) togetherWith fadeOut(searchTween()) using null },
-        contentKey = { it.searching },
+        contentKey = { it.face },
         label = "list",
     ) { shown ->
-        when {
-            !shown.searching -> Browse(model, menu, shown.rows, onHaptic)
-            shown.rows.isNotEmpty() -> Results(model, menu, shown.rows, onHaptic)
-            else -> BasicText(
+        when (shown.face) {
+            Face.Browse -> Browse(model, menu, shown.rows, onHaptic)
+            Face.Results -> Results(model, menu, shown.rows, onHaptic)
+            Face.NoMatch -> BasicText(
                 stringResource(R.string.start_no_match),
                 Modifier.fillMaxSize().padding(Tokens.StartMenu.emptyPadding),
                 style = AeroText.row,
@@ -168,7 +179,11 @@ private fun Modifier.lineAbove(shown: Boolean) = if (!shown) {
 @Composable
 private fun Results(model: LauncherModel, menu: StartMenuModel, rows: List<StartRow>, onHaptic: () -> Unit) {
     val list = rememberLazyListState()
-    LaunchedEffect(menu.query) { list.scrollToItem(0) }
+    // Phải về đầu trước khi danh sách xếp lại. Cuộn sau đó thì các dòng nhảy thẳng tới chỗ mới, không trượt
+    DisposableEffect(menu.query) {
+        list.requestScrollToItem(0)
+        onDispose {}
+    }
     val bottomUp = model.settings.bestAtBottom
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -176,18 +191,25 @@ private fun Results(model: LauncherModel, menu: StartMenuModel, rows: List<Start
         contentPadding = PaddingValues(Tokens.StartMenu.panePadding),
         reverseLayout = bottomUp,
     ) {
-        if (!bottomUp) item(key = RESULT_HEADER) { ResultHeader(rows.size) }
-        items(rows, key = { it.app.key.toString() }) { row -> AppRow(model, row, searching = true, onHaptic) }
-        if (bottomUp) item(key = RESULT_HEADER) { ResultHeader(rows.size) }
+        if (!bottomUp) item(key = RESULT_HEADER) { ResultHeader(rows.size, settle()) }
+        items(rows, key = { it.app.key.toString() }) { row -> AppRow(model, row, searching = true, onHaptic, settle()) }
+        if (bottomUp) item(key = RESULT_HEADER) { ResultHeader(rows.size, settle()) }
     }
 }
+
+/** Gõ thêm chữ thì dòng bị loại mờ dần, dòng còn lại trượt về chỗ mới. */
+private fun LazyItemScope.settle() = Modifier.animateItem(
+    fadeInSpec = tween(Tokens.Motion.ROW_FADE_MS, Tokens.Motion.ROW_ENTER_DELAY_MS, LinearEasing),
+    placementSpec = tween(Tokens.Motion.SEARCH_MS, Tokens.Motion.ROW_MOVE_DELAY_MS),
+    fadeOutSpec = tween(Tokens.Motion.ROW_FADE_MS, easing = LinearEasing),
+)
 
 private const val RESULT_HEADER = "header"
 
 @Composable
-private fun ResultHeader(count: Int) {
+private fun ResultHeader(count: Int, modifier: Modifier) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .height(Tokens.StartMenu.resultHeaderHeight)
             .padding(horizontal = Tokens.StartMenu.rowStart),

@@ -39,6 +39,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
 import com.alfrededison.aerolauncher.data.IconStyle
 import com.alfrededison.aerolauncher.data.LetterOrder
 import com.alfrededison.aerolauncher.data.WallpaperChoice
@@ -232,6 +233,32 @@ class AeroScreenTest {
         compose.onNodeWithContentDescription("Xóa một chữ").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Hay dùng").assertIsDisplayed()
+    }
+
+    @Test
+    fun `go them chu thi dong bi loai mo dan, dong con lai truot ve cho moi`() {
+        start.performClick()
+        letter('M').performClick()
+        compose.waitForIdle()
+        val icon = compose.onNodeWithText("Messenger").getBoundsInRoot()
+        val x = (icon.left + 25.dp).toPx().toInt()
+        val y = ((icon.top + icon.bottom) / 2).toPx().toInt()
+        val from = top("Máy tính")
+        val before = capture("05g-truoc").getPixel(x, y)
+
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { model.start.tapLetter('T') }
+        frames(5)
+        val fading = capture("05g-giua-chung").getPixel(x, y)
+        frames(5)
+        val between = top("Máy tính")
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        val to = top("Máy tính")
+        val after = capture("05g-sau").getPixel(x, y)
+
+        assertTrue("Đang trượt: $from, $between, $to", between > minOf(from, to) && between < maxOf(from, to))
+        assertTrue("Icon đang mờ dần", fading != before && fading != after)
     }
 
     @Test
@@ -792,6 +819,12 @@ class AeroScreenTest {
 
     private fun center(it: DpRect) = Offset((it.left + it.right).toPx() / 2, (it.top + it.bottom).toPx() / 2)
 
+    /** Đi từng khung hình, để màn hình kịp vẽ lại giữa các khung như trên máy thật. */
+    private fun frames(count: Int) = repeat(count) {
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
+    }
+
     /** Đặt tay và giữ đủ lâu, chưa nhấc. */
     private fun press(at: Offset) {
         compose.onRoot().performTouchInput { down(at) }
@@ -820,7 +853,7 @@ class AeroScreenTest {
         start.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, if (open) "Đang mở" else "Đang đóng"))
     }
 
-    private fun capture(name: String) {
+    private fun capture(name: String): Bitmap {
         compose.waitForIdle()
         val view = compose.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
@@ -835,6 +868,7 @@ class AeroScreenTest {
         File(directory, "$name-api${android.os.Build.VERSION.SDK_INT}.png").outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
+        return bitmap
     }
 
     private companion object {
