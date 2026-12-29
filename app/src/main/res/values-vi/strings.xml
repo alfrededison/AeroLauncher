@@ -41,6 +41,7 @@
     <string name="start_search_hint">Tìm app, ví dụ ytb</string>
     <string name="start_backspace">Xóa một chữ</string>
     <string name="start_no_match">Không có app nào khớp. Xóa bớt chữ rồi thử lại.</string>
+    <string name="start_results">Ứng dụng (%1$d)</string>
     <string name="start_pick_title">Chạm app để thêm vào desktop %1$s</string>
     <string name="group_frequent">Hay dùng</string>
     <string name="group_all">Tất cả</string>

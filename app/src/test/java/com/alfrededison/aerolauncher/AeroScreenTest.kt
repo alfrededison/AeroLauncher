@@ -203,6 +203,37 @@ class AeroScreenTest {
     }
 
     @Test
+    fun `tim thi khung giu nguyen co, ket qua tran het chieu ngang`() {
+        start.performClick()
+        compose.waitForIdle()
+        val letterA = letter('A').getBoundsInRoot()
+        compose.mainClock.autoAdvance = false
+        letter('M').performClick()
+        compose.mainClock.advanceTimeBy(100)
+        assertTrue("Cột nhóm còn đang rút đi", compose.onAllNodesWithText("Hay dùng").fetchSemanticsNodes().isNotEmpty())
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Hay dùng").assertCountEquals(0)
+        assertEquals(letterA, letter('A').getBoundsInRoot())
+        val count = model.start.rows.size
+        val header = compose.onNodeWithText("Ứng dụng ($count)")
+        header.assertIsDisplayed()
+        assertTrue("Tiêu đề ở trên kết quả", header.getBoundsInRoot().top < top(model.start.rows.last().app.label))
+        capture("05d-ket-qua")
+
+        // Tốt nhất ở trên cùng, sát tiêu đề
+        compose.runOnUiThread { model.change(model.settings.copy(bestAtBottom = false)) }
+        compose.waitForIdle()
+        val best = model.start.rows.first().app.label
+        assertTrue(model.start.rows.drop(1).all { top(best) < top(it.app.label) })
+        capture("05e-ket-qua-tren-dau")
+
+        compose.onNodeWithContentDescription("Xóa một chữ").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Hay dùng").assertIsDisplayed()
+    }
+
+    @Test
     @Config(qualifiers = "en-w412dp-h869dp-480dpi")
     fun `giao dien tieng Anh`() {
         badges.set("Shopee" to 1, "MB Bank" to 3)
