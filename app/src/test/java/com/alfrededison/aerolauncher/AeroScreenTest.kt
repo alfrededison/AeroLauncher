@@ -858,6 +858,8 @@ class AeroScreenTest {
             }
             override val pendingWidgetId: Int? = null
         }
+        start.performClick()
+        compose.onNodeWithContentDescription("Lịch sử thông báo").assertDoesNotExist()
         compose.runOnUiThread { model.openSettings() }
         tab("Desktop").performClick()
         val toggle = compose.onNodeWithContentDescription("Lưu lịch sử thông báo")
@@ -914,6 +916,17 @@ class AeroScreenTest {
         compose.onNodeWithText("Mẹ").performClick()
         assertEquals(listOf(Sample.key("Zalo")), catalog.launched)
         assertNull(model.panel)
+
+        // Mở từ menu Start, chưa mở khóa thì vẫn ở menu
+        start.performClick()
+        compose.waitForIdle()
+        capture("23d-start-co-lich-su")
+        compose.onNodeWithContentDescription("Lịch sử thông báo").performClick()
+        assertEquals(4, asked)
+        assertMenu(open = true)
+        compose.runOnUiThread { model.unlocked() }
+        assertMenu(open = false)
+        assertEquals(Panel.History, model.panel)
     }
 
     @Test

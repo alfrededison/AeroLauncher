@@ -46,6 +46,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -99,7 +100,7 @@ fun StartMenu(
         }
         Apps(model, menu, onHaptic, Modifier.weight(1f))
         if (!typing) Letters(menu, model.settings.letterOrder)
-        SearchBar(menu, onSettings = model::openSettings)
+        SearchBar(menu, onHistory = if (model.history.on) model::openHistory else null, onSettings = model::openSettings)
     }
 }
 
@@ -414,8 +415,9 @@ private fun CornerKey(label: String, onClick: () -> Unit, modifier: Modifier, co
     ) { content() }
 }
 
+/** [onHistory] là null khi không lưu lịch sử thông báo, lúc đó không có nút. */
 @Composable
-private fun SearchBar(menu: StartMenuModel, onSettings: () -> Unit) {
+private fun SearchBar(menu: StartMenuModel, onHistory: (() -> Unit)?, onSettings: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.columnGap)) {
         val label = stringResource(R.string.start_search)
         val shape = RoundedCornerShape(Tokens.Radius.searchField)
@@ -466,14 +468,20 @@ private fun SearchBar(menu: StartMenuModel, onSettings: () -> Unit) {
                 }
             },
         )
-        val settings = stringResource(R.string.settings_title)
-        Box(
-            Modifier
-                .size(Tokens.StartMenu.searchHeight)
-                .plate(Tokens.StartMenu.settingsFill, Tokens.Radius.searchField, Tokens.StartMenu.fieldBorder)
-                .semantics { contentDescription = settings }
-                .press(onClick = onSettings),
-            contentAlignment = Alignment.Center,
-        ) { Glyph(Glyphs.sliders, Tokens.StartMenu.settingsGlyph) }
+        if (onHistory != null) BarKey(stringResource(R.string.history_title), Glyphs.history, onHistory)
+        BarKey(stringResource(R.string.settings_title), Glyphs.sliders, onSettings)
     }
+}
+
+/** Nút vuông cạnh ô tìm. */
+@Composable
+private fun BarKey(label: String, glyph: ImageVector, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(Tokens.StartMenu.searchHeight)
+            .plate(Tokens.StartMenu.settingsFill, Tokens.Radius.searchField, Tokens.StartMenu.fieldBorder)
+            .semantics { contentDescription = label }
+            .press(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Glyph(glyph, Tokens.StartMenu.settingsGlyph) }
 }
