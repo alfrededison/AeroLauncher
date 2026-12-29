@@ -44,6 +44,8 @@
     <string name="start_no_match">Không có app nào khớp. Xóa bớt chữ rồi thử lại.</string>
     <string name="start_results">Ứng dụng (%1$d)</string>
     <string name="start_pick_title">Chạm app để thêm vào desktop %1$s</string>
+    <string name="start_new_app">%1$s, mới cài</string>
+    <string name="start_new_in_group">%1$s, có app mới</string>
     <string name="letters_to_abc">Xếp chữ theo ABC</string>
     <string name="letters_to_qwerty">Xếp chữ theo bàn phím QWERTY</string>
     <string name="group_frequent">Hay dùng</string>
@@ -121,6 +123,8 @@
     <string name="search_auto_note">Chỉ khi bấm chữ cái, không áp dụng khi gõ</string>
     <string name="search_bottom">Kết quả tốt nhất ở dưới cùng</string>
     <string name="search_bottom_note">Gần ngón cái hơn</string>
+    <string name="search_new">Làm nổi app mới cài</string>
+    <string name="search_new_note">Tới khi mở lần đầu hoặc hết %1$d ngày</string>
     <string name="search_category_note">Để đổi danh mục, giữ app trong menu Start rồi chọn Đổi danh mục.</string>
     <string name="desktop_labels">Hiện tên dưới icon</string>
     <string name="desktop_badges">Hiện số thông báo trên icon</string>

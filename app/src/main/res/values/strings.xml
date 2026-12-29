@@ -48,6 +48,8 @@
     <string name="start_no_match">No apps match. Delete a few letters and try again.</string>
     <string name="start_results">Apps (%1$d)</string>
     <string name="start_pick_title">Tap an app to add it to desktop %1$s</string>
+    <string name="start_new_app">%1$s, newly installed</string>
+    <string name="start_new_in_group">%1$s, has new apps</string>
     <string name="letters_abc" translatable="false">ABC</string>
     <string name="letters_qwerty" translatable="false">QWE</string>
     <string name="letters_to_abc">Arrange letters in ABC order</string>
@@ -127,6 +129,8 @@
     <string name="search_auto_note">Only when tapping letters, not when typing</string>
     <string name="search_bottom">Best result at the bottom</string>
     <string name="search_bottom_note">Closer to your thumb</string>
+    <string name="search_new">Highlight newly installed apps</string>
+    <string name="search_new_note">Until first opened or %1$d days have passed</string>
     <string name="search_category_note">To change a category, hold an app in the Start menu and choose Change category.</string>
     <string name="desktop_labels">Show names under icons</string>
     <string name="desktop_badges">Show notification counts on icons</string>

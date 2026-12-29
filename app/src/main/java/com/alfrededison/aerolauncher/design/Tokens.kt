@@ -8,6 +8,9 @@ import androidx.compose.ui.unit.sp
 /** Một mốc màu trên dải chuyển, `at` từ 0 đến 1. */
 data class Stop(val at: Float, val color: Color)
 
+/** Quầng sáng đều bốn phía, số đo hiểu như `box-shadow: 0 0 blur spread` của CSS. */
+data class Glow(val color: Color, val blur: Dp, val spread: Dp)
+
 /** Ba cỡ taskbar. Mọi thứ nằm trên taskbar phải lấy chiều cao từ đây. */
 enum class TaskbarSize(
     val height: Dp,
@@ -305,6 +308,28 @@ object Tokens {
 
         /** Nhô ra ngoài góc icon. */
         val overhang = 5.dp
+    }
+
+    /** Làm nổi app mới cài trong menu Start. Chưa có trong bản thiết kế. */
+    object NewApp {
+        /** Quá số ngày này thì thôi là mới, dù chưa mở. */
+        const val DAYS = 7
+
+        /** Số app mới được chen vào nhóm Hay dùng, ngay dưới app ghim. */
+        const val MAX_FREQUENT = 2
+        val iconGlow = Glow(Color(0xFFB2E2FF).copy(alpha = .9f), blur = 13.dp, spread = 3.dp)
+        val iconRim = Color.White.copy(alpha = .55f)
+
+        /** Chấm ở cuối dòng của nhóm có app mới. */
+        val dot = 6.dp
+        val dotFill = Color(0xFFE4F5FF)
+        val dotGlow = Glow(Color(0xFFB2E2FF).copy(alpha = .8f), blur = 7.dp, spread = 3.dp)
+
+        /** Khoảng hở ít nhất giữa tên nhóm và chấm. */
+        val dotGap = 4.dp
+
+        /** Tên nhóm dài thì chấm lùi ra tới sát mép này, để không chiếm chỗ của chữ. */
+        val dotEnd = 2.dp
     }
 
     /** Menu hiện khi giữ. */

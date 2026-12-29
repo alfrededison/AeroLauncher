@@ -61,9 +61,11 @@ object Sample {
 
     fun key(app: String) = AppKey("app.${raw.indexOfFirst { it.getString("name") == app }}", "Main", 0)
 
-    fun apps() = raw.map {
+    /** [installed] là giờ cài của các app vừa cài thêm, app khác coi như có từ đầu. */
+    fun apps(installed: Map<String, Long> = emptyMap()) = raw.map {
         val name = it.getString("name")
-        AppEntry(key(name), name, AppCategory.entries[categories.indexOf(it.getString("category"))]).apply { icon = icon(name) }
+        val category = AppCategory.entries[categories.indexOf(it.getString("category"))]
+        AppEntry(key(name), name, category, installed[name] ?: 0).apply { icon = icon(name) }
     }.sortedBy { it.name.low }
 
     fun usages(now: Long) = raw.map {

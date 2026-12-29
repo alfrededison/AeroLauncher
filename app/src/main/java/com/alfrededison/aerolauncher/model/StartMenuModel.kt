@@ -52,11 +52,23 @@ class StartMenuModel(private val launcher: LauncherModel) {
 
     private fun List<AppEntry>.plain() = map { StartRow(it) }
 
-    /** App ghim đứng đầu, rồi tới app hay dùng cho đủ số dòng. */
+    /** App ghim đứng đầu, rồi tới vài app mới nhất, còn lại là app hay dùng cho đủ số dòng. */
     private fun frequent(apps: List<AppEntry>): List<StartRow> {
         val pinned = launcher.pinnedApps(PinPlace.Start)
-        val rest = apps.filter { it !in pinned }.sortedWith(mostUsedFirst)
-        return pinned.map { StartRow(it, pinned = true) } + rest.take(Tokens.StartMenu.FREQUENT_COUNT - pinned.size).plain()
+        val new = launcher.newApps.filter { it !in pinned }
+        // App có nhiều icon chỉ chiếm một chỗ
+        val newest = new.distinctBy { it.key.owner }.take(Tokens.NewApp.MAX_FREQUENT)
+        // App mới không lọt vào nhóm trên thì xuống cuối, chỉ hiện khi máy không đủ app khác
+        val rest = apps.filter { it !in pinned && it !in newest }.sortedWith(compareBy<AppEntry> { it in new }.then(mostUsedFirst))
+        return pinned.map { StartRow(it, pinned = true) } +
+            (newest + rest).take(Tokens.StartMenu.FREQUENT_COUNT - pinned.size).plain()
+    }
+
+    /** Nhóm cần chấm báo có app mới. Nhóm đang chọn thì không, vì app mới đã sáng ngay trong danh sách. */
+    fun hintsNew(group: StartGroup): Boolean = group != this.group && when (group) {
+        StartGroup.Frequent -> false
+        StartGroup.All -> launcher.newApps.isNotEmpty()
+        is StartGroup.Category -> launcher.newApps.any { launcher.categoryOf(it) == group.category }
     }
 
     private fun find(query: String, mode: SearchMode): List<StartRow> =

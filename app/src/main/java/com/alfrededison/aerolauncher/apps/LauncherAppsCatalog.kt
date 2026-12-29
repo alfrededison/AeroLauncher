@@ -135,7 +135,10 @@ class LauncherAppsCatalog(
                     }
                     if (old != null && !touched) return@map old
                     val label = info.label?.toString()?.trim().orEmpty().ifEmpty { key.packageName }
-                    AppEntry(key, label, guessCategory(key.packageName, info.applicationInfo.category)).also {
+                    val category = guessCategory(key.packageName, info.applicationInfo.category)
+                    // Android trả về giờ cài ở hồ sơ của launcher, sai với app thuộc hồ sơ khác, nên coi như không biết
+                    val installed = if (info.user == Process.myUserHandle()) info.firstInstallTime else 0
+                    AppEntry(key, label, category, installed).also {
                         // Giữ icon cũ cho tới khi có icon mới, để không nháy
                         it.icon = old?.icon
                         stale += it to info

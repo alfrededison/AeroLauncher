@@ -75,6 +75,7 @@ class StorageTest {
             autoOpen = true,
             bestAtBottom = false,
             letterOrder = LetterOrder.Qwerty,
+            highlightNew = false,
             showLabels = false,
             showBadges = false,
         )
@@ -87,6 +88,27 @@ class StorageTest {
         store.saveUsage(usage.copy(score = 1.0, category = null))
         store.saveUsage(usage)
         assertEquals(listOf(usage), store.usages())
+    }
+
+    @Test
+    fun `moc tinh app moi chi lay mot lan tren moi may`() = runBlocking {
+        assertEquals(500L, store.newAppsSince(launcherInstalled = 100, now = 500))
+        assertEquals("Lần sau vẫn là mốc cũ", 500L, store.newAppsSince(launcherInstalled = 100, now = 900))
+        store.saveSettings(Settings(highlightNew = false))
+        assertEquals("Lưu cài đặt không làm mất mốc", 500L, store.newAppsSince(launcherInstalled = 100, now = 900))
+        assertEquals("Mốc theo bản sao lưu từ máy khác sang", 900L, store.newAppsSince(launcherInstalled = 800, now = 900))
+        assertEquals(900L, store.newAppsSince(launcherInstalled = 800, now = 1000))
+        store.saveNewAppsSince(950)
+        assertEquals("Mốc lấy lại khi bật tính năng", 950L, store.newAppsSince(launcherInstalled = 800, now = 1000))
+    }
+
+    @Test
+    fun `dong ho may tung chay nhanh thi moc van dung duoc`() = runBlocking {
+        store.saveNewAppsSince(10_000)
+        assertEquals("Mốc nằm ở tương lai", 600L, store.newAppsSince(launcherInstalled = 100, now = 600))
+        for (now in listOf(700L, 800L)) {
+            assertEquals("Giờ cài launcher nằm ở tương lai", 600L, store.newAppsSince(launcherInstalled = 9_000, now = now))
+        }
     }
 
     @Test

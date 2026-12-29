@@ -44,6 +44,8 @@ data class Settings(
     /** Kết quả tốt nhất nằm dưới cùng, sát ngón cái. */
     val bestAtBottom: Boolean = true,
     val letterOrder: LetterOrder = LetterOrder.Abc,
+    /** Làm nổi app mới cài trong menu Start. */
+    val highlightNew: Boolean = true,
     val showLabels: Boolean = true,
     /** Chỉ có tác dụng khi máy đã cho đọc thông báo. */
     val showBadges: Boolean = true,

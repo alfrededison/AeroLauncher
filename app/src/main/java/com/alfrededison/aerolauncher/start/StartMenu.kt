@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -33,6 +34,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -56,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.alfrededison.aerolauncher.R
 import com.alfrededison.aerolauncher.data.LetterOrder
 import com.alfrededison.aerolauncher.design.AeroText
@@ -69,6 +72,7 @@ import com.alfrededison.aerolauncher.ui.AppIcon
 import com.alfrededison.aerolauncher.ui.Glyph
 import com.alfrededison.aerolauncher.ui.Glyphs
 import com.alfrededison.aerolauncher.ui.bleed
+import com.alfrededison.aerolauncher.ui.glow
 import com.alfrededison.aerolauncher.ui.plate
 import com.alfrededison.aerolauncher.ui.plateIf
 import com.alfrededison.aerolauncher.ui.press
@@ -161,6 +165,10 @@ private fun Browse(model: LauncherModel, menu: StartMenuModel, rows: List<StartR
     val list = rememberLazyListState()
     LaunchedEffect(menu.group) { list.scrollToItem(0) }
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(Tokens.StartMenu.panePadding)) {
+        // Đang ở đầu danh sách thì đứng yên ở đầu, để app vừa cài chen lên trên không bị khuất
+        Snapshot.withoutReadObservation {
+            if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0) list.requestScrollToItem(0)
+        }
         itemsIndexed(rows, key = { _, it -> it.app.key.toString() }) { index, row ->
             AppRow(model, row, searching = false, onHaptic, Modifier.lineAbove(!row.pinned && rows.getOrNull(index - 1)?.pinned == true))
         }
@@ -236,6 +244,8 @@ private fun AppRow(
     modifier: Modifier = Modifier,
 ) {
     val app = row.app
+    val new = app in model.newApps
+    val spoken = if (new) stringResource(R.string.start_new_app, app.label) else null
     Row(
         modifier
             .fillMaxWidth()
@@ -253,10 +263,10 @@ private fun AppRow(
         horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.rowGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppIcon(app.icon, Tokens.StartMenu.listIcon, Tokens.Radius.listIcon, badge = model.badge(app.key))
+        AppIcon(app.icon, Tokens.StartMenu.listIcon, Tokens.Radius.listIcon, badge = model.badge(app.key), glowing = new)
         BasicText(
             highlighted(app.label, row.matched),
-            Modifier.weight(1f),
+            Modifier.weight(1f).spokenAs(spoken),
             style = AeroText.row,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -264,6 +274,9 @@ private fun AppRow(
         if (searching) BasicText(stringResource(model.categoryOf(app).label), style = AeroText.small)
     }
 }
+
+/** Đặt lời đọc ngay trên chữ, để trình đọc màn hình vẫn đọc cả số thông báo và danh mục trong cùng dòng. */
+private fun Modifier.spokenAs(text: String?) = if (text != null) semantics { contentDescription = text } else this
 
 private fun highlighted(name: String, matched: List<Int>) = buildAnnotatedString {
     append(name)
@@ -277,24 +290,50 @@ private fun Groups(menu: StartMenuModel, modifier: Modifier) {
     Column(modifier.width(Tokens.StartMenu.categoryWidth)) {
         for (group in StartGroup.entries) {
             val chosen = group == menu.group
-            Box(
+            val name = stringResource(group.label)
+            val hint = menu.hintsNew(group)
+            val spoken = if (hint) stringResource(R.string.start_new_in_group, name) else null
+            Row(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .plateIf(chosen, Tokens.Radius.button)
                     .semantics { selected = chosen }
                     .press(role = Role.Tab) { menu.group = group }
-                    .padding(horizontal = Tokens.StartMenu.rowEnd),
-                contentAlignment = Alignment.CenterStart,
+                    .padding(start = Tokens.StartMenu.rowEnd, end = if (hint) Tokens.NewApp.dotEnd else Tokens.StartMenu.rowEnd),
+                horizontalArrangement = Arrangement.spacedBy(Tokens.NewApp.dotGap),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 BasicText(
-                    stringResource(group.label),
+                    name,
+                    Modifier
+                        .weight(1f, fill = false)
+                        .widthIn(min = if (hint) hintedNameWidth else 0.dp)
+                        .spokenAs(spoken),
                     style = if (chosen) AeroText.bodyStrong else AeroText.body,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                if (hint) NewDot()
             }
         }
     }
+}
+
+/** Tên nhóm ngắn thì rộng chừng này, để các chấm thẳng hàng và cách mép bằng lề của chữ. */
+private val hintedNameWidth =
+    Tokens.StartMenu.categoryWidth - Tokens.StartMenu.rowEnd * 2 - Tokens.NewApp.dot - Tokens.NewApp.dotGap
+
+/** Chấm sáng báo nhóm có app mới cài. */
+@Composable
+private fun NewDot() {
+    val radius = Tokens.NewApp.dot / 2
+    Box(
+        Modifier
+            .size(Tokens.NewApp.dot)
+            .glow(Tokens.NewApp.dotGlow, radius)
+            .background(Tokens.NewApp.dotFill, RoundedCornerShape(radius)),
+    )
 }
 
 /**

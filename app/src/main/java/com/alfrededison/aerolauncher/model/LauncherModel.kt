@@ -9,6 +9,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -20,6 +21,7 @@ import com.alfrededison.aerolauncher.apps.AppCatalog
 import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.apps.AppShortcut
 import com.alfrededison.aerolauncher.apps.PinnedShortcut
+import com.alfrededison.aerolauncher.apps.isNewApp
 import com.alfrededison.aerolauncher.badges.BadgeOwner
 import com.alfrededison.aerolauncher.badges.Badges
 import com.alfrededison.aerolauncher.data.AppCategory
@@ -151,6 +153,27 @@ class LauncherModel(
             .take(Tokens.Taskbar.RECENT_LIMIT)
     }
 
+    /** Mốc để tính app mới. Đọc xong trước khi có [apps]. */
+    private var newAppsSince by mutableLongStateOf(Long.MAX_VALUE)
+
+    /** Giờ dùng để xét app nào còn mới. Lấy lại mỗi lần mở menu Start và mỗi khi danh sách app đổi. */
+    private var newAppsAt by mutableLongStateOf(0)
+
+    /**
+     * Lần cuối mở từng app, tính chung mọi màn hình chính của nó. Nhờ vậy app có nhiều icon, hoặc nâng cấp
+     * rồi đổi tên màn hình chính, chỉ cần mở một lần là hết mới.
+     */
+    private val packagesOpened by derivedStateOf {
+        usages.values.groupingBy { it.key.owner }.fold(0L) { last, usage -> maxOf(last, usage.lastOpened) }
+    }
+
+    /** App mới cài mà chưa mở, mới nhất đứng đầu. Rỗng khi tắt trong cài đặt. */
+    val newApps: List<AppEntry> by derivedStateOf {
+        if (!settings.highlightNew) return@derivedStateOf emptyList()
+        apps.filter { isNewApp(it.firstInstallTime, packagesOpened[it.key.owner] ?: 0, newAppsSince, newAppsAt) }
+            .sortedByDescending { it.firstInstallTime }
+    }
+
     /** Chưa đọc xong cài đặt thì chưa nạp hình nền, để không nháy qua hình mặc định. */
     var settingsLoaded by mutableStateOf(false)
         private set
@@ -180,9 +203,12 @@ class LauncherModel(
             settingsLoaded = true
             settingsRead.complete()
             catalog.start()
+            val launcher = context.packageManager.getPackageInfo(context.packageName, 0)
+            newAppsSince = store.newAppsSince(launcher.firstInstallTime, now())
             store.usages().forEach { usages[it.key] = it }
             val saved = store.layout()
             catalog.apps.filterNotNull().collect { list ->
+                newAppsAt = now()
                 apps = list
                 if (ready) dropUninstalled() else open(saved)
             }
@@ -280,6 +306,16 @@ class LauncherModel(
         if (on && !badges.allowed) actions?.askNotificationAccess()
     }
 
+    /** Bật lại thì tính từ lúc này, để tắt rồi bật là các app đang sáng đều hết sáng, ví dụ sau khi chuyển máy. */
+    fun highlightNew(on: Boolean) {
+        if (on && !settings.highlightNew) {
+            val since = now()
+            newAppsSince = since
+            scope.launch { store.saveNewAppsSince(since) }
+        }
+        change(settings.copy(highlightNew = on))
+    }
+
     fun openNotifications() {
         if (actions?.openNotifications() == false) say(text(R.string.notice_no_shade))
     }
@@ -351,6 +387,7 @@ class LauncherModel(
     // Bảng và menu
 
     fun openStart(pick: Boolean = false) {
+        newAppsAt = now()
         start.reset(if (pick) StartGroup.All else StartGroup.Frequent)
         panel = Panel.Start(pick)
         overview = false
@@ -906,6 +943,9 @@ class LauncherModel(
         const val MIN_TOP_SCORE = 5.0
     }
 }
+
+/** Gói và hồ sơ chứa app, không kể màn hình nào. */
+internal val AppKey.owner get() = packageName to user
 
 private fun Layout.widgetIds(): Set<Int> = items.mapNotNull { it.widget?.appWidgetId }.toSet()
 
