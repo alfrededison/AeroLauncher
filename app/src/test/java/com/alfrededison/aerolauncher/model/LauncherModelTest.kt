@@ -33,6 +33,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -273,7 +274,7 @@ class LauncherModelTest {
         model.startLift(phone.id, Offset(50f, 80f))
         assertTrue(model.editing)
         model.moveLift(Offset(50f, 80f + 2 * 52f))
-        assertEquals(Cell(0, 2, 1, 2), model.dropTarget?.cell)
+        assertEquals(Cell(0, 2, 1, 2), model.dropTargets.single().cell)
         assertEquals("Chưa thả thì chưa đổi", phone.cell, model.icon("Điện thoại").cell)
         model.dropLift()
         assertEquals(Cell(0, 2, 1, 2), model.icon("Điện thoại").cell)
@@ -305,7 +306,7 @@ class LauncherModelTest {
         model.startLift(camera.id, Offset(50f, 180f))
         model.moveLift(Offset(100f, 850f))
         assertEquals(DropZone.Pin, model.dropZone)
-        assertNull(model.dropTarget)
+        assertTrue(model.dropTargets.isEmpty())
         model.dropLift()
         assertEquals(Sample.key("Máy ảnh"), model.layout.pins.last())
         assertEquals("Ghim thì icon vẫn ở desktop", camera, model.icon("Máy ảnh"))
@@ -324,6 +325,228 @@ class LauncherModelTest {
         assertEquals("Widget không ghim được", DropZone.Remove, model.dropZone)
         model.cancelLift()
         assertEquals(widget, model.layout.items.first { it.id == widget.id })
+    }
+
+    private fun LauncherModel.drag(item: DesktopItem, from: Offset, to: Offset) {
+        startLift(item.id, from)
+        moveLift(to)
+        dropLift()
+    }
+
+    @Test
+    fun `keo nhieu o cung luc va hoan tac`() {
+        val model = model()
+        val before = model.layout
+        val phone = model.icon("Điện thoại")
+        val camera = model.icon("Máy ảnh")
+        model.startEditing(phone.id)
+        assertEquals(phone.id, model.selected)
+        model.toggleSelected(camera.id)
+        assertEquals(setOf(phone.id, camera.id), model.selection)
+        assertNull("Chọn nhiều ô thì không có nút gỡ và tay nắm", model.selected)
+
+        // Cầm icon thứ hai kéo xuống một hàng, icon bên dưới nhảy vào chỗ vừa trống
+        model.startLift(camera.id, Offset(50f, 180f))
+        model.moveLift(Offset(50f, 180f + 2 * 52f))
+        assertEquals(listOf(Cell(0, 2, 1, 2), Cell(0, 4, 1, 2)), model.dropTargets.map { it.cell })
+        model.dropLift()
+        assertEquals(Cell(0, 2, 1, 2), model.icon("Điện thoại").cell)
+        assertEquals(Cell(0, 4, 1, 2), model.icon("Máy ảnh").cell)
+        assertEquals(Cell(0, 0, 1, 2), model.icon("MB Bank").cell)
+
+        // Kéo quá mép thì cả nhóm dừng ở mép, vẫn giữ hình
+        model.startLift(camera.id, Offset(50f, 280f))
+        model.moveLift(Offset(50f, 0f))
+        assertEquals(listOf(Cell(0, 0, 1, 2), Cell(0, 2, 1, 2)), model.dropTargets.map { it.cell })
+        model.cancelLift()
+
+        model.undoEdit()
+        assertEquals(before, model.layout)
+        assertFalse(model.canUndoEdit)
+        assertTrue("Hoàn tác thì vẫn sắp xếp tiếp được", model.editing)
+        settle()
+        assertEquals(before.items.toSet(), runBlocking { store.layout() }!!.items.toSet())
+    }
+
+    @Test
+    fun `keo o ngoai nhom thi chi o do di`() {
+        val model = model()
+        val camera = model.icon("Máy ảnh")
+        model.startEditing(model.icon("Điện thoại").id)
+        model.toggleSelected(model.icon("MB Bank").id)
+        model.startLift(camera.id, Offset(50f, 180f))
+        assertEquals(setOf(camera.id), model.lift!!.grabs.keys)
+        assertEquals(camera.id, model.selected)
+        model.cancelLift()
+    }
+
+    @Test
+    fun `cham de them bot o khi dang chon nhieu`() {
+        val model = model()
+        val (phone, camera, bank) = listOf("Điện thoại", "Máy ảnh", "MB Bank").map { model.icon(it).id }
+        model.startEditing(phone)
+        model.tapItem(camera)
+        assertEquals("Đang chọn một ô thì chạm là chuyển sang ô khác", setOf(camera), model.selection)
+        model.toggleSelected(phone)
+        model.tapItem(bank)
+        assertEquals(setOf(phone, camera, bank), model.selection)
+        model.tapItem(phone)
+        assertEquals(setOf(camera, bank), model.selection)
+
+        // Nhóm không trải ra nhiều desktop
+        model.desktop.jump(3, 1)
+        val slack = model.icon("Slack").id
+        model.toggleSelected(slack)
+        assertEquals(setOf(slack), model.selection)
+    }
+
+    @Test
+    fun `keo nhom sang desktop khac va tha vao thung rac`() {
+        val model = model()
+        val before = model.layout
+        val phone = model.icon("Điện thoại")
+        val weather = before.items.first { it.id == 1L }
+        model.startEditing(phone.id)
+        model.toggleSelected(weather.id)
+        model.startLift(phone.id, Offset(50f, 80f))
+        model.moveLift(Offset(50f, 80f + 11 * 52f))
+        model.flipLift(1)
+        model.dropLift()
+        assertEquals(listOf(20L, 20L), model.layout.items.filter { it.id == phone.id || it.id == weather.id }.map { it.desktop })
+        val moved = model.layout
+
+        model.startLift(phone.id, Offset(50f, 80f))
+        model.moveLift(Offset(100f, 850f))
+        assertEquals("Nhiều ô thì không ghim được", DropZone.Remove, model.dropZone)
+        model.dropLift()
+        assertEquals("Đã gỡ 2 mục", model.notice!!.text)
+        assertEquals(before.items.size - 2, model.layout.items.size)
+
+        // Hoàn tác từ thông báo cũng là lùi một bước
+        model.undo()
+        assertEquals(moved, model.layout)
+        model.desktop.settle(2)
+        model.undoEdit()
+        assertEquals(before, model.layout)
+        assertFalse(model.canUndoEdit)
+        assertEquals("Sang desktop có thay đổi", 0, model.desktop.page)
+        waitMs(9000)
+        assertTrue(widgets.deleted.isEmpty())
+    }
+
+    @Test
+    fun `hoan tac tung buoc ve truoc khi sap xep`() {
+        val model = model()
+        val before = model.layout
+        model.startEditing()
+        model.drag(model.icon("Điện thoại"), Offset(50f, 80f), Offset(50f, 80f + 2 * 52f))
+        model.resize(model.layout.items.first { it.id == 1L }, Edge.Right, columns = -1, halfRows = 0)
+        model.finishResize()
+        model.remove(4)
+        waitMs(9000)
+        assertTrue("Còn lùi lại được thì giữ id widget", widgets.deleted.isEmpty())
+        model.widgetBound(WidgetRequest(Sample.Kind.Music.key, 3, 2, itemId = null), 77)
+        model.undoEdit()
+        assertEquals("Widget vừa thêm mà hoàn tác thì trả id ngay", listOf(77), widgets.deleted)
+        repeat(3) { model.undoEdit() }
+        assertEquals(before, model.layout)
+        assertFalse(model.canUndoEdit)
+        model.undoEdit()
+        assertEquals(before, model.layout)
+
+        // Bấm Xong thì không lùi được nữa, thông báo vẫn hoàn tác được tới khi hết giờ
+        model.remove(4)
+        model.stopEditing()
+        assertFalse(model.canUndoEdit)
+        assertEquals(listOf(77), widgets.deleted)
+        model.undo()
+        assertEquals(before.items.toSet(), model.layout.items.toSet())
+        model.startEditing()
+        model.remove(4)
+        waitMs(9000)
+        model.stopEditing()
+        assertEquals(listOf(77, 4), widgets.deleted)
+    }
+
+    @Test
+    fun `go app khoi may trong luc sap xep thi hoan tac khong mang app do ve`() {
+        val model = model()
+        model.startEditing()
+        model.drag(model.icon("Điện thoại"), Offset(50f, 80f), Offset(50f, 80f + 2 * 52f))
+        catalog.apps.value = catalog.apps.value!!.filter { it.label != "YouTube" }
+        settle()
+        model.undoEdit()
+        assertEquals(Cell(0, 0, 1, 2), model.icon("Điện thoại").cell)
+        assertTrue(model.layout.items.none { it.app == Sample.key("YouTube") })
+    }
+
+    @Test
+    fun `thong bao moi van giu loi tat ma thong bao cu vua bo`() {
+        val model = model()
+        val key = Sample.shortcut("Chrome", "passwords")
+        repeat(2) { assertTrue(model.addShortcut(key, "Mật khẩu")) }
+        val (first, second) = model.layout.items.filter { it.shortcut != null }
+        model.remove(first.id)
+        model.remove(second.id)
+        assertTrue("Còn hoàn tác được thì chưa bỏ ghim", key in catalog.pinnedShortcuts.value)
+        model.undo()
+        assertTrue(second in model.layout.items)
+        model.remove(second.id)
+        waitMs(9000)
+        assertTrue(catalog.pinnedShortcuts.value.isEmpty())
+    }
+
+    @Test
+    fun `hoan tac thong bao co tu truoc khi sap xep`() {
+        val model = model()
+        val before = model.layout
+        model.removeDesktop(20)
+        model.startEditing()
+        model.undo()
+        assertEquals(before.items.toSet(), model.layout.items.toSet())
+        assertFalse("Chưa sắp xếp gì thì không có gì để lùi", model.canUndoEdit)
+
+        // Đã sắp xếp rồi mới hoàn tác: không lùi được về bố cục thiếu desktop vừa trả lại
+        model.stopEditing()
+        model.removeDesktop(20)
+        model.startEditing()
+        model.renameDesktop(10, "Nhà")
+        assertTrue(model.canUndoEdit)
+        model.undo()
+        assertFalse(model.canUndoEdit)
+        model.undoEdit()
+        waitMs(9000)
+        assertEquals(listOf(10L, 20L, 30L), model.layout.desktops.map { it.id })
+        assertEquals(before.items.toSet(), model.layout.items.toSet())
+        assertTrue(widgets.deleted.isEmpty())
+    }
+
+    @Test
+    fun `hoan tac trong luc dang keo`() {
+        val model = model()
+        val before = model.layout
+        val widget = before.items.first { it.id == 3L }
+        model.startEditing()
+        model.remove(1)
+        model.resize(widget, Edge.Right, columns = -1, halfRows = 0)
+        assertNotEquals(model.layout.items, model.visibleItems)
+        model.undoEdit()
+        assertEquals(before.items, model.visibleItems)
+        model.finishResize()
+        assertEquals("Nhả tay không ghi đè bố cục vừa lùi", before, model.layout)
+
+        // Widget đang kéo vừa bị chính lần hoàn tác đó gỡ đi
+        model.resize(widget.copy(id = 99), Edge.Right, columns = -1, halfRows = 0)
+        model.finishResize()
+        assertEquals(before, model.layout)
+
+        // Đang kéo icon thì bấm Hoàn tác trên thông báo
+        model.remove(1)
+        val phone = model.icon("Điện thoại").id
+        model.startLift(phone, geometry.cellCorner(Cell(0, 0, 1, 2)))
+        model.undo()
+        model.dropLift()
+        assertEquals(before, model.layout)
     }
 
     @Test

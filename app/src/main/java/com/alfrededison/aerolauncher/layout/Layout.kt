@@ -18,6 +18,13 @@ data class Cell(val column: Int, val row: Int, val width: Int, val height: Int) 
         row < other.row + other.height && other.row < row + height
 }
 
+/** Khung nhỏ nhất chứa hết các ô. */
+fun List<Cell>.frame(): Cell {
+    val column = minOf { it.column }
+    val row = minOf { it.row }
+    return Cell(column, row, maxOf { it.column + it.width } - column, maxOf { it.row + it.height } - row)
+}
+
 data class GridSize(val columns: Int, val rows: Int) {
     fun holds(cell: Cell) = cell.column >= 0 && cell.row >= 0 &&
         cell.column + cell.width <= columns && cell.row + cell.height <= rows
@@ -94,15 +101,15 @@ fun freeSpot(taken: List<Cell>, wanted: Cell, grid: GridSize): Cell? {
 }
 
 /**
- * Đặt [moved] vào chỗ mới, các ô bị đè dạt sang chỗ trống gần nhất, ô lớn trước.
+ * Đặt các ô [moved] vào chỗ mới trên cùng một desktop, các ô bị đè dạt sang chỗ trống gần nhất, ô lớn trước.
  * Trả về null khi có ô không còn chỗ. Bản tham chiếu: `layout/arrange.js`.
  */
-fun arrange(items: List<DesktopItem>, moved: DesktopItem, grid: GridSize): List<DesktopItem>? {
+fun arrange(items: List<DesktopItem>, moved: List<DesktopItem>, grid: GridSize): List<DesktopItem>? {
+    val placed = moved.associateByTo(mutableMapOf()) { it.id }
     val (pushed, still) = items
-        .filter { it.id != moved.id && it.desktop == moved.desktop }
-        .partition { it.cell.overlaps(moved.cell) }
-    val taken = still.mapTo(mutableListOf(moved.cell)) { it.cell }
-    val placed = mutableMapOf(moved.id to moved)
+        .filter { it.id !in placed && it.desktop == moved.first().desktop }
+        .partition { item -> moved.any { it.cell.overlaps(item.cell) } }
+    val taken = (moved + still).mapTo(mutableListOf()) { it.cell }
     for (item in pushed.sortedByDescending { it.cell.width * it.cell.height }) {
         val spot = freeSpot(taken, item.cell, grid) ?: return null
         placed[item.id] = item.copy(cell = spot)

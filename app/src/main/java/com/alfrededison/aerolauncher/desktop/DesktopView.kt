@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -122,7 +123,7 @@ fun DesktopPages(
                 )
             }
         }
-        model.dropTarget?.let { DropGhost(geometry, it, Modifier.zIndex(Z_GHOST)) }
+        for (target in model.dropTargets) key(target.id) { DropGhost(geometry, target, Modifier.zIndex(Z_GHOST)) }
         val pages = desktops.withIndex().associate { (index, desktop) -> desktop.id to index }
         for (item in items) {
             val page = pages[item.desktop] ?: continue
@@ -221,14 +222,15 @@ private fun ItemView(
     val density = LocalDensity.current
     val bounds = geometry.bounds(item)
     val inset = bounds.topLeft - geometry.cellCorner(item.cell)
-    val lifted by remember(item.id) { derivedStateOf { model.lift?.id == item.id } }
-    val corner = rememberGlide(bounds.topLeft) { model.lift?.takeIf { it.id == item.id }?.let { it.corner + inset } }
+    val lifted by remember(item.id) { derivedStateOf { model.lift?.cornerOf(item.id) != null } }
+    val corner = rememberGlide(bounds.topLeft) { model.lift?.cornerOf(item.id)?.let { it + inset } }
     // Đang kéo thì theo ngón tay, không theo trang
     val placement = {
         if (lifted) corner().let { Placement(it.x, it.y, Tokens.Edit.LIFT_SCALE) }
         else placer.place(page, item.desktop).inside(corner())
     }
-    val selected = model.editing && model.selected == item.id && !lifted
+    val chosen = model.editing && item.id in model.selection && !lifted
+    val alone = model.selected == item.id
     val label = model.labelOf(item)
     val app = item.app
     val isIcon = item.widget == null
@@ -244,7 +246,7 @@ private fun ItemView(
                 when {
                     lifted -> Z_LIFTED
                     pageDragged -> Z_DRAGGED_ITEM
-                    selected -> Z_SELECTED
+                    chosen -> Z_SELECTED
                     else -> Z_ITEM
                 },
             )
@@ -260,10 +262,12 @@ private fun ItemView(
             .itemSemantics(whole = isIcon) {
                 if (page != model.desktop.page || model.overview || model.panel != null) hideFromAccessibility()
                 contentDescription = spoken
-                if (isIcon) {
-                    role = Role.Button
+                if (model.editing) selected = item.id in model.selection
+                if (isIcon) role = Role.Button
+                // Trình đọc màn hình không giữ để chọn thêm được, nên mỗi lần bấm là thêm hoặc bớt một ô
+                if (isIcon || model.editing) {
                     onClick {
-                        model.open(item)
+                        if (model.editing) model.toggleSelected(item.id) else model.open(item)
                         true
                     }
                 }
@@ -278,9 +282,9 @@ private fun ItemView(
                     },
                 )
             }
-            .then(if (selected) Modifier.selection(resizable = item.widget != null, configurable) else Modifier),
+            .then(if (chosen) Modifier.selection(alone, resizable = item.widget != null, configurable) else Modifier),
     ) {
-        val framed = model.editing && !model.overview && !selected
+        val framed = model.editing && !model.overview && !chosen
         when (val content = item.content) {
             is ItemContent.App -> IconContent(model, model.app(content.key)?.icon, label, badge, framed)
             is ItemContent.Shortcut -> IconContent(model, model.iconOf(content), label, badge, framed)
@@ -375,9 +379,9 @@ private fun Modifier.widgetGlass(
         .glassCoat(style, GlassSurface.Widget, corners)
 }
 
-/** Viền xanh quanh ô đang chọn, nút gỡ, và nếu là widget thì có 4 tay nắm cùng nút chỉnh sửa. */
+/** Viền xanh quanh ô đang chọn. Chọn một ô thì có thêm nút gỡ, và nếu là widget thì có 4 tay nắm cùng nút chỉnh sửa. */
 @Composable
-private fun Modifier.selection(resizable: Boolean, configurable: Boolean): Modifier {
+private fun Modifier.selection(alone: Boolean, resizable: Boolean, configurable: Boolean): Modifier {
     val pencil = rememberVectorPainter(Glyphs.edit)
     val cross = rememberVectorPainter(Glyphs.remove)
     return drawWithContent {
@@ -385,6 +389,7 @@ private fun Modifier.selection(resizable: Boolean, configurable: Boolean): Modif
         val bounds = Rect(Offset.Zero, size)
         val line = Tokens.Edit.selectionWidth.toPx()
         ring(bounds.inflate(line / 2), Tokens.Edit.selectionRadius.toPx() + line / 2, line, Tokens.Edit.selection)
+        if (!alone) return@drawWithContent
         if (resizable) for (edge in Edge.entries) handle(handleCenter(bounds, edge))
         cornerButton(removeCenter(bounds, this), Tokens.Edit.remove, cross)
         if (configurable) cornerButton(configureCenter(bounds, this), Tokens.Edit.configure, pencil)

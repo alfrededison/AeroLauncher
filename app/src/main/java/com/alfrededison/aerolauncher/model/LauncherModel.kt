@@ -5,6 +5,7 @@ import android.graphics.ImageDecoder
 import android.graphics.Rect
 import android.net.Uri
 import androidx.annotation.DrawableRes
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -45,6 +46,7 @@ import com.alfrededison.aerolauncher.layout.PinPlace
 import com.alfrededison.aerolauncher.layout.ShortcutKey
 import com.alfrededison.aerolauncher.layout.arrange
 import com.alfrededison.aerolauncher.layout.fitTo
+import com.alfrededison.aerolauncher.layout.frame
 import com.alfrededison.aerolauncher.layout.place
 import com.alfrededison.aerolauncher.wallpaper.OwnWallpaper
 import com.alfrededison.aerolauncher.widgets.WidgetChoice
@@ -117,8 +119,20 @@ class LauncherModel(
         private set
     var editing by mutableStateOf(false)
         private set
-    var selected by mutableStateOf<Long?>(null)
+
+    /** Các ô đang chọn khi sắp xếp. Chọn từ hai ô trở lên thì kéo một ô là cả nhóm đi theo. */
+    var selection by mutableStateOf<Set<Long>>(emptySet())
         private set
+
+    /** Ô duy nhất đang chọn. Chỉ lúc này mới có nút gỡ và tay nắm đổi cỡ. */
+    val selected: Long? get() = selection.singleOrNull()
+
+    /** Bố cục trước mỗi thay đổi kể từ lúc vào chế độ sắp xếp, mới nhất đứng cuối. */
+    private var history by mutableStateOf<List<Layout>>(emptyList())
+    val canUndoEdit: Boolean get() = history.isNotEmpty()
+
+    /** Thông báo gần nhất của lần sắp xếp này. Thông báo có từ trước đó thì không nằm trong [history]. */
+    private var editNotice: Notice? = null
     var holdMenu by mutableStateOf<HoldMenu?>(null)
         private set
     var notice by mutableStateOf<Notice?>(null)
@@ -137,9 +151,9 @@ class LauncherModel(
     /** Các ô đang hiện, kể cả khi đang xem trước. */
     val visibleItems: List<DesktopItem> get() = if (previewing) preview ?: layout.items else layout.items
 
-    /** Chỗ sẽ thả của ô đang kéo, null khi không thả được vào lưới. */
-    val dropTarget: DesktopItem?
-        get() = lift?.takeIf { dropZone == DropZone.Grid }?.let { lift -> preview?.find { it.id == lift.id } }
+    /** Chỗ sẽ thả của các ô đang kéo, rỗng khi không thả được vào lưới. */
+    val dropTargets: List<DesktopItem>
+        get() = lift?.takeIf { dropZone == DropZone.Grid }?.let { lift -> preview?.filter { it.id in lift.grabs } }.orEmpty()
 
     val currentDesktop: Desktop get() = layout.desktops[desktop.page.coerceIn(layout.desktops.indices)]
 
@@ -187,6 +201,9 @@ class LauncherModel(
     private val layoutToSave = MutableStateFlow<Layout?>(null)
     private val settingsToSave = MutableStateFlow<Settings?>(null)
     private var noticeTimer: Job? = null
+
+    /** Gợi ý hiện khi vào chế độ sắp xếp. */
+    private var hint: Notice? = null
 
     init {
         scope.launch { layoutToSave.filterNotNull().collect(store::saveLayout) }
@@ -256,12 +273,20 @@ class LauncherModel(
 
     private fun newId() = ++lastId
 
+    /** Thay đổi do người dùng làm. Đang sắp xếp thì nhớ lại bố cục cũ để hoàn tác. */
     private fun update(next: Layout) {
+        if (editing && next != layout) history += layout
+        save(next)
+    }
+
+    private fun save(next: Layout) {
         layout = next
         layoutToSave.value = next
     }
 
     private fun text(@StringRes id: Int, vararg args: Any) = context.getString(id, *args)
+
+    private fun countText(@PluralsRes id: Int, count: Int) = context.resources.getQuantityString(id, count, count)
 
     /** Màn hình vừa đo xong hoặc đổi cỡ. */
     fun measured(next: DesktopGeometry) {
@@ -273,7 +298,7 @@ class LauncherModel(
 
     private fun fit(geometry: DesktopGeometry) {
         if (layout.items.all { geometry.grid.holds(it.cell) }) return
-        update(layout.fitTo(geometry.grid, factory))
+        save(layout.fitTo(geometry.grid, factory))
         desktop.resize(layout.desktops.size)
     }
 
@@ -287,7 +312,7 @@ class LauncherModel(
         }
         fun List<AppKey>.installed() = filter { app(it) != null || catalog.isInstalled(it) }
         val next = layout.copy(items = items, pins = layout.pins.installed(), startPins = layout.startPins.installed())
-        if (next != layout) update(next)
+        if (next != layout) save(next)
     }
 
     // App
@@ -495,23 +520,53 @@ class LauncherModel(
 
     // Thông báo và hoàn tác
 
-    private fun say(message: String, undo: (() -> Unit)? = null, onExpire: () -> Unit = {}) {
+    private fun say(
+        message: String,
+        undo: (() -> Unit)? = null,
+        removed: List<DesktopItem> = emptyList(),
+        onExpire: () -> Unit = { release(removed) },
+    ) {
+        val replaced = notice
         noticeTimer?.cancel()
-        notice?.onExpire()
-        val next = Notice(message, undo, onExpire)
-        notice = next
+        // Thay thông báo trước rồi mới bỏ cái cũ, vì cái mới có thể còn giữ cùng một widget hay lối tắt
+        notice = Notice(message, undo, removed, onExpire)
+        if (editing) editNotice = notice
+        replaced?.onExpire?.invoke()
         noticeTimer = scope.launch {
             delay(if (undo != null) Tokens.Toast.UNDO_MS else Tokens.Toast.SHORT_MS)
-            notice = null
-            next.onExpire()
+            dismissNotice()
         }
     }
 
+    /** Bỏ thông báo đang hiện. Từ đây không hoàn tác được từ thông báo nữa. */
+    private fun dismissNotice() {
+        val expired = notice ?: return
+        // Bỏ thông báo trước, vì các ô nó giữ thì chưa được trả lại
+        notice = null
+        expired.onExpire()
+        noticeTimer?.cancel()
+    }
+
     fun undo() {
-        val undo = notice?.undo ?: return
+        val undone = notice ?: return
+        val undo = undone.undo ?: return
         noticeTimer?.cancel()
         notice = null
+        // Đang kéo dở thì bỏ, vì chỗ xem trước tính theo bố cục cũ
+        endPreview()
+        val before = layout
         undo()
+        // Bố cục của lần sắp xếp này đều thiếu thứ vừa trả lại, lùi về đó là mất hẳn
+        if (editing && undone !== editNotice && layout !== before) forgetHistory()
+    }
+
+    /**
+     * Hoàn tác từ thông báo. Nếu từ đó chưa sắp xếp gì thêm thì chỉ là lùi một bước,
+     * để nút Hoàn tác trên taskbar không còn giữ một bước thừa.
+     */
+    private fun stepBackOr(undo: () -> Unit): () -> Unit {
+        val after = layout
+        return { if (canUndoEdit && layout === after) undoEdit() else undo() }
     }
 
     // App ghim
@@ -530,7 +585,7 @@ class LauncherModel(
                 update(layout.withPins(place, layout.pinsAt(place) + app.key))
                 say(
                     text(R.string.notice_pinned, app.label),
-                    undo = { update(layout.withPins(place, layout.pinsAt(place) - app.key)) },
+                    undo = stepBackOr { update(layout.withPins(place, layout.pinsAt(place) - app.key)) },
                 )
             }
         }
@@ -545,7 +600,7 @@ class LauncherModel(
         update(layout.withPins(place, layout.pinsAt(place) - pinned))
         say(
             text(R.string.notice_unpinned, app.label),
-            undo = {
+            undo = stepBackOr {
                 val now = layout.pinsAt(place)
                 if (pinned !in now && now.size < place.limit) {
                     val pins = now.toMutableList().apply { add(index.coerceAtMost(size), pinned) }
@@ -633,13 +688,13 @@ class LauncherModel(
             say(text(R.string.notice_all_full))
             return false
         }
+        editing = true
         update(next)
         desktop.resize(next.desktops.size, next.desktops.indexOfFirst { it.id == placed.desktop })
         closePanel()
         holdMenu = null
         overview = false
-        editing = true
-        selected = placed.id
+        selection = setOf(placed.id)
         say(text(R.string.notice_added, label))
         return true
     }
@@ -656,43 +711,49 @@ class LauncherModel(
     fun iconOf(shortcut: ItemContent.Shortcut): ImageBitmap? =
         pinnedShortcuts[shortcut.key]?.icon ?: app(shortcut.key.owner)?.icon
 
-    fun remove(id: Long) {
-        val item = layout.items.find { it.id == id } ?: return
+    fun remove(id: Long) = remove(setOf(id))
+
+    private fun remove(ids: Set<Long>) {
+        val items = layout.items.filter { it.id in ids }
+        if (items.isEmpty()) return
         holdMenu = null
-        selected = null
-        update(layout.copy(items = layout.items - item))
+        selection = emptySet()
+        update(layout.copy(items = layout.items - items.toSet()))
+        val one = items.singleOrNull()
         say(
-            text(R.string.notice_removed, labelOf(item)),
-            undo = { putBack(item) },
-            onExpire = { release(listOf(item)) },
+            if (one != null) text(R.string.notice_removed, labelOf(one)) else countText(R.plurals.notice_removed_many, items.size),
+            undo = stepBackOr { putBack(items) },
+            removed = items,
         )
     }
 
-    /** Trả ô về chỗ cũ. Chỗ cũ đã có ô khác thì lấy chỗ trống gần nhất. */
-    private fun putBack(item: DesktopItem) {
-        val free = layout.desktops.any { it.id == item.desktop } &&
-            layout.itemsOn(item.desktop).none { it.cell.overlaps(item.cell) }
-        if (free) {
-            update(layout.copy(items = layout.items + item))
-            return
+    /** Trả các ô về chỗ cũ. Chỗ cũ đã có ô khác thì lấy chỗ trống gần nhất. */
+    private fun putBack(items: List<DesktopItem>) {
+        val (free, blocked) = items.partition { item ->
+            layout.desktops.any { it.id == item.desktop } && layout.itemsOn(item.desktop).none { it.cell.overlaps(item.cell) }
         }
-        val grid = geometry?.grid ?: return
-        val from = layout.desktops.indexOfFirst { it.id == item.desktop }.takeIf { it >= 0 } ?: desktop.page
-        val placed = layout.place(item, from, grid, factory)
-        if (placed == null) {
-            release(listOf(item))
+        var next = layout.copy(items = layout.items + free)
+        val lost = blocked.filter { item ->
+            val from = next.desktops.indexOfFirst { it.id == item.desktop }.takeIf { it >= 0 } ?: desktop.page
+            val placed = geometry?.let { next.place(item, from, it.grid, factory) }
+            if (placed != null) next = placed.first
+            placed == null
+        }
+        update(next)
+        desktop.resize(next.desktops.size)
+        if (lost.isNotEmpty()) {
+            release(lost)
             say(text(R.string.notice_all_full))
-            return
         }
-        update(placed.first)
-        desktop.resize(layout.desktops.size)
     }
 
-    /** Trả lại id của các widget và bỏ ghim các lối tắt không còn dùng. */
+    /** Trả lại id của các widget và bỏ ghim các lối tắt không còn dùng, kể cả để hoàn tác. */
     private fun release(items: List<DesktopItem>) {
-        val used = layout.widgetIds()
-        items.mapNotNull { it.widget?.appWidgetId }.filter { it !in used }.forEach(widgets::delete)
-        val shortcuts = items.mapNotNull { it.shortcut?.key } - layout.shortcutKeys()
+        if (items.isEmpty()) return
+        val kept = layout.copy(items = layout.items + history.flatMap { it.items } + notice?.removed.orEmpty())
+        val gone = layout.copy(items = items)
+        (gone.widgetIds() - kept.widgetIds()).forEach(widgets::delete)
+        val shortcuts = gone.shortcutKeys() - kept.shortcutKeys()
         if (shortcuts.isNotEmpty()) catalog.unpin(shortcuts)
     }
 
@@ -701,26 +762,82 @@ class LauncherModel(
     fun startEditing(id: Long? = null) {
         holdMenu = null
         editing = true
-        selected = id
+        selection = setOfNotNull(id)
+        // Không chen vào thông báo đang có nút Hoàn tác. Đã chọn sẵn một ô thì gợi ý có thể che các nút của ô đó
+        if (notice == null && id == null) {
+            say(text(R.string.notice_select_many))
+            hint = notice
+        }
+    }
+
+    /** Đã bắt tay vào sắp xếp thì bỏ gợi ý, để không che các nút của ô đang chọn. */
+    private fun dismissHint() {
+        if (notice != null && notice === hint) dismissNotice()
     }
 
     fun select(id: Long?) {
-        selected = id
+        dismissHint()
+        selection = setOfNotNull(id)
     }
+
+    /** Chạm một ô khi đang sắp xếp. Đang chọn nhiều ô thì thêm hoặc bớt ô này, nếu không thì chuyển sang ô này. */
+    fun tapItem(id: Long) = if (selection.size > 1) toggleSelected(id) else select(id)
+
+    /** Thêm hoặc bớt một ô trong nhóm đang chọn. Nhóm chỉ gồm các ô trên desktop đang xem. */
+    fun toggleSelected(id: Long) {
+        dismissHint()
+        val chosen = selection.on(currentDesktop.id)
+        selection = if (id in chosen) chosen - id else chosen + id
+    }
+
+    private fun Set<Long>.on(desktop: Long): Set<Long> =
+        layout.itemsOn(desktop).mapNotNullTo(mutableSetOf()) { item -> item.id.takeIf { it in this } }
 
     fun stopEditing() {
         editing = false
-        selected = null
+        editNotice = null
+        selection = emptySet()
+        forgetHistory()
     }
 
-    /** [finger] là chỗ đặt tay lúc đầu, tính trong màn hình. */
+    private fun forgetHistory() {
+        val past = history.flatMap { it.items }
+        history = emptyList()
+        release(past)
+    }
+
+    /** Lùi lại một thay đổi trong lần sắp xếp này. Lùi hết thì về như trước khi bắt đầu sắp xếp. */
+    fun undoEdit() {
+        val before = history.lastOrNull() ?: return
+        // Kể cả đang đổi cỡ widget, nếu không thì lúc nhả tay sẽ ghi đè bố cục vừa lùi
+        endPreview()
+        // Thông báo có thể đang chờ hoàn tác chính thay đổi này
+        dismissNotice()
+        val undone = layout
+        val shown = currentDesktop.id
+        history = history.dropLast(1)
+        save(before)
+        // Trong lúc sắp xếp có thể có app bị gỡ khỏi máy hoặc màn hình đổi cỡ
+        dropUninstalled()
+        geometry?.let(::fit)
+        selection = selection.filterTo(mutableSetOf()) { id -> layout.items.any { it.id == id } }
+        release(undone.items)
+        // Chỗ vừa đổi nằm ở desktop khác thì sang đó cho thấy
+        val changed = (before.items - undone.items.toSet() + (undone.items - before.items.toSet())).map { it.desktop }
+        val page = if (changed.isEmpty() || shown in changed) shown else changed.first()
+        desktop.resize(layout.desktops.size, layout.desktops.indexOfFirst { it.id == page }.takeIf { it >= 0 } ?: desktop.page)
+    }
+
+    /** [finger] là chỗ đặt tay lúc đầu, tính trong màn hình. Ô nằm trong nhóm đang chọn thì kéo cả nhóm. */
     fun startLift(id: Long, finger: Offset) {
         val geometry = geometry ?: return
         val item = layout.items.find { it.id == id } ?: return
+        dismissHint()
         holdMenu = null
         editing = true
-        selected = id
-        lift = Lift(id, finger - geometry.cellCorner(item.cell), finger)
+        if (id in selection) selection = selection.on(item.desktop) else select(id)
+        val lifted = layout.items.filter { it.id in selection }
+        lift = Lift(lifted.associate { it.id to finger - geometry.cellCorner(it.cell) }, finger)
         dropZone = DropZone.Grid
         previewing = true
         preview = layout.items
@@ -729,24 +846,34 @@ class LauncherModel(
     fun moveLift(finger: Offset) {
         val geometry = geometry ?: return
         val current = lift ?: return
-        val item = layout.items.find { it.id == current.id } ?: return cancelLift()
+        val items = layout.items.filter { it.id in current.grabs }
+        if (items.size < current.grabs.size) return cancelLift()
         val next = current.copy(finger = finger)
         val margin = with(geometry.density) { Tokens.Edit.dropMargin.toPx() }
         lift = next
         dropZone = when {
             finger.y <= geometry.taskbarTop(settings.taskbarSize) - margin -> DropZone.Grid
-            item.app != null && finger.x < geometry.screen.width / 2f -> DropZone.Pin
+            canPinLifted && finger.x < geometry.screen.width / 2f -> DropZone.Pin
             else -> DropZone.Remove
         }
         if (dropZone != DropZone.Grid) {
             preview = layout.items
             return
         }
-        val moved = item.copy(desktop = currentDesktop.id, cell = geometry.nearest(next.corner, item.cell))
-        val shown = preview?.find { it.id == item.id }
+        val frame = items.map { it.cell }.frame()
+        val spot = geometry.nearest(next.corner, frame)
+        val moved = items.map {
+            val cell = it.cell.copy(column = it.cell.column + spot.column - frame.column, row = it.cell.row + spot.row - frame.row)
+            it.copy(desktop = currentDesktop.id, cell = cell)
+        }
+        val shown = preview?.filter { it.id in next.grabs }
         // Còn trong cùng một ô thì khỏi tính lại
         if (shown != moved) preview = arrange(layout.items, moved, geometry.grid)
     }
+
+    /** Taskbar chỉ nhận ghim từng app một. */
+    val canPinLifted: Boolean
+        get() = lift?.grabs?.keys?.singleOrNull()?.let { id -> layout.items.find { it.id == id } }?.app != null
 
     /** Sang desktop bên cạnh trong lúc đang kéo. */
     fun flipLift(step: Int) {
@@ -759,14 +886,14 @@ class LauncherModel(
 
     fun dropLift() {
         val current = lift ?: return
-        val item = layout.items.find { it.id == current.id }
+        val items = layout.items.filter { it.id in current.grabs }
         val placed = preview
         val zone = dropZone
         endPreview()
         when {
-            item == null -> Unit
-            zone == DropZone.Remove -> remove(item.id)
-            zone == DropZone.Pin -> item.app?.let(::pin)
+            items.isEmpty() -> Unit
+            zone == DropZone.Remove -> remove(current.grabs.keys)
+            zone == DropZone.Pin -> items.single().app?.let(::pin)
             placed == null -> say(text(R.string.notice_no_room))
             placed != layout.items -> update(layout.copy(items = placed))
         }
@@ -787,10 +914,12 @@ class LauncherModel(
     fun resize(original: DesktopItem, edge: Edge, columns: Int, halfRows: Int) {
         val geometry = geometry ?: return
         val widget = original.widget ?: return
+        // Đang kéo thì hoàn tác, widget có thể đã đổi hoặc không còn
+        if (original !in layout.items) return
         val limits = widgets.limits(widget, geometry.metrics)
         val cell = resized(original.cell, edge, columns, halfRows, limits, geometry.grid)
         previewing = true
-        arrange(layout.items, original.copy(cell = cell), geometry.grid)?.let { preview = it }
+        arrange(layout.items, listOf(original.copy(cell = cell)), geometry.grid)?.let { preview = it }
     }
 
     fun finishResize() {
@@ -836,7 +965,7 @@ class LauncherModel(
                 update(layout.copy(desktops = desktops, items = layout.items + items))
                 desktop.jump(desktops.size, page)
             },
-            onExpire = { release(items) },
+            removed = items,
         )
     }
 
@@ -931,7 +1060,7 @@ class LauncherModel(
                 update(before)
                 desktop.jump(before.desktops.size, page)
             },
-            onExpire = { release(before.items) },
+            removed = before.items,
         )
     }
 

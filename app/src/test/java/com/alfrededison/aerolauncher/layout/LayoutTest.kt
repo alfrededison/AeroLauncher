@@ -19,11 +19,12 @@ class LayoutTest {
     @Test
     fun `don cho theo vectors`() {
         val cases = JSONArray(File("../layout/vectors.json").readText()).objects()
-        assertEquals(7, cases.size)
+        assertEquals(9, cases.size)
         for (case in cases) {
             val before = case.getJSONArray("before").objects().map(::item)
             val expected = case.optJSONArray("after")?.objects()?.map(::item)
-            assertEquals(case.getString("name"), expected, arrange(before, item(case.getJSONObject("moved")), grid))
+            val moved = case.optJSONArray("moved")?.objects() ?: listOf(case.getJSONObject("moved"))
+            assertEquals(case.getString("name"), expected, arrange(before, moved.map(::item), grid))
         }
     }
 

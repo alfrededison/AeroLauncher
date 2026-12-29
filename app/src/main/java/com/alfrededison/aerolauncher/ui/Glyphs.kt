@@ -34,6 +34,7 @@ object Glyphs {
     val barPlus = line("M12 5v14M5 12h14", 1.7f)
     val barPin = line("M9 3h6l-1 6 3 4H7l3-4zM12 13v8", 1.7f)
     val barTrash = line("M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13", 1.7f)
+    val barUndo = line("M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11", 1.7f)
     val add = line("M12 5v14M5 12h14", 1.6f)
     val close = line("M6 6l12 12M18 6L6 18", 2f)
     val remove = line("M6 6l12 12M18 6L6 18", 2.2f)

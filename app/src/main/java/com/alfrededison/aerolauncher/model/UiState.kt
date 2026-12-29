@@ -5,6 +5,7 @@ import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.apps.AppShortcut
 import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.layout.AppKey
+import com.alfrededison.aerolauncher.layout.DesktopItem
 import com.alfrededison.aerolauncher.layout.ItemContent
 
 /** Bảng đang mở phía trên taskbar. Mỗi lúc chỉ có một. */
@@ -54,9 +55,13 @@ sealed interface HoldMenu {
     data class Shortcut(override val anchor: Offset, val itemId: Long, val content: ItemContent.Shortcut) : HoldMenu
 }
 
-/** Ô đang được kéo. [grab] là khoảng từ góc ô lưới tới ngón tay, px. */
-data class Lift(val id: Long, val grab: Offset, val finger: Offset) {
-    val corner get() = finger - grab
+/** Các ô đang được kéo cùng nhau. [grabs] là khoảng từ góc ô lưới của từng ô tới ngón tay, px. */
+data class Lift(val grabs: Map<Long, Offset>, val finger: Offset) {
+    /** Góc của khung chứa cả nhóm. */
+    val corner get() = finger - Offset(grabs.values.maxOf { it.x }, grabs.values.maxOf { it.y })
+
+    /** Null khi ô này không được kéo. */
+    fun cornerOf(id: Long): Offset? = grabs[id]?.let { finger - it }
 }
 
 /** Chỗ ngón tay đang ở khi kéo một ô. */
@@ -65,5 +70,10 @@ enum class DropZone { Grid, Pin, Remove }
 /** Cạnh đang kéo để đổi cỡ widget. */
 enum class Edge { Left, Top, Right, Bottom }
 
-/** Thông báo ngắn. Hết giờ mà không bấm Hoàn tác thì chạy [onExpire]. */
-class Notice(val text: String, val undo: (() -> Unit)? = null, val onExpire: () -> Unit = {})
+/** Thông báo ngắn. Hết giờ mà không bấm Hoàn tác thì chạy [onExpire]. [removed] là những ô Hoàn tác sẽ trả lại. */
+class Notice(
+    val text: String,
+    val undo: (() -> Unit)? = null,
+    val removed: List<DesktopItem> = emptyList(),
+    val onExpire: () -> Unit = {},
+)
