@@ -4,8 +4,8 @@ A desktop-style home screen for Android: icons and widgets across several deskto
 
 <p align="center">
   <img src="docs/images/desktop.webp" width="30%" alt="Desktop with icons, widgets and the taskbar">
-  <img src="docs/images/menu-start.webp" width="30%" alt="Start menu with the app list and letter keys">
-  <img src="docs/images/giao-dien-bien-sau.webp" width="30%" alt="Glass settings with the Deep sea wallpaper">
+  <img src="docs/images/start-menu.webp" width="30%" alt="Start menu with pinned apps, frequent apps and letter keys">
+  <img src="docs/images/appearance.webp" width="30%" alt="Glass settings with the Deep sea wallpaper">
 </p>
 
 ## Features
@@ -19,9 +19,9 @@ A desktop-style home screen for Android: icons and widgets across several deskto
 - Swipe up to open the Start menu, swipe down to open the phone's notifications and quick settings.
 
 <p align="center">
-  <img src="docs/images/cac-desktop.webp" width="30%" alt="Overview of all desktops">
-  <img src="docs/images/sap-xep.webp" width="30%" alt="Arranging and resizing widgets">
-  <img src="docs/images/them-widget.webp" width="30%" alt="Add widget panel">
+  <img src="docs/images/all-desktops.webp" width="30%" alt="Overview of all desktops">
+  <img src="docs/images/arrange.webp" width="30%" alt="Arranging and resizing widgets">
+  <img src="docs/images/add-widget.webp" width="30%" alt="Add widget panel">
 </p>
 
 ### Start menu
@@ -43,17 +43,17 @@ A desktop-style home screen for Android: icons and widgets across several deskto
 - Icons on the desktop, the taskbar and the Start menu show how many notifications are waiting.
 - This only works if you allow it. The launcher only counts notifications and never stores what they say.
 
+<p align="center">
+  <img src="docs/images/search.webp" width="30%" alt="Search results after tapping the letter M">
+  <img src="docs/images/qwerty-keys.webp" width="30%" alt="Letter keys in QWERTY order, on the Dusk wallpaper">
+  <img src="docs/images/notification-counts.webp" width="30%" alt="Notification counts on icons">
+</p>
+
 ### Appearance
 
 - Adjust the clarity, blur, shine, spectrum and tint of the glass. Icons keep their original colors or turn to glass.
 - Three built-in wallpapers, and you can add as many of your own photos as you like.
 - Back up your layout to a file and restore it when you need it.
-
-<p align="center">
-  <img src="docs/images/tim-app.webp" width="30%" alt="Finding an app by typing a short form">
-  <img src="docs/images/so-thong-bao.webp" width="30%" alt="Notification counts on icons">
-  <img src="docs/images/giao-dien-chieu-muon.webp" width="30%" alt="Appearance settings with the Dusk wallpaper">
-</p>
 
 ### Languages
 
