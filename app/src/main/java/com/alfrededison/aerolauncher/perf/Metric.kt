@@ -86,8 +86,8 @@ class Numbers(locale: Locale) {
     /** Bộ nhớ tính theo 1000 như hãng ghi trên hộp, không phải 1024. */
     fun gb(bytes: Long, digits: Int): String = format(bytes / 1e9, digits)
 
-    /** Chưa đo đủ hai lần thì chưa có tốc độ. */
-    fun megabytes(bytes: Float?): String = bytes?.let { format(it / 1e6, 1) } ?: "–"
+    /** Từ 10 MB/s thì bỏ số lẻ cho gọn. Chưa đo đủ hai lần thì chưa có tốc độ. */
+    fun megabytes(bytes: Float?): String = bytes?.let { it / 1e6 }?.let { format(it, if (it < 9.95) 1 else 0) } ?: "–"
 
     private companion object {
         const val MAX_DIGITS = 2

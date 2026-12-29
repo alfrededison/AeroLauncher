@@ -1,9 +1,19 @@
 package com.alfrededison.aerolauncher
 
 import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -22,7 +32,12 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextPainter
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.Lifecycle
+import com.alfrededison.aerolauncher.design.AeroText
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.history.NotificationHistory
 import com.alfrededison.aerolauncher.layout.AppKey
@@ -36,10 +51,12 @@ import com.alfrededison.aerolauncher.model.Panel
 import com.alfrededison.aerolauncher.perf.CpuState
 import com.alfrededison.aerolauncher.perf.Limit
 import com.alfrededison.aerolauncher.perf.Metric
+import com.alfrededison.aerolauncher.perf.Network
 import com.alfrededison.aerolauncher.perf.PerfReading
 import com.alfrededison.aerolauncher.perf.Performance
 import com.alfrededison.aerolauncher.perf.Session
 import com.alfrededison.aerolauncher.perf.SessionRecorder
+import com.alfrededison.aerolauncher.perf.Space
 import com.alfrededison.aerolauncher.perf.Stats
 import java.util.concurrent.TimeUnit
 import kotlin.math.sin
@@ -75,6 +92,8 @@ class PerformanceScreenTest {
     private val scope = CoroutineScope(Dispatchers.Main)
     private val recorder = SessionRecorder(perf, flowOf(true), scope)
     private lateinit var model: LauncherModel
+    private var fontScale by mutableFloatStateOf(1f)
+    private lateinit var measurer: TextMeasurer
 
     /** Các lần dùng app đã ghi từ trước. */
     private var recorded: List<Session> = emptyList()
@@ -112,7 +131,13 @@ class PerformanceScreenTest {
         }
         val history = NotificationHistory(Sample.historyDao(compose.activity), store, scope) { now }
         model = LauncherModel(compose.activity, catalog, FakeWidgets(), FakeBadges(), history, store, scope, performance, recorder) { now }
-        compose.setContent { AeroScreen(model, Dispatchers.Unconfined) }
+        compose.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
+                measurer = rememberTextMeasurer()
+                AeroScreen(model, Dispatchers.Unconfined)
+            }
+        }
         compose.waitUntil(5_000) {
             ShadowLooper.idleMainLooper()
             model.ready
@@ -142,10 +167,134 @@ class PerformanceScreenTest {
         capture("18-cac-co")
         compose.onAllNodesWithContentDescription("CPU, 44%").assertCountEquals(5)
         compose.onAllNodesWithContentDescription("GPU, 1%").assertCountEquals(4)
+        // Hai cỡ có đồng hồ lớn luôn hiện dung lượng, có GPU hay không
+        compose.onAllNodesWithContentDescription("Bộ nhớ, 118 / 247 GB").assertCountEquals(2)
         compose.runOnUiThread { model.change(model.settings.copy(perfGpu = false)) }
         capture("35-tat-gpu")
         compose.onAllNodesWithContentDescription("GPU, 1%").assertCountEquals(0)
-        compose.onAllNodesWithContentDescription("Bộ nhớ, 118 / 247 GB").assertCountEquals(1)
+        compose.onAllNodesWithContentDescription("Bộ nhớ, 118 / 247 GB").assertCountEquals(2)
+    }
+
+    @Test
+    @Config(qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `dung luong khong bi cat tren man hinh hep`() {
+        show(allSizes.take(2), seconds = 9) { Sample.reading(cpu = 98, ramUsed = 11.0, gpu = 72, celsius = 44.2f, limit = Limit.Strong) }
+        capture("42-dung-luong-hep")
+        assertWhole("Bộ nhớ, 118 / 247 GB", "Nhiệt, 44,2 °C, Nóng", "GPU, 72%, GPU đang bận")
+    }
+
+    @Test
+    @Config(sdk = [33])
+    fun `dung luong va mang khong bi cat`() = checkNumbers("dong-ho", allSizes.take(2))
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `dung luong va mang khong bi cat tren man hinh hep`() = checkNumbers("dong-ho-hep", allSizes.take(2))
+
+    @Test
+    @Config(sdk = [33])
+    fun `dung luong va mang khong bi cat o co co bieu do`() = checkNumbers("bieu-do", listOf(widget(1, 0, 0, 4, 7), widget(2, 0, 7, 3, 7)))
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `dung luong va mang khong bi cat o co co bieu do tren man hinh hep`() = checkNumbers("bieu-do-hep", listOf(widget(1, 0, 0, 3, 7)))
+
+    /** Thử [widgets] với mọi cỡ chữ, lúc máy rảnh và lúc máy 1 TB có mạng rất nhanh, GPU bận hết cỡ. */
+    private fun checkNumbers(file: String, widgets: List<DesktopItem>) {
+        val idle = Sample.reading()
+        val full = Sample.reading(gpu = 100).copy(
+            storage = Space(612_000_000_000, 1_000_000_000_000),
+            network = Network(112.4e6f, 108.3e6f, 3_400_000_000, 600_000_000),
+        )
+        var reading = idle
+        show(widgets) { reading }
+        val cut = mutableListOf<String>()
+        for ((kind, storage, network) in listOf(
+            Triple("rảnh", "118 / 247 GB", "2,3" to "0,7"),
+            Triple("bận", "612 / 1.000 GB", "112" to "108"),
+        )) {
+            reading = if (kind == "bận") full else idle
+            // Đợi đủ lâu để có hình cảnh báo cạnh chữ GPU
+            wait(8)
+            for (gpu in listOf(true, false)) for (scale in listOf(.85f, 1f, 1.15f, 1.3f, 1.5f)) {
+                compose.runOnUiThread {
+                    model.change(model.settings.copy(perfGpu = gpu))
+                    fontScale = scale
+                }
+                wait(1)
+                val name = "$kind, GPU $gpu, chữ $scale"
+                val image = capture("43-$file-${if (kind == "bận") "ban" else "ranh"}-${if (gpu) "gpu" else "khong-gpu"}-$scale")
+                val disks = compose.onAllNodesWithContentDescription("Bộ nhớ, $storage").fetchSemanticsNodes()
+                assertEquals(name, widgets.size, disks.size)
+                val (down, up) = network
+                val speeds = compose.onAllNodesWithContentDescription("Tải xuống, $down MB/s, Tải lên, $up MB/s").fetchSemanticsNodes()
+                if (scale <= 1f && speeds.size != widgets.size) cut += "$name: chỉ còn ${speeds.size} chỗ có mạng"
+                for ((nodes, text) in listOf(disks to storage, speeds to "↓ $down  ↑ $up")) {
+                    val letters = whiteOf(text)
+                    nodes.forEachIndexed { index, node ->
+                        val seen = image.whiteIn(node.boundsInWindow)
+                        if (seen < letters * .9) cut += "$name, $text thứ $index: thiếu chữ, $seen / $letters"
+                    }
+                }
+                val near = Tokens.Performance.gapSmall.value * compose.activity.resources.displayMetrics.density
+                disks.forEachIndexed { index, node ->
+                    if (node.positionInWindow.y + node.size.height > image.widgetBottom(index) - near) cut += "$name, widget $index: tràn khung"
+                }
+                if (widgets != allSizes.take(2)) continue
+                // Cỡ 3 cột: các số ở hàng trên không dính nhau, và thẳng lề với dòng bộ nhớ
+                val row = listOf("Nhiệt, ", "GPU, ", "Tải xuống, ").mapNotNull { start ->
+                    compose.onAllNodesWithContentDescription(start, substring = true).fetchSemanticsNodes()
+                        .map { it.boundsInWindow }.firstOrNull { it.top > disks[0].boundsInWindow.bottom }
+                }
+                if (row.zipWithNext().any { (left, right) -> right.left - left.right < near * 2 - 1 }) cut += "$name: số dính nhau"
+                if (row.first().left != disks[1].boundsInWindow.left) cut += "$name: lệch lề"
+            }
+        }
+        assertEquals(emptyList<String>(), cut)
+    }
+
+    private fun Bitmap.whiteIn(place: Rect) = (place.top.toInt() until place.bottom.toInt()).sumOf { y ->
+        (place.left.toInt() until place.right.toInt()).count { x -> getPixel(x, y).isWhite }
+    }
+
+    /** Mép dưới của widget thứ [index] trong [allSizes]. */
+    private fun Bitmap.widgetBottom(index: Int): Float {
+        val widgets = compose.onAllNodesWithContentDescription("CPU, 44%").fetchSemanticsNodes()
+        val first = widgets[index].parent!!.boundsInRoot
+        return first.bottom.coerceAtMost(height.toFloat())
+    }
+
+    /** Số điểm trắng của [text] khi vẽ đủ bằng kiểu chữ của giá trị. */
+    private fun whiteOf(text: String): Int {
+        val layout = measurer.measure(text, AeroText.rowStrong)
+        val image = ImageBitmap(layout.size.width, layout.size.height)
+        TextPainter.paint(Canvas(image), layout)
+        val pixels = image.asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
+        return (0 until pixels.height).sumOf { y -> (0 until pixels.width).count { x -> pixels.getPixel(x, y).isWhite } }
+    }
+
+    private val Int.isWhite get() = Color.alpha(this) > 245 && Color.red(this) > 245 && Color.green(this) > 245 && Color.blue(this) > 245
+
+    @Test
+    fun `chu rat lon thi bo mang, khong co nhiet thi van con mang`() {
+        var heat = Sample.reading().heat
+        show(allSizes.take(1)) { Sample.reading().copy(heat = heat) }
+        fontScale = 1.3f
+        wait(1)
+        compose.onAllNodesWithContentDescription("Tải xuống", substring = true).assertCountEquals(0)
+        heat = null
+        wait(2)
+        compose.onAllNodesWithContentDescription("Tải xuống", substring = true).assertCountEquals(1)
+    }
+
+    /** Cả hai widget đều có từng số trong [spoken], nằm gọn trong khung chứ không bị cắt. */
+    private fun assertWhole(vararg spoken: String) {
+        val frames = allSizes.take(2).size
+        for (text in spoken) {
+            val nodes = compose.onAllNodesWithContentDescription(text).fetchSemanticsNodes()
+            assertEquals(text, frames, nodes.size)
+            for (node in nodes) assertEquals("$text bị khung cắt", node.size.height.toFloat(), node.boundsInWindow.height, 1f)
+        }
     }
 
     @Test

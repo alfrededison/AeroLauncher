@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.alfrededison.aerolauncher.R
@@ -324,9 +326,9 @@ private fun PerfScope.Line() {
 }
 
 @Composable
-private fun PerfScope.Share(metric: Metric, percent: Int, signal: Signal, modifier: Modifier, barTop: Dp = 0.dp) =
+private fun PerfScope.Share(metric: Metric, percent: Int, signal: Signal, modifier: Modifier) =
     Fact(metric, "$percent%", modifier, mark = signal.mark) {
-        PerfBar(percent / 100f, signal.color, Tokens.Performance.barSmall, Modifier.padding(top = barTop).fillMaxWidth())
+        PerfBar(percent / 100f, signal.color, Tokens.Performance.barSmall, Modifier.fillMaxWidth())
     }
 
 // Bố cục có đồng hồ
@@ -410,7 +412,19 @@ private fun PerfScope.BottomNote(metric: Metric, tone: Tone, strong: String, res
 
 @Composable
 private fun PerfScope.Tall() {
-    val room = (size.width - Tokens.Performance.widgetSide * 2 - Tokens.Performance.gap) / 2
+    val wide = (size.width - Tokens.Performance.widgetSide * 2 - Tokens.Performance.gap) / 2
+    // Cỡ chữ của máy lớn thì hai dòng số cao lên, đồng hồ nhường chỗ
+    val lines = with(LocalDensity.current) { Tokens.Performance.labelLine.toDp() + Tokens.Performance.valueLine.toDp() * 2 }
+    val high = size.height - Tokens.Performance.panePadding - Tokens.Performance.gapMedium - lines - Tokens.Performance.gapSmall * 5
+    val room = min(wide, high)
+    val width = size.width - (Tokens.Performance.widgetSide + Tokens.Performance.barSmall) * 2
+    // Chữ của máy lớn quá thì ba số dính nhau, bỏ mạng
+    val columns = listOfNotNull(
+        reading.heat?.let { widthOf(Metric.Heat, stringResource(R.string.perf_celsius, SAMPLE_HEAT)) },
+        gpu?.let { widthOf(Metric.Gpu, SAMPLE_PERCENT) },
+        networkWidth(),
+    )
+    val network = columns.fold(0.dp, Dp::plus) + Tokens.Performance.gapSmall * 2 * (columns.size - 1) <= width
     Column(
         Modifier.requiredSize(size).padding(
             start = Tokens.Performance.widgetSide,
@@ -434,15 +448,72 @@ private fun PerfScope.Tall() {
         ) {
             reading.heat?.let { HeatFact(it) }
             gpu?.let { Fact(Metric.Gpu, "$it%", mark = gpuSignal.mark) }
-            reading.network?.let { NetworkFact(it) }
+            if (network) reading.network?.let { NetworkFact(it) }
         }
+        StorageRow(width)
     }
+}
+
+/** Dung lượng trên một dòng rộng [width]. Chật thì bỏ thanh, rồi mới bỏ tên, còn số thì luôn hiện đủ. */
+@Composable
+private fun PerfScope.StorageRow(width: Dp) {
+    val name = stringResource(R.string.perf_storage)
+    val value = storage()
+    val both = widthOf(name, text.name) + Tokens.Performance.gap + widthOf(value, text.value)
+    val named = both <= width
+    Row(
+        Modifier.padding(horizontal = Tokens.Performance.barSmall).width(width).opens(Metric.Storage),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.Performance.gap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (named) BasicText(name, style = text.name, maxLines = 1)
+        if (!named || both + Tokens.Performance.gap + Tokens.Performance.gapLarge <= width) {
+            PerfBar(reading.storage.share, Tone.Normal, Tokens.Performance.barSmall, Modifier.weight(1f))
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
+        BasicText(value, style = text.value, maxLines = 1)
+    }
+}
+
+// Số dài nhất thường gặp
+private const val SAMPLE_HEAT = "44,4"
+private const val SAMPLE_PERCENT = "100%"
+private const val SAMPLE_SPEED = "444"
+
+/** Bề rộng của số [metric] khi giá trị là [value] và cạnh tên có hình cảnh báo. */
+@Composable
+private fun PerfScope.widthOf(metric: Metric, value: String): Dp {
+    val name = widthOf(stringResource(metric.label), text.name) + Tokens.Performance.markGap + Tokens.Performance.markSmall
+    return max(name, widthOf(value, text.value))
+}
+
+/** Bề rộng của mạng, tính theo số mẫu để nó không lúc ẩn lúc hiện khi tốc độ đổi. */
+@Composable
+private fun PerfScope.networkWidth(): Dp = max(
+    widthOf(stringResource(R.string.perf_network_unit), text.name),
+    widthOf(stringResource(R.string.perf_speeds, SAMPLE_SPEED, SAMPLE_SPEED), text.value),
+)
+
+/** Bề rộng của [words] khi viết trên một dòng. */
+@Composable
+private fun widthOf(words: String, style: TextStyle): Dp {
+    val width = rememberTextMeasurer().measure(words, style, maxLines = 1).size.width
+    return with(LocalDensity.current) { width.toDp() }
 }
 
 @Composable
 private fun PerfScope.Wide() {
     val sides = Tokens.Performance.dialsSide + Tokens.Performance.gap + Tokens.Performance.gapLarge + Tokens.Performance.widgetSide
-    val room = (size.width - sides - Tokens.Performance.factsMinWidth) / 2
+    // Thừa chỗ mới có chữ mức nhiệt, vì khi máy nóng đã có hình cảnh báo. Chữ của máy lớn quá thì bỏ mạng
+    val note = factsGap(note = true, network = true) >= Tokens.Performance.gap
+    val network = note || factsGap(note = false, network = true) >= Tokens.Performance.gapSmall * 2
+    val gap = min(factsGap(note, network), if (note) Tokens.Performance.columnGap else Tokens.Performance.gap)
+        .coerceAtLeast(Tokens.Performance.gapSmall)
+    // Đồng hồ nhường chỗ để dung lượng và mạng không bị cắt. Chừa thêm một chút vì cỡ đồng hồ còn làm tròn
+    val longest = max(widthOf(storage(), text.value), if (network) networkWidth() else 0.dp)
+    val facts = max(Tokens.Performance.factsMinWidth, longest + Tokens.Performance.gapSmall)
+    val room = (size.width - sides - facts) / 2
     Row(
         Modifier.requiredSize(size).padding(start = Tokens.Performance.dialsSide, end = Tokens.Performance.widgetSide),
         horizontalArrangement = Arrangement.spacedBy(Tokens.Performance.gapLarge),
@@ -456,24 +527,48 @@ private fun PerfScope.Wide() {
                 long = true,
             )
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.Performance.columnGap)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
             reading.heat?.let { heat ->
-                HeatFact(heat) { BasicText(stringResource(heat.level.label), style = text.note, maxLines = 1) }
+                HeatFact(heat) { if (note) BasicText(stringResource(heat.level.label), style = text.note, maxLines = 1) }
             }
-            reading.network?.let { NetworkFact(it) }
-            if (gpu != null) {
-                Share(Metric.Gpu, gpu, gpuSignal, Modifier.fillMaxWidth(), Tokens.Performance.barTop)
-            } else {
-                Fact(Metric.Storage, storage(), Modifier.fillMaxWidth()) {
-                    PerfBar(
-                        reading.storage.share,
-                        Tone.Normal,
-                        Tokens.Performance.barSmall,
-                        Modifier.padding(top = Tokens.Performance.barTop).fillMaxWidth(),
-                    )
-                }
+            if (network) reading.network?.let { NetworkFact(it) }
+            gpu?.let { GpuRow(it) }
+            Fact(Metric.Storage, storage(), Modifier.fillMaxWidth()) {
+                PerfBar(
+                    reading.storage.share,
+                    Tone.Normal,
+                    Tokens.Performance.barSmall,
+                    Modifier.padding(top = Tokens.Performance.barTop).fillMaxWidth(),
+                )
             }
         }
+    }
+}
+
+/** Khoảng trống giữa các số ở cột bên phải, cả trên và dưới cột, khi có [note] là chữ mức nhiệt và có [network]. */
+@Composable
+private fun PerfScope.factsGap(note: Boolean, network: Boolean): Dp = with(LocalDensity.current) {
+    val small = Tokens.Performance.gapSmall
+    val value = Tokens.Performance.valueLine.toDp()
+    val fact = Tokens.Performance.labelLine.toDp() + small + value
+    val heights = listOfNotNull(
+        reading.heat?.let { if (note) fact + small + Tokens.Performance.shortLine.toDp() else fact },
+        reading.network?.let { fact }.takeIf { network },
+        gpu?.let { value + small + Tokens.Performance.barSmall },
+        fact + small + Tokens.Performance.barTop + Tokens.Performance.barSmall,
+    )
+    (size.height - heights.fold(0.dp, Dp::plus)) / (heights.size + 1)
+}
+
+/** Tên và số chung một dòng, thanh ở dưới. */
+@Composable
+private fun PerfScope.GpuRow(percent: Int) {
+    Column(Modifier.fillMaxWidth().opens(Metric.Gpu), verticalArrangement = Arrangement.spacedBy(Tokens.Performance.gapSmall)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Name(stringResource(R.string.perf_gpu), gpuSignal.mark, text.name, Modifier.weight(1f))
+            BasicText("$percent%", style = text.value, maxLines = 1)
+        }
+        PerfBar(percent / 100f, gpuSignal.color, Tokens.Performance.barSmall, Modifier.fillMaxWidth())
     }
 }
 
@@ -481,6 +576,13 @@ private fun PerfScope.Wide() {
 
 @Composable
 private fun PerfScope.Chart() {
+    val width = size.width - Tokens.Performance.widgetSide * 2 - Tokens.Performance.gapLarge
+    // Hai cột bằng nhau, trừ khi dung lượng cần rộng hơn
+    val first = max(width / 2, widthOf(storage(), text.value) + Tokens.Performance.gapSmall)
+    // Nhiệt độ ngắn nên nhường chỗ được cho mạng. Vẫn không đủ thì bỏ mạng
+    val heat = widthOf(Metric.Heat, stringResource(R.string.perf_celsius, SAMPLE_HEAT))
+    val beforeNetwork = width - networkWidth()
+    val network = beforeNetwork >= heat
     Column(
         Modifier.requiredSize(size).padding(
             start = Tokens.Performance.widgetSide,
@@ -503,12 +605,14 @@ private fun PerfScope.Chart() {
         } else {
             History(Metric.Ram, reading.ram.percent, ramSignal, null, Modifier.weight(1f)) { it.ram }
         }
-        Memory(wide)
+        Memory(wide, first)
         Pair(
+            if (network) min(first, beforeNetwork) else first,
             { place -> reading.heat?.let { HeatFact(it, place, if (wide) stringResource(it.level.label) else null) } },
-            { place -> reading.network?.let { NetworkFact(it, place) } },
+            { place -> if (network) reading.network?.let { NetworkFact(it, place) } },
         )
         Pair(
+            first,
             { place -> Fact(Metric.Storage, storage(), place) },
             { place ->
                 reading.battery?.let { battery ->
@@ -521,7 +625,7 @@ private fun PerfScope.Chart() {
 }
 
 @Composable
-private fun PerfScope.Memory(wide: Boolean) {
+private fun PerfScope.Memory(wide: Boolean, first: Dp) {
     val used = numbers.gb(reading.ram.used, 1)
     val both = stringResource(R.string.perf_gb_of, used, numbers.gb(reading.ram.total, 1))
     if (gpu == null) {
@@ -536,6 +640,7 @@ private fun PerfScope.Memory(wide: Boolean) {
     }
     val bar = Modifier.padding(top = Tokens.Performance.barTop).fillMaxWidth()
     Pair(
+        first,
         { place ->
             Fact(Metric.Ram, if (wide) both else stringResource(R.string.perf_gb, used), place, mark = ramSignal.mark) {
                 PerfBar(reading.ram.share, ramSignal.color, Tokens.Performance.bar, bar)
@@ -549,10 +654,11 @@ private fun PerfScope.Memory(wide: Boolean) {
     )
 }
 
+/** Hai số cạnh nhau, số đầu rộng [width], số sau lấy phần còn lại. */
 @Composable
-private fun Pair(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+private fun Pair(width: Dp, first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Performance.gapLarge)) {
-        Box(Modifier.weight(1f)) { first(Modifier.fillMaxWidth()) }
+        Box(Modifier.width(width)) { first(Modifier.fillMaxWidth()) }
         Box(Modifier.weight(1f)) { second(Modifier.fillMaxWidth()) }
     }
 }

@@ -479,10 +479,10 @@ object Tokens {
         const val DIAL_PERCENT = .52f
         val dialTick = Color.White.copy(alpha = .5f)
         val dialSmall = 80.dp
-        val dialTall = 114.dp
+        val dialTall = 96.dp
         val dialWide = 112.dp
         val dialSmallNumber = 22.dp
-        val dialTallNumber = 31.dp
+        val dialTallNumber = 26.dp
         val dialWideNumber = 30.dp
 
         val bar = 8.dp

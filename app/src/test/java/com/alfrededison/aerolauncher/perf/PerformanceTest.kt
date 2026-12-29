@@ -127,6 +127,9 @@ class PerformanceTest {
         assertEquals("6,3", vi.gb(6_340_000_000, 1))
         assertEquals("6.3", Numbers(Locale.ENGLISH).gb(6_340_000_000, 1))
         assertEquals("–", vi.megabytes(null))
+        assertEquals("9,9", vi.megabytes(9.94e6f))
+        assertEquals("Từ 10 MB/s thì bỏ số lẻ cho gọn", "10", vi.megabytes(9.96e6f))
+        assertEquals("112", vi.megabytes(112.4e6f))
         assertEquals(listOf(1, 1, 2, 5, 10, 200), listOf(0f, 1e6f, 1.2e6f, 2.4e6f, 6e6f, 120e6f).map(::chartTop))
     }
 
