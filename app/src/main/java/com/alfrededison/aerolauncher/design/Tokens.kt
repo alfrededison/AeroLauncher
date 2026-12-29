@@ -556,6 +556,10 @@ object Tokens {
         val placeholder = Color.White.copy(alpha = .8f)
         val settingsFill = Color.White.copy(alpha = .1f)
         val settingsGlyph = 24.dp
+
+        /** Nút lịch sử thông báo. Chưa có trong bản thiết kế. */
+        val historyPadding = 10.dp
+        val historyGap = 7.dp
     }
 
     /** Nút và khung nhỏ đặt trên kính. Main.dc.html. */

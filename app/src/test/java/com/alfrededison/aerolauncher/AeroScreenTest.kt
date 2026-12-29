@@ -449,6 +449,8 @@ class AeroScreenTest {
     @Config(qualifiers = "en-w412dp-h869dp-480dpi")
     fun `giao dien tieng Anh`() {
         badges.set("Shopee" to 1, "MB Bank" to 3)
+        compose.runOnUiThread { history.keep(true) }
+        waitFor { history.on }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Shopee, 1 notification").assertIsDisplayed()
         compose.onNodeWithContentDescription("MB Bank, 3 notifications").assertIsDisplayed()
@@ -864,7 +866,6 @@ class AeroScreenTest {
         tab("Desktop").performClick()
         val toggle = compose.onNodeWithContentDescription("Lưu lịch sử thông báo")
         toggle.assertIsOff()
-        compose.onNodeWithText("Xem lịch sử").assertDoesNotExist()
         toggle.performClick()
         waitFor { history.on }
         toggle.assertIsOn()
@@ -882,16 +883,22 @@ class AeroScreenTest {
         }
 
         // Máy chưa có khóa màn hình thì không mở
-        compose.onNodeWithText("Xem lịch sử").performScrollTo().performClick()
+        start.performClick()
+        compose.waitForIdle()
+        capture("23c-start-co-lich-su")
+        fontScale = 1.3f
+        capture("23d-start-co-lich-su-chu-lon")
+        fontScale = 1f
+        val open = compose.onNodeWithContentDescription("Lịch sử thông báo")
+        open.performClick()
         compose.onNodeWithText("Hãy đặt khóa màn hình trong cài đặt của máy trước").assertIsDisplayed()
         assertEquals(1, asked)
 
         // Hỏi xong mà chưa mở khóa được thì vẫn chưa thấy gì
         hasLock = true
-        compose.onNodeWithText("Xem lịch sử").performClick()
-        compose.waitForIdle()
+        open.performClick()
         assertEquals(2, asked)
-        assertEquals(Panel.Settings, model.panel)
+        assertMenu(open = true)
 
         compose.runOnUiThread { model.unlocked() }
         waitFor { compose.onAllNodesWithText("he.thong").fetchSemanticsNodes().isNotEmpty() }
@@ -905,28 +912,11 @@ class AeroScreenTest {
         assertNull("Rời launcher là khóa lại", model.panel)
         compose.onNodeWithText("Mẹ").assertDoesNotExist()
 
-        // Mở từ menu khi giữ chỗ trống
-        compose.runOnUiThread { model.holdBlank(Offset(300f, 300f)) }
-        compose.waitForIdle()
-        capture("23c-menu-co-lich-su")
-        compose.onNodeWithText("Lịch sử thông báo").performClick()
-        assertEquals(3, asked)
         compose.runOnUiThread { model.unlocked() }
         waitFor { compose.onAllNodesWithText("Mẹ").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Mẹ").performClick()
         assertEquals(listOf(Sample.key("Zalo")), catalog.launched)
         assertNull(model.panel)
-
-        // Mở từ menu Start, chưa mở khóa thì vẫn ở menu
-        start.performClick()
-        compose.waitForIdle()
-        capture("23d-start-co-lich-su")
-        compose.onNodeWithContentDescription("Lịch sử thông báo").performClick()
-        assertEquals(4, asked)
-        assertMenu(open = true)
-        compose.runOnUiThread { model.unlocked() }
-        assertMenu(open = false)
-        assertEquals(Panel.History, model.panel)
     }
 
     @Test

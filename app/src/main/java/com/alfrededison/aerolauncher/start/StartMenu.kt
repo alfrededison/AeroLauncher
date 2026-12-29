@@ -46,10 +46,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -468,20 +468,38 @@ private fun SearchBar(menu: StartMenuModel, onHistory: (() -> Unit)?, onSettings
                 }
             },
         )
-        if (onHistory != null) BarKey(stringResource(R.string.history_title), Glyphs.history, onHistory)
-        BarKey(stringResource(R.string.settings_title), Glyphs.sliders, onSettings)
+        if (onHistory != null) {
+            BarKey(stringResource(R.string.history_title), onHistory) {
+                Row(
+                    Modifier.padding(horizontal = Tokens.StartMenu.historyPadding),
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.historyGap),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Glyph(Glyphs.history, Tokens.StartMenu.settingsGlyph)
+                    BasicText(
+                        stringResource(R.string.history_button),
+                        // Tên đã đặt ở nút, không đọc lại lần nữa
+                        Modifier.clearAndSetSemantics {},
+                        style = AeroText.keyLabel.copy(lineHeight = Tokens.Type.labelLine),
+                        maxLines = 2,
+                    )
+                }
+            }
+        }
+        BarKey(stringResource(R.string.settings_title), onSettings) { Glyph(Glyphs.sliders, Tokens.StartMenu.settingsGlyph) }
     }
 }
 
-/** Nút vuông cạnh ô tìm. */
+/** Nút cạnh ô tìm. Vuông, hoặc dài ra theo [content]. */
 @Composable
-private fun BarKey(label: String, glyph: ImageVector, onClick: () -> Unit) {
+private fun BarKey(label: String, onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         Modifier
-            .size(Tokens.StartMenu.searchHeight)
+            .height(Tokens.StartMenu.searchHeight)
+            .widthIn(min = Tokens.StartMenu.searchHeight)
             .plate(Tokens.StartMenu.settingsFill, Tokens.Radius.searchField, Tokens.StartMenu.fieldBorder)
             .semantics { contentDescription = label }
             .press(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Glyph(glyph, Tokens.StartMenu.settingsGlyph) }
+    ) { content() }
 }

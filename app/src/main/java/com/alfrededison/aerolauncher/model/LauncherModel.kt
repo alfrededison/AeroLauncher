@@ -331,7 +331,6 @@ class LauncherModel(
     }
 
     fun openHistory() {
-        holdMenu = null
         if (actions?.unlock() == false) say(text(R.string.notice_no_lock))
     }
 
