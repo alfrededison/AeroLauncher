@@ -1,82 +1,89 @@
 # AeroLauncher
 
-Màn hình chính kiểu desktop cho Android: icon và widget trên nhiều desktop, taskbar ở đáy, menu Start để tìm app, tất cả trên nền kính Aero.
+A desktop-style home screen for Android: icons and widgets across several desktops, a taskbar at the bottom and a Start menu for finding apps, all on Aero glass.
 
 <p align="center">
-  <img src="docs/images/desktop.webp" width="30%" alt="Desktop với icon, widget và taskbar">
-  <img src="docs/images/menu-start.webp" width="30%" alt="Menu Start với danh sách app và bảng chữ cái">
-  <img src="docs/images/giao-dien-bien-sau.webp" width="30%" alt="Cài đặt giao diện kính với hình nền Biển sâu">
+  <img src="docs/images/desktop.webp" width="30%" alt="Desktop with icons, widgets and the taskbar">
+  <img src="docs/images/menu-start.webp" width="30%" alt="Start menu with the app list and letter keys">
+  <img src="docs/images/giao-dien-bien-sau.webp" width="30%" alt="Glass settings with the Deep sea wallpaper">
 </p>
 
-## Tính năng
+## Features
 
 ### Desktop
 
-- Nhiều desktop, vuốt ngang để chuyển. Nút cạnh Start cho xem tất cả để thêm, đổi tên hoặc xóa.
-- Giữ vào chỗ trống để thêm app, thêm widget hoặc sắp xếp. Kéo icon và widget tới chỗ mới, sang desktop khác hoặc xuống taskbar.
-- Widget nào cũng đổi cỡ được. Widget có phần cài đặt riêng thì chỉnh lại được sau khi thêm.
-- Lỡ tay thì có Hoàn tác.
-- Vuốt lên để mở menu Start, vuốt xuống để mở bảng thông báo và cài đặt nhanh của máy.
+- Several desktops; swipe sideways to switch. The button next to Start shows them all, so you can add, rename or delete one.
+- Hold an empty spot to add an app, add a widget or arrange things. Drag icons and widgets to a new spot, to another desktop or down to the taskbar.
+- Every widget can be resized. Widgets that have their own settings can be edited after you add them.
+- Made a mistake? There is Undo.
+- Swipe up to open the Start menu, swipe down to open the phone's notifications and quick settings.
 
 <p align="center">
-  <img src="docs/images/cac-desktop.webp" width="30%" alt="Xem tất cả desktop">
-  <img src="docs/images/sap-xep.webp" width="30%" alt="Sắp xếp và đổi cỡ widget">
-  <img src="docs/images/them-widget.webp" width="30%" alt="Bảng thêm widget">
+  <img src="docs/images/cac-desktop.webp" width="30%" alt="Overview of all desktops">
+  <img src="docs/images/sap-xep.webp" width="30%" alt="Arranging and resizing widgets">
+  <img src="docs/images/them-widget.webp" width="30%" alt="Add widget panel">
 </p>
 
-### Menu Start
+### Start menu
 
-- Gõ tắt là ra: `ytb` tìm YouTube, `mb` tìm MB Bank.
-- Không cần mở bàn phím: bấm chữ cái đầu để lọc, chữ nào không còn app thì tự mờ đi.
-- Xem app hay dùng hoặc theo từng danh mục. Giữ một app để đổi danh mục, ghim hoặc thêm vào desktop.
+- Type a short form: `ytb` finds YouTube, `mb` finds MB Bank.
+- No keyboard needed: tap first letters to filter. Letters that lead to no app fade out.
+- Letter keys come in ABC or QWERTY order; the key in the bottom-right corner switches between them.
+- Searching works like the Windows 7 Start menu: the menu stays the same size, the right column slides away and the results take the full width.
+- Pin up to 3 apps to the top of the list, above the ones you use most.
+- Browse frequent apps or go by category. Hold an app to change its category, pin it or add it to the desktop.
 
 ### Taskbar
 
-- Ghim tối đa 3 app, luôn đứng yên. App vừa mở nằm bên phải, có vạch xanh, cuộn ngang được.
-- Ba cỡ: nhỏ, vừa, lớn.
+- Pin up to 2 apps, which always stay put. The 6 most recently opened apps sit to their right with a blue line under them, and scroll sideways.
+- Three sizes: small, medium and large.
 
-### Số thông báo trên icon
+### Notification counts on icons
 
-- Icon trên desktop, taskbar và menu Start hiện số thông báo đang chờ.
-- Chỉ hoạt động khi bạn cho phép. Launcher chỉ đếm số, không lưu nội dung thông báo.
+- Icons on the desktop, the taskbar and the Start menu show how many notifications are waiting.
+- This only works if you allow it. The launcher only counts notifications and never stores what they say.
 
-### Giao diện
+### Appearance
 
-- Chỉnh độ trong, độ mờ, vệt sáng, dải màu và màu của kính. Icon để màu gốc hoặc kiểu kính.
-- Ba hình nền có sẵn, thêm được nhiều ảnh của bạn.
-- Sao lưu bố cục ra file rồi khôi phục khi cần.
+- Adjust the clarity, blur, shine, spectrum and tint of the glass. Icons keep their original colors or turn to glass.
+- Three built-in wallpapers, and you can add as many of your own photos as you like.
+- Back up your layout to a file and restore it when you need it.
 
 <p align="center">
-  <img src="docs/images/tim-app.webp" width="30%" alt="Gõ tắt để tìm app">
-  <img src="docs/images/so-thong-bao.webp" width="30%" alt="Số thông báo trên icon">
-  <img src="docs/images/giao-dien-chieu-muon.webp" width="30%" alt="Cài đặt giao diện với hình nền Chiều muộn">
+  <img src="docs/images/tim-app.webp" width="30%" alt="Finding an app by typing a short form">
+  <img src="docs/images/so-thong-bao.webp" width="30%" alt="Notification counts on icons">
+  <img src="docs/images/giao-dien-chieu-muon.webp" width="30%" alt="Appearance settings with the Dusk wallpaper">
 </p>
 
-App không có quyền truy cập mạng, nên không gửi dữ liệu đi đâu.
+### Languages
 
-## Cài đặt
+English and Vietnamese. The launcher follows the phone's language; from Android 13 you can also choose a language just for AeroLauncher in the phone's settings.
 
-Cần Android 12 trở lên. Giao diện bằng tiếng Việt, thiết kế cho điện thoại dùng dọc.
+The app has no network permission, so it cannot send your data anywhere.
 
-1. Tải file APK mới nhất ở trang [Releases](https://github.com/alfrededison/AeroLauncher/releases).
-2. Mở file để cài. Máy hỏi thì cho phép cài app từ nguồn này.
-   Nếu Google Play Protect chặn vì app có quyền đọc thông báo, hãy để Play Protect quét app rồi cài tiếp.
-3. Mở AeroLauncher và chọn nó làm màn hình chính khi máy hỏi.
+## Installation
 
-**Bật số thông báo trên icon:** bấm Start, mở cài đặt ở nút cạnh ô tìm, chọn tab **Desktop**, bật **Hiện số thông báo trên icon** rồi cho phép AeroLauncher trong cài đặt của máy.
-Từ Android 13, nếu máy báo cài đặt bị hạn chế: mở **Thông tin ứng dụng** của AeroLauncher, bấm dấu ba chấm, chọn **Cho phép chế độ cài đặt bị hạn chế**, rồi bật lại.
+Requires Android 12 or later. Designed for phones held upright.
 
-**Quay về launcher cũ:** Cài đặt của máy, Ứng dụng, Chọn ứng dụng mặc định, Màn hình chính.
+1. Download the latest APK from the [Releases](https://github.com/alfrededison/AeroLauncher/releases) page.
+2. Open the file to install it. If the phone asks, allow installing apps from this source.
+   If Google Play Protect blocks it because the app can read notifications, let Play Protect scan the app and continue.
+3. Open AeroLauncher and choose it as your home screen when the phone asks.
 
-## Ghi công
+**Turning on notification counts:** tap Start, open settings with the button next to the search box, choose the **Desktop** tab, turn on **Show notification counts on icons**, then allow AeroLauncher in the phone's settings.
+From Android 13, if the phone says the setting is restricted: open AeroLauncher's **App info**, tap the three dots, choose **Allow restricted settings**, then try again.
 
-- Font [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro), giấy phép [SIL Open Font License 1.1](licenses/BeVietnamPro-OFL.txt).
-- [Jetpack Compose và các thư viện AndroidX](https://developer.android.com/jetpack/androidx), giấy phép Apache 2.0.
+**Going back to your old launcher:** phone Settings, Apps, Default apps, Home app.
 
-Ảnh trong trang này dùng dữ liệu và icon mẫu. Tên các app thuộc về chủ sở hữu của chúng.
+## Credits
 
-## Giấy phép
+- [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro) font, [SIL Open Font License 1.1](licenses/BeVietnamPro-OFL.txt).
+- [Jetpack Compose and the AndroidX libraries](https://developer.android.com/jetpack/androidx), Apache 2.0 license.
+
+The pictures on this page use sample data and icons. App names belong to their owners.
+
+## License
 
 Copyright (C) 2026 Nguyen Duc Hieu
 
-[GPL-3.0](LICENSE): bạn được dùng, sửa và chia sẻ lại. Nếu phát hành bản đã sửa thì phải công khai mã nguồn theo cùng giấy phép.
+[GPL-3.0](LICENSE): you may use, modify and share it. If you release a modified version, you must publish its source code under the same license.
