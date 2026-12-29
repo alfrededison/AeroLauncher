@@ -45,6 +45,7 @@
     <string name="start_search_hint">Find apps, e.g. ytb</string>
     <string name="start_backspace">Delete one letter</string>
     <string name="start_no_match">No apps match. Delete a few letters and try again.</string>
+    <string name="start_results">Apps (%1$d)</string>
     <string name="start_pick_title">Tap an app to add it to desktop %1$s</string>
     <string name="group_frequent">Frequent</string>
     <string name="group_all">All</string>

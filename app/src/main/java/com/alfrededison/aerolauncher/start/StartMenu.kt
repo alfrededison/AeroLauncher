@@ -1,5 +1,13 @@
 package com.alfrededison.aerolauncher.start
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -79,17 +88,24 @@ fun StartMenu(
                 BasicText(stringResource(R.string.start_pick_title, model.currentDesktop.name), style = AeroText.rowStrong)
             }
         }
-        Row(
-            Modifier.weight(1f, fill = !menu.searching),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.columnGap),
-        ) {
+        Row(Modifier.weight(1f)) {
             AppList(model, menu, onHaptic, Modifier.weight(1f))
-            if (!menu.searching) Groups(menu)
+            // Bắt đầu tìm thì cột nhóm rút sang phải, kết quả tràn hết chiều ngang như Windows 7
+            AnimatedVisibility(
+                visible = !menu.searching,
+                enter = expandHorizontally(searchTween(), expandFrom = Alignment.Start) + fadeIn(searchTween()),
+                exit = shrinkHorizontally(searchTween(), shrinkTowards = Alignment.Start) + fadeOut(searchTween()),
+            ) { Groups(menu, Modifier.padding(start = Tokens.StartMenu.columnGap)) }
         }
         if (!typing) Letters(menu)
         SearchBar(menu, onSettings = model::openSettings)
     }
 }
+
+private fun <T> searchTween() = tween<T>(Tokens.Motion.SEARCH_MS)
+
+/** Những gì khung danh sách đang hiện. Danh sách đang mờ đi giữ nguyên các dòng cũ của nó. */
+private data class Shown(val searching: Boolean, val rows: List<StartRow>)
 
 @Composable
 private fun AppList(
@@ -98,29 +114,35 @@ private fun AppList(
     onHaptic: () -> Unit,
     modifier: Modifier,
 ) {
-    val rows = menu.rows
-    val list = rememberLazyListState()
-    LaunchedEffect(menu.query, menu.group) { list.scrollToItem(0) }
-    val pane = modifier
-        .then(if (menu.searching) Modifier else Modifier.fillMaxSize())
-        .plate(Tokens.Control.paneFill, Tokens.Radius.listPane, Tokens.Control.paneBorder)
-        .clip(RoundedCornerShape(Tokens.Radius.listPane))
-    if (menu.searching && rows.isEmpty()) {
-        BasicText(
-            stringResource(R.string.start_no_match),
-            pane.padding(Tokens.StartMenu.emptyPadding),
-            style = AeroText.row,
-        )
-        return
+    AnimatedContent(
+        Shown(menu.searching, menu.rows),
+        modifier
+            .fillMaxSize()
+            .plate(Tokens.Control.paneFill, Tokens.Radius.listPane, Tokens.Control.paneBorder)
+            .clip(RoundedCornerShape(Tokens.Radius.listPane)),
+        transitionSpec = { fadeIn(searchTween()) togetherWith fadeOut(searchTween()) using null },
+        contentKey = { it.searching },
+        label = "list",
+    ) { shown ->
+        when {
+            !shown.searching -> Browse(model, menu, shown.rows, onHaptic)
+            shown.rows.isNotEmpty() -> Results(model, menu, shown.rows, onHaptic)
+            else -> BasicText(
+                stringResource(R.string.start_no_match),
+                Modifier.fillMaxSize().padding(Tokens.StartMenu.emptyPadding),
+                style = AeroText.row,
+            )
+        }
     }
-    LazyColumn(
-        pane,
-        state = list,
-        contentPadding = PaddingValues(Tokens.StartMenu.panePadding),
-        reverseLayout = menu.searching && model.settings.bestAtBottom,
-    ) {
+}
+
+@Composable
+private fun Browse(model: LauncherModel, menu: StartMenuModel, rows: List<StartRow>, onHaptic: () -> Unit) {
+    val list = rememberLazyListState()
+    LaunchedEffect(menu.group) { list.scrollToItem(0) }
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(Tokens.StartMenu.panePadding)) {
         itemsIndexed(rows, key = { _, it -> it.app.key.toString() }) { index, row ->
-            AppRow(model, menu, row, onHaptic, Modifier.lineAbove(!row.pinned && rows.getOrNull(index - 1)?.pinned == true))
+            AppRow(model, row, searching = false, onHaptic, Modifier.lineAbove(!row.pinned && rows.getOrNull(index - 1)?.pinned == true))
         }
     }
 }
@@ -139,11 +161,46 @@ private fun Modifier.lineAbove(shown: Boolean) = if (!shown) {
     }
 }
 
+/** Kết quả tìm, có tiêu đề kèm số lượng nằm trên cùng. */
+@Composable
+private fun Results(model: LauncherModel, menu: StartMenuModel, rows: List<StartRow>, onHaptic: () -> Unit) {
+    val list = rememberLazyListState()
+    LaunchedEffect(menu.query) { list.scrollToItem(0) }
+    val bottomUp = model.settings.bestAtBottom
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        state = list,
+        contentPadding = PaddingValues(Tokens.StartMenu.panePadding),
+        reverseLayout = bottomUp,
+    ) {
+        if (!bottomUp) item(key = RESULT_HEADER) { ResultHeader(rows.size) }
+        items(rows, key = { it.app.key.toString() }) { row -> AppRow(model, row, searching = true, onHaptic) }
+        if (bottomUp) item(key = RESULT_HEADER) { ResultHeader(rows.size) }
+    }
+}
+
+private const val RESULT_HEADER = "header"
+
+@Composable
+private fun ResultHeader(count: Int) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(Tokens.StartMenu.resultHeaderHeight)
+            .padding(horizontal = Tokens.StartMenu.rowStart),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.resultHeaderGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(stringResource(R.string.start_results, count), style = AeroText.small, maxLines = 1)
+        Box(Modifier.weight(1f).height(Tokens.Control.borderWidth).background(Tokens.StartMenu.pinnedLine))
+    }
+}
+
 @Composable
 private fun AppRow(
     model: LauncherModel,
-    menu: StartMenuModel,
     row: StartRow,
+    searching: Boolean,
     onHaptic: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -173,7 +230,7 @@ private fun AppRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (menu.searching) BasicText(stringResource(model.categoryOf(app).label), style = AeroText.small)
+        if (searching) BasicText(stringResource(model.categoryOf(app).label), style = AeroText.small)
     }
 }
 
@@ -185,8 +242,8 @@ private fun highlighted(name: String, matched: List<Int>) = buildAnnotatedString
 }
 
 @Composable
-private fun Groups(menu: StartMenuModel) {
-    Column(Modifier.width(Tokens.StartMenu.categoryWidth)) {
+private fun Groups(menu: StartMenuModel, modifier: Modifier) {
+    Column(modifier.width(Tokens.StartMenu.categoryWidth)) {
         for (group in StartGroup.entries) {
             val chosen = group == menu.group
             Box(

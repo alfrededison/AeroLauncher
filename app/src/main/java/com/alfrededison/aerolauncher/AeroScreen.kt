@@ -200,7 +200,7 @@ private fun BoxScope.PanelLayer(
             .padding(horizontal = Tokens.StartMenu.marginHorizontal)
             .padding(bottom = with(density) { floor.toDp() })
             .fillMaxWidth()
-            .panelHeight(model, panel, typing, room),
+            .panelHeight(panel, typing, room),
         scrim,
     ) {
         when (panel) {
@@ -211,19 +211,18 @@ private fun BoxScope.PanelLayer(
     }
 }
 
-private fun Modifier.panelHeight(model: LauncherModel, panel: Panel, typing: Boolean, room: Dp): Modifier = when (panel) {
-    is Panel.Start -> {
-        val height = min(
+private fun Modifier.panelHeight(panel: Panel, typing: Boolean, room: Dp): Modifier = when (panel) {
+    // Khi tìm cũng giữ nguyên cỡ, kết quả hiện ngay trong khung như menu Start của Windows 7
+    is Panel.Start -> height(
+        min(
             room,
             when {
                 typing -> Tokens.StartMenu.keyboardHeight
                 panel.pick -> Tokens.StartMenu.pickHeight
                 else -> Tokens.StartMenu.height
             },
-        )
-        // Khi tìm thì bảng thu lại theo số kết quả
-        if (model.start.searching) heightIn(max = height) else height(height)
-    }
+        ),
+    )
     Panel.Widgets -> height(min(room, Tokens.WidgetSheet.height))
     Panel.Settings -> heightIn(max = room)
 }

@@ -487,6 +487,10 @@ object Tokens {
         /** App ghim đứng đầu nhóm Hay dùng. Chưa có trong bản thiết kế. */
         const val MAX_PINNED = 3
         val pinnedLine = Color.White.copy(alpha = .22f)
+
+        /** Tiêu đề nhóm kết quả kiểu Windows 7. */
+        val resultHeaderHeight = 28.dp
+        val resultHeaderGap = 10.dp
         val emptyPadding = 14.dp
         val rowBest = Color.White.copy(alpha = .15f)
         val letterFill = Color.White.copy(alpha = .15f)
@@ -538,6 +542,9 @@ object Tokens {
     object Motion {
         const val START_MENU_ENTER_MS = 200
         const val PAGE_MS = 380
+
+        /** Cột nhóm rút đi và kết quả tràn ra khi bắt đầu tìm. */
+        const val SEARCH_MS = 180
         val pageEasing = listOf(.2f, .85f, .25f, 1f)
     }
 
