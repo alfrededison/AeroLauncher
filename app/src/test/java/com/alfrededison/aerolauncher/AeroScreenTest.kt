@@ -1,6 +1,7 @@
 package com.alfrededison.aerolauncher
 
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
@@ -39,6 +40,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
 import com.alfrededison.aerolauncher.apps.PinnedShortcut
 import com.alfrededison.aerolauncher.data.IconStyle
 import com.alfrededison.aerolauncher.data.LetterOrder
@@ -52,6 +54,7 @@ import com.alfrededison.aerolauncher.model.Panel
 import com.alfrededison.aerolauncher.model.SettingsTab
 import com.alfrededison.aerolauncher.widgets.WidgetRequest
 import java.io.File
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -209,10 +212,13 @@ class AeroScreenTest {
         start.performClick()
         compose.waitForIdle()
         val letterA = letter('A').getBoundsInRoot()
+        val group = compose.onNodeWithText("Hay dùng").getBoundsInRoot()
+        val app = compose.onNodeWithText("Zalo").getBoundsInRoot()
         compose.mainClock.autoAdvance = false
-        letter('M').performClick()
-        compose.mainClock.advanceTimeBy(100)
-        assertTrue("Cột nhóm còn đang rút đi", compose.onAllNodesWithText("Hay dùng").fetchSemanticsNodes().isNotEmpty())
+        compose.runOnUiThread { model.start.tapLetter('M') }
+        frames(5)
+        assertEquals("Cột nhóm mờ đi tại chỗ", group, compose.onNodeWithText("Hay dùng").getBoundsInRoot())
+        assertEquals("Danh sách cũ mờ đi tại chỗ", app, compose.onNodeWithText("Zalo").getBoundsInRoot())
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         compose.onAllNodesWithText("Hay dùng").assertCountEquals(0)
@@ -233,6 +239,56 @@ class AeroScreenTest {
         compose.onNodeWithContentDescription("Xóa một chữ").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Hay dùng").assertIsDisplayed()
+    }
+
+    @Test
+    fun `go them chu thi ket qua mo dan tai cho, khong truot`() {
+        start.performClick()
+        compose.runOnUiThread { model.start.type("m") }
+        compose.waitForIdle()
+        val kept = iconPixel("Máy ảnh")
+        val gone = iconPixel("Messenger")
+        val before = capture("05g-truoc")
+
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { model.start.type("ma") }
+        frames(5)
+        val between = capture("05g-giua-chung")
+        val moved = top("Máy tính")
+        compose.mainClock.autoAdvance = true
+        val after = capture("05g-sau")
+
+        assertEquals("App đổi chỗ hiện ngay ở chỗ mới", top("Máy tính"), moved)
+        val colors = listOf(before, between, after).map { it.getPixel(gone.first, gone.second) }
+        assertEquals("Icon đang mờ dần", 3, colors.distinct().size)
+        assertEquals("App giữ nguyên chỗ thì đứng yên", before.getPixel(kept.first, kept.second), between.getPixel(kept.first, kept.second))
+    }
+
+    @Test
+    fun `xoa het chu thi ket qua mo di deu, khong chop`() {
+        start.performClick()
+        compose.runOnUiThread { model.start.type("m") }
+        compose.waitForIdle()
+        val (x, y) = iconPixel("Messenger")
+        fun shot(name: String) = capture(name).getPixel(x, y)
+        val full = shot("05h-truoc")
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { model.start.type("") }
+        frames(4)
+        val first = shot("05h-bat-dau-mo")
+        frames(5)
+        val empty = shot("05h-giua-chung")
+        compose.mainClock.autoAdvance = true
+        assertTrue("Khung đầu còn gần nguyên", distance(first, full) < distance(first, empty))
+    }
+
+    private fun distance(a: Int, b: Int) =
+        listOf(Color::red, Color::green, Color::blue).sumOf { channel -> abs(channel(a) - channel(b)) }
+
+    /** Một điểm nằm trên nền icon của dòng kết quả, tránh hình ở giữa. */
+    private fun iconPixel(app: String): Pair<Int, Int> {
+        val row = compose.onNodeWithText(app).getBoundsInRoot()
+        return (row.left + 9.dp).toPx().toInt() to ((row.top + row.bottom) / 2).toPx().toInt()
     }
 
     @Test
@@ -815,6 +871,12 @@ class AeroScreenTest {
 
     private fun center(it: DpRect) = Offset((it.left + it.right).toPx() / 2, (it.top + it.bottom).toPx() / 2)
 
+    /** Đi từng khung hình, để màn hình kịp vẽ lại giữa các khung như trên máy thật. */
+    private fun frames(count: Int) = repeat(count) {
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
+    }
+
     /** Đặt tay và giữ đủ lâu, chưa nhấc. */
     private fun press(at: Offset) {
         compose.onRoot().performTouchInput { down(at) }
@@ -843,7 +905,7 @@ class AeroScreenTest {
         start.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, if (open) "Đang mở" else "Đang đóng"))
     }
 
-    private fun capture(name: String) {
+    private fun capture(name: String): Bitmap {
         compose.waitForIdle()
         val view = compose.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
@@ -858,6 +920,7 @@ class AeroScreenTest {
         File(directory, "$name-api${android.os.Build.VERSION.SDK_INT}.png").outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
+        return bitmap
     }
 
     private companion object {

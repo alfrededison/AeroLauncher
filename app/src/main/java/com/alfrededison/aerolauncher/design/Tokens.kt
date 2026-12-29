@@ -555,8 +555,13 @@ object Tokens {
         const val START_MENU_ENTER_MS = 200
         const val PAGE_MS = 380
 
-        /** Cột nhóm rút đi và kết quả tràn ra khi bắt đầu tìm. */
-        const val SEARCH_MS = 180
+        /** Danh sách và cột nhóm mờ đi, để lộ khung kết quả khi bắt đầu tìm. Đo từ Windows 7. */
+        const val SEARCH_MS = 200
+
+        /** Gõ thêm chữ thì dòng cũ mờ đi, dòng mới hiện lên muộn hơn một chút để chữ không đè lên nhau. */
+        const val ROW_EXIT_MS = 100
+        const val ROW_ENTER_MS = 120
+        const val ROW_ENTER_DELAY_MS = 40
         val pageEasing = listOf(.2f, .85f, .25f, 1f)
     }
 
