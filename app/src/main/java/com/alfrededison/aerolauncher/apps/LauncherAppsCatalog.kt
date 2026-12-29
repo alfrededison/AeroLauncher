@@ -135,7 +135,8 @@ class LauncherAppsCatalog(
                     }
                     if (old != null && !touched) return@map old
                     val label = info.label?.toString()?.trim().orEmpty().ifEmpty { key.packageName }
-                    AppEntry(key, label, guessCategory(key.packageName, info.applicationInfo.category)).also {
+                    val category = guessCategory(key.packageName, info.applicationInfo.category)
+                    AppEntry(key, label, category, info.firstInstallTime).also {
                         // Giữ icon cũ cho tới khi có icon mới, để không nháy
                         it.icon = old?.icon
                         stale += it to info

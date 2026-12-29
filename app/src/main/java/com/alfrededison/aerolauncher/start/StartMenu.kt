@@ -69,6 +69,7 @@ import com.alfrededison.aerolauncher.ui.AppIcon
 import com.alfrededison.aerolauncher.ui.Glyph
 import com.alfrededison.aerolauncher.ui.Glyphs
 import com.alfrededison.aerolauncher.ui.bleed
+import com.alfrededison.aerolauncher.ui.glow
 import com.alfrededison.aerolauncher.ui.plate
 import com.alfrededison.aerolauncher.ui.plateIf
 import com.alfrededison.aerolauncher.ui.press
@@ -236,6 +237,8 @@ private fun AppRow(
     modifier: Modifier = Modifier,
 ) {
     val app = row.app
+    val new = app in model.newApps
+    val spoken = if (new) stringResource(R.string.start_new_app, app.label) else null
     Row(
         modifier
             .fillMaxWidth()
@@ -253,10 +256,10 @@ private fun AppRow(
         horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.rowGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppIcon(app.icon, Tokens.StartMenu.listIcon, Tokens.Radius.listIcon, badge = model.badge(app.key))
+        AppIcon(app.icon, Tokens.StartMenu.listIcon, Tokens.Radius.listIcon, badge = model.badge(app.key), glowing = new)
         BasicText(
             highlighted(app.label, row.matched),
-            Modifier.weight(1f),
+            Modifier.weight(1f).spokenAs(spoken),
             style = AeroText.row,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -264,6 +267,9 @@ private fun AppRow(
         if (searching) BasicText(stringResource(model.categoryOf(app).label), style = AeroText.small)
     }
 }
+
+/** Đặt lời đọc ngay trên chữ, để trình đọc màn hình vẫn đọc cả số thông báo và danh mục trong cùng dòng. */
+private fun Modifier.spokenAs(text: String?) = if (text != null) semantics { contentDescription = text } else this
 
 private fun highlighted(name: String, matched: List<Int>) = buildAnnotatedString {
     append(name)
@@ -277,7 +283,10 @@ private fun Groups(menu: StartMenuModel, modifier: Modifier) {
     Column(modifier.width(Tokens.StartMenu.categoryWidth)) {
         for (group in StartGroup.entries) {
             val chosen = group == menu.group
-            Box(
+            val name = stringResource(group.label)
+            val hint = menu.hintsNew(group)
+            val spoken = if (hint) stringResource(R.string.start_new_in_group, name) else null
+            Row(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
@@ -285,16 +294,31 @@ private fun Groups(menu: StartMenuModel, modifier: Modifier) {
                     .semantics { selected = chosen }
                     .press(role = Role.Tab) { menu.group = group }
                     .padding(horizontal = Tokens.StartMenu.rowEnd),
-                contentAlignment = Alignment.CenterStart,
+                horizontalArrangement = Arrangement.spacedBy(Tokens.NewApp.dotGap),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 BasicText(
-                    stringResource(group.label),
+                    name,
+                    Modifier.weight(1f).spokenAs(spoken),
                     style = if (chosen) AeroText.bodyStrong else AeroText.body,
                     maxLines = 1,
                 )
+                if (hint) NewDot()
             }
         }
     }
+}
+
+/** Chấm sáng báo nhóm có app mới cài. */
+@Composable
+private fun NewDot() {
+    val radius = Tokens.NewApp.dot / 2
+    Box(
+        Modifier
+            .size(Tokens.NewApp.dot)
+            .glow(Tokens.NewApp.dotGlow, radius)
+            .background(Tokens.NewApp.dotFill, RoundedCornerShape(radius)),
+    )
 }
 
 /**

@@ -386,6 +386,93 @@ class LauncherModelTest {
         assertEquals(model.layout.startPins, runBlocking { store.layout() }!!.startPins)
     }
 
+    /** Giả như vừa cài thêm các app này, app sau mới hơn app trước. */
+    private fun install(vararg names: String) {
+        catalog.apps.value = Sample.apps(names.associateWith { time += 1000; time })
+        settle()
+    }
+
+    private fun LauncherModel.newNames() = newApps.map { it.label }
+
+    @Test
+    fun `app moi dung ngay duoi app ghim trong nhom Hay dung`() {
+        val model = model()
+        model.openStart()
+        fun names() = model.start.rows.map { it.app.label }
+        val before = names()
+        assertTrue("App có sẵn không phải là mới", model.newApps.isEmpty())
+
+        install("Netflix", "Tài liệu", "CapCut")
+        assertEquals(listOf("CapCut", "Tài liệu", "Netflix"), model.newNames())
+        assertEquals("Hai app mới nhất, còn lại như cũ", before.take(2) + listOf("CapCut", "Tài liệu") + before.subList(2, 7), names())
+        assertEquals(listOf(true, true, false), model.start.rows.take(3).map { it.pinned })
+
+        model.pin(Sample.key("CapCut"), PinPlace.Start)
+        assertEquals("App mới đã ghim thì không lặp lại", before.take(2) + listOf("CapCut", "Tài liệu", "Netflix"), names().take(5))
+        assertEquals(9, names().distinct().size)
+
+        model.open(Sample.key("Tài liệu"))
+        model.openStart()
+        assertEquals("Mở lần đầu là hết mới", listOf("CapCut", "Netflix"), model.newNames())
+        assertFalse("Tài liệu" in names())
+
+        model.change(model.settings.copy(highlightNew = false))
+        assertTrue(model.newApps.isEmpty())
+        assertFalse("Netflix" in names())
+    }
+
+    @Test
+    fun `app moi khong doi thu tu trong nhom va khi tim`() {
+        val model = model()
+        val work = StartGroup.Category(AppCategory.Work)
+        fun orders(): List<List<String>> {
+            model.openStart()
+            return listOf<StartMenuModel.() -> Unit>({ group = work }, { group = StartGroup.All }, { type("t") }).map { show ->
+                model.start.show()
+                model.start.rows.map { it.app.label }
+            }
+        }
+        val before = orders()
+        install("Netflix", "Tài liệu")
+        assertEquals(before, orders())
+    }
+
+    @Test
+    fun `nhom co app moi thi co cham`() {
+        val model = model()
+        model.openStart()
+        val work = StartGroup.Category(AppCategory.Work)
+        val play = StartGroup.Category(AppCategory.Fun)
+        fun hints() = StartGroup.entries.filter(model.start::hintsNew)
+        assertEquals(emptyList<StartGroup>(), hints())
+        install("Netflix", "Tài liệu")
+        assertEquals(listOf(work, play, StartGroup.All), hints())
+        model.start.group = work
+        assertEquals("Nhóm đang chọn thì không có chấm", listOf(play, StartGroup.All), hints())
+        model.start.group = StartGroup.All
+        assertEquals(listOf(work, play), hints())
+        model.setCategory(Sample.key("Netflix"), AppCategory.Work)
+        assertEquals("Theo danh mục người dùng chọn", listOf(work), hints())
+    }
+
+    @Test
+    fun `app moi het moi sau bay ngay du launcher van chay`() {
+        val model = model()
+        install("Netflix")
+        time += Duration.ofDays(7).toMillis()
+        model.openStart()
+        assertEquals(listOf("Netflix"), model.newNames())
+        time += 1
+        model.openStart()
+        assertTrue(model.newApps.isEmpty())
+    }
+
+    @Test
+    fun `app cai truoc lan dau chay thi khong phai la moi`() {
+        catalog.apps.value = Sample.apps(mapOf("Netflix" to time - 1))
+        assertTrue(model().newApps.isEmpty())
+    }
+
     @Test
     fun `vua mo toi da sau app, khong tinh app da ghim`() {
         val model = model()

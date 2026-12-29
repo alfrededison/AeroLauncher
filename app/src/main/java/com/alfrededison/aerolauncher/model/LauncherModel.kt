@@ -9,6 +9,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -20,6 +21,7 @@ import com.alfrededison.aerolauncher.apps.AppCatalog
 import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.apps.AppShortcut
 import com.alfrededison.aerolauncher.apps.PinnedShortcut
+import com.alfrededison.aerolauncher.apps.isNewApp
 import com.alfrededison.aerolauncher.badges.BadgeOwner
 import com.alfrededison.aerolauncher.badges.Badges
 import com.alfrededison.aerolauncher.data.AppCategory
@@ -151,6 +153,19 @@ class LauncherModel(
             .take(Tokens.Taskbar.RECENT_LIMIT)
     }
 
+    /** Mốc để tính app mới. Đọc xong trước khi có [apps]. */
+    private var newAppsSince = Long.MAX_VALUE
+
+    /** Giờ dùng để xét app nào còn mới. Lấy lại mỗi lần mở menu Start và mỗi khi danh sách app đổi. */
+    private var newAppsAt by mutableLongStateOf(0)
+
+    /** App mới cài mà chưa mở, mới nhất đứng đầu. Rỗng khi tắt trong cài đặt. */
+    val newApps: List<AppEntry> by derivedStateOf {
+        if (!settings.highlightNew) return@derivedStateOf emptyList()
+        apps.filter { isNewApp(it.firstInstallTime, usages[it.key]?.lastOpened ?: 0, newAppsSince, newAppsAt) }
+            .sortedByDescending { it.firstInstallTime }
+    }
+
     /** Chưa đọc xong cài đặt thì chưa nạp hình nền, để không nháy qua hình mặc định. */
     var settingsLoaded by mutableStateOf(false)
         private set
@@ -180,9 +195,12 @@ class LauncherModel(
             settingsLoaded = true
             settingsRead.complete()
             catalog.start()
+            val launcher = context.packageManager.getPackageInfo(context.packageName, 0)
+            newAppsSince = store.newAppsSince(launcher.firstInstallTime, now())
             store.usages().forEach { usages[it.key] = it }
             val saved = store.layout()
             catalog.apps.filterNotNull().collect { list ->
+                newAppsAt = now()
                 apps = list
                 if (ready) dropUninstalled() else open(saved)
             }
@@ -351,6 +369,7 @@ class LauncherModel(
     // Bảng và menu
 
     fun openStart(pick: Boolean = false) {
+        newAppsAt = now()
         start.reset(if (pick) StartGroup.All else StartGroup.Frequent)
         panel = Panel.Start(pick)
         overview = false

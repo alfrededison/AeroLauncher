@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
@@ -55,6 +56,19 @@ class LauncherStore(private val dao: LauncherDao, private val preferences: DataS
         }
         return first
     }
+
+    /**
+     * Lần đầu chạy bản launcher biết làm nổi app mới. Chưa có thì lấy [now] và lưu lại.
+     * Mốc cũ hơn [launcherInstalled] là của máy trước, theo bản sao lưu của Google sang, nên phải lấy lại.
+     */
+    suspend fun newAppsSince(launcherInstalled: Long, now: Long): Long {
+        var since = now
+        preferences.edit {
+            since = it[Keys.newAppsSince]?.takeIf { saved -> saved >= launcherInstalled } ?: now
+            it[Keys.newAppsSince] = since
+        }
+        return since
+    }
 }
 
 private object Keys {
@@ -72,9 +86,11 @@ private object Keys {
     val autoOpen = booleanPreferencesKey("auto_open")
     val bestAtBottom = booleanPreferencesKey("best_at_bottom")
     val letterOrder = stringPreferencesKey("letter_order")
+    val highlightNew = booleanPreferencesKey("highlight_new")
     val showLabels = booleanPreferencesKey("show_labels")
     val showBadges = booleanPreferencesKey("show_badges")
     val askedHome = booleanPreferencesKey("asked_home")
+    val newAppsSince = longPreferencesKey("new_apps_since")
 }
 
 private fun MutablePreferences.put(settings: Settings) {
@@ -92,6 +108,7 @@ private fun MutablePreferences.put(settings: Settings) {
     this[Keys.autoOpen] = settings.autoOpen
     this[Keys.bestAtBottom] = settings.bestAtBottom
     this[Keys.letterOrder] = settings.letterOrder.name
+    this[Keys.highlightNew] = settings.highlightNew
     this[Keys.showLabels] = settings.showLabels
     this[Keys.showBadges] = settings.showBadges
 }
@@ -116,6 +133,7 @@ private fun Preferences.toSettings(): Settings {
         autoOpen = this[Keys.autoOpen] ?: default.autoOpen,
         bestAtBottom = this[Keys.bestAtBottom] ?: default.bestAtBottom,
         letterOrder = this[Keys.letterOrder]?.let { enumOrNull(it) } ?: default.letterOrder,
+        highlightNew = this[Keys.highlightNew] ?: default.highlightNew,
         showLabels = this[Keys.showLabels] ?: default.showLabels,
         showBadges = this[Keys.showBadges] ?: default.showBadges,
     )

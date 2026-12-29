@@ -20,6 +20,8 @@ class AppEntry(
     label: String,
     /** Đoán từ thông tin của app, dùng khi người dùng chưa tự chọn danh mục. */
     val guessedCategory: AppCategory,
+    /** Lúc cài lần đầu. Cập nhật app thì không đổi, gỡ rồi cài lại thì tính lại. */
+    val firstInstallTime: Long,
 ) {
     val name = SearchName(label)
     val label: String get() = name.display

@@ -460,6 +460,9 @@ private fun SearchTab(settings: Settings, onChange: (Settings) -> Unit) {
     ToggleRow(R.string.search_bottom, stringResource(R.string.search_bottom_note), settings.bestAtBottom) {
         onChange(settings.copy(bestAtBottom = it))
     }
+    ToggleRow(R.string.search_new, stringResource(R.string.search_new_note, Tokens.NewApp.DAYS), settings.highlightNew) {
+        onChange(settings.copy(highlightNew = it))
+    }
     BasicText(
         stringResource(R.string.search_category_note),
         Modifier.padding(top = Tokens.SettingsSheet.sectionTop),

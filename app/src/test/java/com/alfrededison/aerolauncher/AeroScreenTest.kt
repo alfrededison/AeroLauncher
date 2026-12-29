@@ -292,6 +292,70 @@ class AeroScreenTest {
     }
 
     @Test
+    fun `app moi cai co quang sang toi khi mo`() {
+        start.performClick()
+        compose.runOnUiThread {
+            now += 10_000
+            catalog.apps.value = Sample.apps(mapOf("Tài liệu" to now - 2, "Netflix" to now - 1))
+        }
+        compose.onNodeWithContentDescription("Netflix, mới cài").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Tài liệu, mới cài").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Giải trí, có app mới").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Tất cả, có app mới").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Hay dùng, có app mới").assertDoesNotExist()
+        assertTrue(top("Spotify") < top("Netflix") && top("Netflix") < top("Tài liệu") && top("Tài liệu") < top("Zalo"))
+        capture("22b-app-moi")
+
+        compose.onNodeWithText("Công việc").performClick()
+        compose.onNodeWithContentDescription("Công việc, có app mới").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Tài liệu, mới cài").assertIsDisplayed()
+        capture("22c-nhom-co-app-moi")
+        compose.runOnUiThread { model.start.type("net") }
+        compose.waitForIdle()
+        capture("22d-tim-app-moi")
+        compose.onNodeWithContentDescription("Netflix, mới cài").performClick()
+        assertEquals(listOf(Sample.key("Netflix")), catalog.launched)
+
+        start.performClick()
+        compose.onNodeWithContentDescription("Netflix, mới cài").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Giải trí, có app mới").assertDoesNotExist()
+        compose.runOnUiThread {
+            model.openSettings()
+            model.settingsTab = SettingsTab.Search
+        }
+        val switch = compose.onNodeWithContentDescription("Làm nổi app mới cài")
+        switch.assertIsOn()
+        compose.onNodeWithText("Tới khi mở lần đầu hoặc hết 7 ngày").assertIsDisplayed()
+        capture("22e-cai-dat")
+        switch.performClick()
+        start.performClick()
+        compose.onNodeWithContentDescription("Tài liệu, mới cài").assertDoesNotExist()
+    }
+
+    @Test
+    fun `quang sang chi nam ngoai icon`() {
+        // Icon trong suốt, để thấy ngay nếu quầng sáng lọt vào bên trong
+        fun apps(installed: Map<String, Long>) = Sample.apps(installed).onEach { it.icon = null }
+        fun shot(name: String, installed: Map<String, Long>): Bitmap {
+            compose.runOnUiThread { catalog.apps.value = apps(installed) }
+            return capture(name)
+        }
+        start.performClick()
+        compose.onNodeWithText("Công việc").performClick()
+        now += 10_000
+        val plain = shot("22f-khung-trong", emptyMap())
+        val lit = shot("22g-khung-trong-sang", mapOf("Tài liệu" to now - 1))
+        val row = compose.onNodeWithText("Tài liệu").getBoundsInRoot()
+        val x = (row.left + 25.dp).toPx().toInt()
+        fun change(down: Int): Int {
+            val y = (row.top + down.dp).toPx().toInt()
+            return distance(plain.getPixel(x, y), lit.getPixel(x, y))
+        }
+        assertTrue("Sáng ngay trên icon", change(4) > 100)
+        for (down in listOf(8, 12, 24, 36, 40)) assertEquals("Bên trong icon giữ nguyên, cách đỉnh dòng $down dp", 0, change(down))
+    }
+
+    @Test
     fun `doi bang chu cai giua ABC va QWERTY`() {
         start.performClick()
         assertTrue(leftOf('A') < leftOf('S') || top("A") < top("S"))

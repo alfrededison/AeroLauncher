@@ -33,12 +33,21 @@ import com.alfrededison.aerolauncher.design.Tokens
 
 /**
  * Icon của app trong khung vuông bo góc, viền sáng mảnh. Icon chưa nạp xong thì để khung trống.
- * [badge] là số thông báo, 0 thì không hiện.
+ * [badge] là số thông báo, 0 thì không hiện. [glowing] là có quầng sáng bao quanh, dành cho app mới cài.
  */
 @Composable
-fun AppIcon(icon: ImageBitmap?, size: Dp, radius: Dp, modifier: Modifier = Modifier, badge: Int = 0) {
+fun AppIcon(
+    icon: ImageBitmap?,
+    size: Dp,
+    radius: Dp,
+    modifier: Modifier = Modifier,
+    badge: Int = 0,
+    glowing: Boolean = false,
+) {
+    val glow = if (glowing) Modifier.glow(Tokens.NewApp.iconGlow, radius) else Modifier
+    val rim = if (glowing) Tokens.NewApp.iconRim else Tokens.Desktop.iconGlyphRim
     Box(
-        modifier.size(size).drawWithCache {
+        modifier.size(size).then(glow).drawWithCache {
             val image = icon?.let {
                 val bitmap = it.asAndroidBitmap()
                 val shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
@@ -53,7 +62,7 @@ fun AppIcon(icon: ImageBitmap?, size: Dp, radius: Dp, modifier: Modifier = Modif
             onDrawBehind {
                 if (image != null) drawRoundRect(image, cornerRadius = corner)
                 drawRoundRect(
-                    Tokens.Desktop.iconGlyphRim,
+                    rim,
                     topLeft = Offset(line / 2, line / 2),
                     size = rimSize,
                     cornerRadius = rimCorner,
