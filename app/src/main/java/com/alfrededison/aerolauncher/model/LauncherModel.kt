@@ -36,6 +36,7 @@ import com.alfrededison.aerolauncher.layout.DesktopFactory
 import com.alfrededison.aerolauncher.layout.DesktopItem
 import com.alfrededison.aerolauncher.layout.ItemContent
 import com.alfrededison.aerolauncher.layout.Layout
+import com.alfrededison.aerolauncher.layout.PinPlace
 import com.alfrededison.aerolauncher.layout.arrange
 import com.alfrededison.aerolauncher.layout.fitTo
 import com.alfrededison.aerolauncher.layout.place
@@ -197,10 +198,9 @@ class LauncherModel(
     }
 
     private fun open(saved: Layout?) {
-        val first = saved ?: firstLayout()
+        val first = (saved ?: firstLayout()).fitPins()
         lastId = (first.desktops.map { it.id } + first.items.map { it.id }).maxOrNull() ?: 0
-        // Bản cũ cho ghim nhiều hơn
-        layout = first.copy(pins = first.pins.take(Tokens.Taskbar.MAX_PINNED))
+        layout = first
         desktop.jump(first.desktops.size, 0)
         ready = true
         if (saved == null) update(first)
@@ -216,7 +216,7 @@ class LauncherModel(
             val cell = iconCell(row = index * Tokens.Grid.ICON_HALF_ROWS)
             DesktopItem(index + 1L, main.id, cell, ItemContent.App(key))
         }
-        return Layout(listOf(main), icons, catalog.defaultPins().take(Tokens.Taskbar.MAX_PINNED))
+        return Layout(listOf(main), icons, catalog.defaultPins())
     }
 
     private fun iconCell(row: Int = 0) = Cell(0, row, 1, Tokens.Grid.ICON_HALF_ROWS)
@@ -251,9 +251,9 @@ class LauncherModel(
                 is ItemContent.Widget -> widgets.isInstalled(content.provider) || catalog.isInstalled(content.provider)
             }
         }
-        val pins = layout.pins.filter { app(it) != null || catalog.isInstalled(it) }
-        if (items.size == layout.items.size && pins.size == layout.pins.size) return
-        update(layout.copy(items = items, pins = pins))
+        fun List<AppKey>.installed() = filter { app(it) != null || catalog.isInstalled(it) }
+        val next = layout.copy(items = items, pins = layout.pins.installed(), startPins = layout.startPins.installed())
+        if (next != layout) update(next)
     }
 
     // App
@@ -449,39 +449,42 @@ class LauncherModel(
         undo()
     }
 
-    // Taskbar
+    // App ghim
 
-    fun isPinned(key: AppKey) = app(key)?.key in pinnedApps().map { it.key }
+    fun isPinned(key: AppKey, place: PinPlace = PinPlace.Taskbar) = app(key)?.key in pinnedApps(place).map { it.key }
 
-    fun pinnedApps(): List<AppEntry> = layout.pins.mapNotNull(::app)
+    fun pinnedApps(place: PinPlace = PinPlace.Taskbar): List<AppEntry> = layout.pinsAt(place).mapNotNull(::app).distinct()
 
-    fun pin(key: AppKey) {
+    fun pin(key: AppKey, place: PinPlace = PinPlace.Taskbar) {
         val app = app(key) ?: return
         holdMenu = null
         when {
-            isPinned(key) -> say(text(R.string.notice_already_pinned, app.label))
-            layout.pins.size >= Tokens.Taskbar.MAX_PINNED ->
-                say(text(R.string.notice_pins_full, Tokens.Taskbar.MAX_PINNED))
+            isPinned(key, place) -> say(text(place.alreadyPinned, app.label))
+            layout.pinsAt(place).size >= place.limit -> say(text(place.full, place.limit))
             else -> {
-                update(layout.copy(pins = layout.pins + app.key))
-                say(text(R.string.notice_pinned, app.label), undo = { update(layout.copy(pins = layout.pins - app.key)) })
+                update(layout.withPins(place, layout.pinsAt(place) + app.key))
+                say(
+                    text(R.string.notice_pinned, app.label),
+                    undo = { update(layout.withPins(place, layout.pinsAt(place) - app.key)) },
+                )
             }
         }
     }
 
-    fun unpin(key: AppKey) {
+    fun unpin(key: AppKey, place: PinPlace = PinPlace.Taskbar) {
         val app = app(key) ?: return
-        val index = layout.pins.indexOfFirst { app(it)?.key == app.key }
+        val index = layout.pinsAt(place).indexOfFirst { app(it)?.key == app.key }
         holdMenu = null
         if (index < 0) return
-        val pinned = layout.pins[index]
-        update(layout.copy(pins = layout.pins - pinned))
+        val pinned = layout.pinsAt(place)[index]
+        update(layout.withPins(place, layout.pinsAt(place) - pinned))
         say(
             text(R.string.notice_unpinned, app.label),
             undo = {
-                if (pinned !in layout.pins && layout.pins.size < Tokens.Taskbar.MAX_PINNED) {
-                    val pins = layout.pins.toMutableList().apply { add(index.coerceAtMost(size), pinned) }
-                    update(layout.copy(pins = pins))
+                val now = layout.pinsAt(place)
+                if (pinned !in now && now.size < place.limit) {
+                    val pins = now.toMutableList().apply { add(index.coerceAtMost(size), pinned) }
+                    update(layout.withPins(place, pins))
                 }
             },
         )
@@ -849,3 +852,15 @@ class LauncherModel(
 }
 
 private fun Layout.widgetIds(): Set<Int> = items.mapNotNull { it.widget?.appWidgetId }.toSet()
+
+private val PinPlace.alreadyPinned: Int
+    @StringRes get() = when (this) {
+        PinPlace.Taskbar -> R.string.notice_already_pinned
+        PinPlace.Start -> R.string.notice_already_pinned_start
+    }
+
+private val PinPlace.full: Int
+    @StringRes get() = when (this) {
+        PinPlace.Taskbar -> R.string.notice_pins_full
+        PinPlace.Start -> R.string.notice_pins_full_start
+    }

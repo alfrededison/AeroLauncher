@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -118,9 +119,23 @@ private fun AppList(
         contentPadding = PaddingValues(Tokens.StartMenu.panePadding),
         reverseLayout = menu.searching && model.settings.bestAtBottom,
     ) {
-        items(rows, key = { it.app.key.toString() }) { row ->
-            AppRow(model, menu, row, onHaptic)
+        itemsIndexed(rows, key = { _, it -> it.app.key.toString() }) { index, row ->
+            AppRow(model, menu, row, onHaptic, Modifier.lineAbove(!row.pinned && rows.getOrNull(index - 1)?.pinned == true))
         }
+    }
+}
+
+/** Vạch ngăn app ghim với app hay dùng. */
+private fun Modifier.lineAbove(shown: Boolean) = if (!shown) {
+    this
+} else {
+    drawBehind {
+        val side = Tokens.StartMenu.rowStart.toPx()
+        drawRect(
+            Tokens.StartMenu.pinnedLine,
+            Offset(side, 0f),
+            Size(size.width - side * 2, Tokens.Control.borderWidth.toPx()),
+        )
     }
 }
 
@@ -130,10 +145,11 @@ private fun AppRow(
     menu: StartMenuModel,
     row: StartRow,
     onHaptic: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val app = row.app
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .height(if (row.best) Tokens.StartMenu.bestRowHeight else Tokens.StartMenu.rowHeight)
             .plateIf(row.best, Tokens.Radius.button, Tokens.StartMenu.rowBest)

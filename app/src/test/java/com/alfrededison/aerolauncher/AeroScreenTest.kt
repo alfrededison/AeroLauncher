@@ -191,6 +191,15 @@ class AeroScreenTest {
         compose.onNodeWithText("Đã ghim Techcombank").assertIsDisplayed()
         compose.onNodeWithText("Hoàn tác").performClick()
         assertEquals(1, model.layout.pins.size)
+
+        compose.onNodeWithText("Techcombank").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(500)
+        compose.onRoot().performTouchInput { up() }
+        compose.onNodeWithText("Ghim vào menu Start").performClick()
+        compose.onNodeWithText("Hay dùng").performClick()
+        compose.waitForIdle()
+        capture("05c-ghim-start")
+        assertTrue(top("Techcombank") < top("Zalo"))
     }
 
     @Test
@@ -207,7 +216,7 @@ class AeroScreenTest {
         capture("20b-en-tim")
         press(center("MB Bank"))
         compose.onRoot().performTouchInput { up() }
-        compose.onNodeWithText("Pin to taskbar").assertIsDisplayed()
+        compose.onNodeWithText("Pin to Start menu").assertIsDisplayed()
         capture("20c-en-giu-app")
         for ((index, tab) in SettingsTab.entries.withIndex()) {
             compose.runOnUiThread {
@@ -225,6 +234,8 @@ class AeroScreenTest {
     fun `ngon ngu chua dich thi dung tieng Anh`() {
         compose.onNodeWithContentDescription("Open app list").assertIsDisplayed()
     }
+
+    private fun top(text: String) = compose.onNodeWithText(text).getBoundsInRoot().top
 
     // Desktop
 

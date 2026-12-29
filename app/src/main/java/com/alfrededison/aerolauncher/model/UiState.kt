@@ -27,8 +27,13 @@ sealed interface StartGroup {
     }
 }
 
-/** Một dòng trong danh sách app. [best] là kết quả tốt nhất khi đang tìm. */
-data class StartRow(val app: AppEntry, val matched: List<Int>, val best: Boolean)
+/** Một dòng trong danh sách app. [best] là kết quả tốt nhất khi đang tìm, [pinned] là app ghim đầu nhóm Hay dùng. */
+data class StartRow(
+    val app: AppEntry,
+    val matched: List<Int> = emptyList(),
+    val best: Boolean = false,
+    val pinned: Boolean = false,
+)
 
 /** Menu hiện khi giữ. [anchor] là chỗ ngón tay, px. */
 sealed interface HoldMenu {

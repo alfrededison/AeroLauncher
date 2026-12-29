@@ -35,6 +35,7 @@ import com.alfrededison.aerolauncher.desktop.DesktopGeometry
 import com.alfrededison.aerolauncher.glass.GlassCorners
 import com.alfrededison.aerolauncher.glass.GlassStyle
 import com.alfrededison.aerolauncher.glass.GlassSurface
+import com.alfrededison.aerolauncher.layout.PinPlace
 import com.alfrededison.aerolauncher.model.HoldMenu
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.model.label
@@ -163,6 +164,11 @@ private fun appRows(model: LauncherModel, menu: HoldMenu.App): List<MenuRow> {
             MenuRow(stringResource(R.string.menu_unpin), Glyphs.unpin, separated = true) { model.unpin(menu.key) }
         } else {
             MenuRow(stringResource(R.string.menu_pin), Glyphs.pin, separated = true) { model.pin(menu.key) }
+        },
+        if (model.isPinned(menu.key, PinPlace.Start)) {
+            MenuRow(stringResource(R.string.menu_unpin_start), Glyphs.unpin) { model.unpin(menu.key, PinPlace.Start) }
+        } else {
+            MenuRow(stringResource(R.string.menu_pin_start), Glyphs.pin) { model.pin(menu.key, PinPlace.Start) }
         },
         if (item != null) {
             MenuRow(stringResource(R.string.menu_remove), Glyphs.trash) { model.remove(item) }

@@ -11,7 +11,7 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-/** Bản sao bố cục dạng JSON: các desktop, các ô và app ghim. */
+/** Bản sao bố cục dạng JSON: các desktop, các ô và app ghim. File cũ không có `startPins`. */
 object Backup {
     private const val VERSION = 1
 
@@ -21,6 +21,7 @@ object Backup {
         .put("desktops", layout.desktops.toJson { JSONObject().put("id", it.id).put("name", it.name) })
         .put("items", layout.items.toJson(::itemToJson))
         .put("pins", layout.pins.toJson(::keyToJson))
+        .put("startPins", layout.startPins.toJson(::keyToJson))
         .toString(2)
 
     /** Trả về null khi file không phải bản sao lưu đọc được. */
@@ -36,7 +37,8 @@ object Backup {
             items.map { it.id }.toSet().size == items.size &&
             items.all { it.desktop in ids && it.cell.width > 0 && it.cell.height > 0 }
         if (sound) {
-            Layout(desktops, items, root.getJSONArray("pins").map(::keyFromJson).distinct().take(Tokens.Taskbar.MAX_PINNED))
+            val startPins = root.optJSONArray("startPins")?.map(::keyFromJson).orEmpty()
+            Layout(desktops, items, root.getJSONArray("pins").map(::keyFromJson), startPins).fitPins()
         } else {
             null
         }
