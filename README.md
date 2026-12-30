@@ -45,12 +45,25 @@ A desktop-style home screen for Android: icons and widgets across several deskto
 ### Notification counts on icons
 
 - Icons on the desktop, the taskbar and the Start menu show how many notifications are waiting.
-- This only works if you allow it. The launcher only counts notifications and never stores what they say.
+- This only works if you allow it. Counting never stores what the notifications say.
 
 <p align="center">
   <img src="docs/images/search.webp" width="30%" alt="Search results after tapping the letter M">
   <img src="docs/images/qwerty-keys.webp" width="30%" alt="Letter keys in QWERTY order, on the Dusk wallpaper">
   <img src="docs/images/notification-counts.webp" width="30%" alt="Notification counts on icons">
+</p>
+
+### Notification history
+
+- Reread notifications from the last 7 days, even ones you have dismissed, sorted by day or grouped by app. Tap one to open its app.
+- Off until you turn it on: settings, **Desktop** tab, **Keep notification history**. Then tap **Notification history** at the bottom of the Start menu.
+- Opening it always asks for your fingerprint, face or screen lock, and it locks again as soon as you leave the launcher.
+- The history stays on this phone and is never part of a backup. Turning it off deletes everything. Notifications from Private Space are never kept.
+
+<p align="center">
+  <img src="docs/images/notification-history-button.webp" width="30%" alt="Start menu with the Notification history button">
+  <img src="docs/images/notification-history.webp" width="30%" alt="Notification history sorted by day">
+  <img src="docs/images/notification-history-by-app.webp" width="30%" alt="Notification history grouped by app">
 </p>
 
 ### Appearance

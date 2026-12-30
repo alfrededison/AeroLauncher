@@ -1,9 +1,12 @@
 package com.alfrededison.aerolauncher.model
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.database.SQLException
 import android.graphics.ImageDecoder
 import android.graphics.Rect
 import android.net.Uri
+import android.util.Log
 import androidx.annotation.DrawableRes
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
@@ -34,6 +37,8 @@ import com.alfrededison.aerolauncher.data.WallpaperChoice
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.desktop.DesktopGeometry
 import com.alfrededison.aerolauncher.desktop.DesktopState
+import com.alfrededison.aerolauncher.history.NoteRow
+import com.alfrededison.aerolauncher.history.NotificationHistory
 import com.alfrededison.aerolauncher.layout.AppKey
 import com.alfrededison.aerolauncher.layout.Cell
 import com.alfrededison.aerolauncher.layout.Desktop
@@ -58,7 +63,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -76,6 +83,12 @@ interface LauncherActions {
     /** Kéo bảng thông báo và cài đặt nhanh của máy xuống. False nếu máy không cho. */
     fun openNotifications(): Boolean
 
+    /**
+     * Hỏi vân tay, khuôn mặt hoặc mã khóa của máy, đúng thì gọi [LauncherModel.unlocked].
+     * False nếu máy chưa đặt khóa màn hình.
+     */
+    fun unlock(): Boolean
+
     /** Id của widget đang chờ người dùng cho phép hoặc cấu hình. */
     val pendingWidgetId: Int?
 }
@@ -90,6 +103,7 @@ class LauncherModel(
     private val catalog: AppCatalog,
     val widgets: Widgets,
     private val badges: Badges,
+    val noteHistory: NotificationHistory,
     private val store: LauncherStore,
     private val scope: CoroutineScope,
     private val now: () -> Long = System::currentTimeMillis,
@@ -346,6 +360,49 @@ class LauncherModel(
         }
         change(settings.copy(highlightNew = on))
     }
+
+    fun keepHistory(on: Boolean) {
+        noteHistory.keep(on) { say(text(R.string.notice_history_failed), NoticeMark.Error) }
+        if (on && !badges.allowed) askNotificationAccess()
+    }
+
+    fun askNotificationAccess() {
+        actions?.askNotificationAccess()
+    }
+
+    fun historyNotes(): Flow<List<NoteRow>> = noteHistory.notes().catch { e ->
+        if (e !is SQLException) throw e
+        Log.w("AeroHistory", "Không đọc được lịch sử thông báo", e)
+        lockHistory()
+        say(text(R.string.notice_history_failed), NoticeMark.Error)
+    }
+
+    fun openHistory() {
+        if (actions?.unlock() == false) say(text(R.string.notice_no_lock), NoticeMark.Error)
+    }
+
+    /** Người dùng vừa mở khóa để xem lịch sử thông báo. */
+    fun unlocked() {
+        holdMenu = null
+        overview = false
+        stopEditing()
+        panel = Panel.History
+    }
+
+    /** Rời launcher là khóa lại. */
+    fun lockHistory() {
+        if (panel == Panel.History) closePanel()
+    }
+
+    /** Thông báo có thể đến từ phần của hệ thống, không có trong danh sách app. */
+    fun labelOf(owner: BadgeOwner): String = appOf(owner)?.label ?: try {
+        val packages = context.packageManager
+        packages.getApplicationLabel(packages.getApplicationInfo(owner.packageName, 0)).toString()
+    } catch (_: PackageManager.NameNotFoundException) {
+        owner.packageName
+    }
+
+    fun appOf(owner: BadgeOwner): AppEntry? = appsByPackage[owner.packageName to owner.user]?.firstOrNull()
 
     fun openNotifications() {
         if (actions?.openNotifications() == false) say(text(R.string.notice_no_shade), NoticeMark.Error)

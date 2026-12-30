@@ -78,6 +78,7 @@ class StorageTest {
             highlightNew = false,
             showLabels = false,
             showBadges = false,
+            historyGrouping = HistoryGrouping.App,
         )
         store.saveSettings(settings)
         assertEquals(settings, store.settings())

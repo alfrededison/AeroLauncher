@@ -7,6 +7,7 @@ import com.alfrededison.aerolauncher.FakeWidgets
 import com.alfrededison.aerolauncher.Sample
 import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.data.AppUsage
+import com.alfrededison.aerolauncher.history.NotificationHistory
 import com.alfrededison.aerolauncher.layout.AppKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +52,8 @@ class SortModelTest {
                     .map { if (it.key == vietmap) it.copy(category = AppCategory.Travel) else it },
             )
         }
-        model = LauncherModel(context, catalog, FakeWidgets(), FakeBadges(), store, scope) { TIME }
+        val history = NotificationHistory(Sample.historyDao(context), store, scope) { TIME }
+        model = LauncherModel(context, catalog, FakeWidgets(), FakeBadges(), history, store, scope) { TIME }
         waitFor { model.ready }
         model.openSort()
     }
