@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -490,13 +491,14 @@ private fun DesktopTab(model: LauncherModel) {
     ToggleRow(R.string.desktop_labels, null, model.settings.showLabels) {
         model.change(model.settings.copy(showLabels = it))
     }
+    GroupLine()
     ToggleRow(
         R.string.desktop_badges,
         stringResource(if (model.badgesAllowed) R.string.desktop_badges_note else R.string.desktop_badges_ask),
         model.settings.showBadges && model.badgesAllowed,
         model::showBadges,
     )
-    GroupLine()
+    Spacer(Modifier.height(Tokens.SettingsSheet.groupLineGap))
     ToggleRow(
         R.string.history_keep,
         if (model.badgesAllowed || model.noteHistory.on) {
