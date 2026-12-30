@@ -31,7 +31,9 @@ import com.alfrededison.aerolauncher.layout.ShortcutKey
 import com.alfrededison.aerolauncher.perf.Load
 import com.alfrededison.aerolauncher.perf.Metric
 import com.alfrededison.aerolauncher.perf.Performance
+import com.alfrededison.aerolauncher.perf.Session
 import com.alfrededison.aerolauncher.perf.SessionRecorder
+import com.alfrededison.aerolauncher.perf.Stats
 import com.alfrededison.aerolauncher.widgets.WidgetRequest
 import com.alfrededison.aerolauncher.widgets.isBuiltIn
 import java.io.File
@@ -963,6 +965,18 @@ class LauncherModelTest {
         use("Zalo", 30, Load(90, 90))
         assertEquals(before, perf.loads)
         assertEquals("Tắt rồi vẫn xem được lần cũ", 2, model.last(Metric.Cpu).size)
+    }
+
+    @Test
+    fun `chi doc lich su theo app khi mo bang Hieu nang`() {
+        val chrome = Session(Sample.key("Chrome"), time - 60_000, time, Stats(50, 90), null, partial = false, List(60) { 50 }, List(60) { null })
+        runBlocking { store.sessions(listOf(chrome), time) }
+        val model = model()
+        settle()
+        assertEquals("Khởi động thì chưa cần tới", 0, model.last(Metric.Cpu).size)
+        model.openPerformance(Metric.Cpu)
+        settle()
+        assertEquals(listOf("Chrome" to 50), model.last(Metric.Cpu))
     }
 
     private fun LauncherModel.last(metric: Metric) = lastSessions(metric).map { it.app.label to it.session.stats(metric)?.average }

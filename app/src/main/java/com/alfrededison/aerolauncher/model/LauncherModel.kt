@@ -286,7 +286,6 @@ class LauncherModel(
             val launcher = context.packageManager.getPackageInfo(context.packageName, 0)
             newAppsSince = store.newAppsSince(launcher.firstInstallTime, now())
             store.usages().forEach { usages[it.key] = it }
-            sessions = store.sessions(emptyList(), now())
             val saved = store.layout()
             catalog.apps.filterNotNull().collect { list ->
                 newAppsAt = now()
@@ -567,6 +566,8 @@ class LauncherModel(
         byApp = false
         historyApp = null
         panel = Panel.Performance
+        // Chỉ bảng này cần lịch sử, nên không đọc lúc khởi động
+        scope.launch { sessions = store.sessions(emptyList(), now()) }
     }
 
     val hasDeviceCare get() = catalog.hasDeviceCare

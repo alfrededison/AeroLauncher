@@ -156,6 +156,11 @@ class PerformanceScreenTest {
 
     private fun open(metric: Metric) {
         compose.runOnUiThread { model.openPerformance(metric) }
+        // Lịch sử đọc ở luồng khác, sau khi bảng mở
+        compose.waitUntil(5_000) {
+            ShadowLooper.idleMainLooper()
+            recorded.isEmpty() || model.lastSessions(Metric.Cpu).isNotEmpty()
+        }
         compose.waitForIdle()
     }
 
