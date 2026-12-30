@@ -190,6 +190,18 @@ class TokensTest {
     }
 
     @Test
+    fun `kinh thong bao dua tren menu khi giu`() {
+        for (chosen in listOf(style, GlassStyle(clear = 0, tint = Tokens.Glass.tints.last(), minTintAlpha = .9f))) {
+            assertColor("#0E1F4C", .845, chosen.tintColor(GlassSurface.Notice))
+        }
+        assertEquals(style.blurDp(GlassSurface.ContextMenu), style.blurDp(GlassSurface.Notice))
+        val menu = style.spectrumStops(GlassSurface.ContextMenu)
+        style.spectrumStops(GlassSurface.Notice).forEachIndexed { i, stop ->
+            assertEquals(menu[i].color.alpha * 1.5, stop.color.alpha.toDouble(), 2.5 / 255)
+        }
+    }
+
+    @Test
     fun `nguoi dung chinh kinh`() {
         assertEquals(.73, GlassStyle(clear = 0).tintColor(GlassSurface.Widget).alpha.toDouble(), ALPHA_EPSILON)
         assertEquals(.9, GlassStyle(clear = 0).tintColor(GlassSurface.StartMenu).alpha.toDouble(), ALPHA_EPSILON)

@@ -1,6 +1,7 @@
 package com.alfrededison.aerolauncher.model
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
 import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.apps.AppShortcut
 import com.alfrededison.aerolauncher.data.AppCategory
@@ -70,9 +71,18 @@ enum class DropZone { Grid, Pin, Remove }
 /** Cạnh đang kéo để đổi cỡ widget. */
 enum class Edge { Left, Top, Right, Bottom }
 
+/** Hình ở đầu thông báo. */
+sealed interface NoticeMark {
+    /** Thông báo nói về một app. Icon có thể nạp xong sau khi thông báo hiện. */
+    class App(val icon: () -> ImageBitmap?) : NoticeMark
+    data object Error : NoticeMark
+    data object Done : NoticeMark
+}
+
 /** Thông báo ngắn. Hết giờ mà không bấm Hoàn tác thì chạy [onExpire]. [removed] là những ô Hoàn tác sẽ trả lại. */
 class Notice(
     val text: String,
+    val mark: NoticeMark,
     val undo: (() -> Unit)? = null,
     val removed: List<DesktopItem> = emptyList(),
     val onExpire: () -> Unit = {},

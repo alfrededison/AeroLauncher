@@ -11,6 +11,8 @@ enum class GlassSurface(
     internal val extraBlur: Int,
     internal val spectrum: List<Stop>,
     internal val maxTint: Float = Tokens.Glass.TINT_MAX,
+    /** Nền cố định, không theo màu kính và độ trong người dùng chọn. */
+    internal val fixedTint: Color? = null,
 ) {
     Widget(0f, 0, Tokens.Glass.widgetSpectrum),
     Taskbar(Tokens.Glass.TASKBAR_EXTRA_TINT, 0, Tokens.Glass.taskbarSpectrum),
@@ -24,6 +26,12 @@ enum class GlassSurface(
         Tokens.Glass.START_MENU_EXTRA_BLUR,
         Tokens.Glass.contextMenuSpectrum,
         Tokens.Glass.CONTEXT_MENU_TINT_MAX,
+    ),
+    Notice(
+        0f,
+        Tokens.Glass.START_MENU_EXTRA_BLUR,
+        Tokens.Glass.noticeSpectrum,
+        fixedTint = Tokens.Glass.noticeTint,
     ),
 }
 
@@ -44,6 +52,7 @@ data class GlassStyle(
     val minTintAlpha: Float = 0f,
 ) {
     fun tintColor(surface: GlassSurface): Color {
+        surface.fixedTint?.let { return it }
         val base = Tokens.Glass.TINT_RANGE * (1 - clear / 100f) + Tokens.Glass.TINT_BASE
         val alpha = (base + surface.extraTint).coerceAtMost(surface.maxTint)
         return tint.copy(alpha = maxOf(alpha, minTintAlpha))
