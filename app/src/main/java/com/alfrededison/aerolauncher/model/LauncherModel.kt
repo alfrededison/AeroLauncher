@@ -342,7 +342,7 @@ class LauncherModel(
     }
 
     fun openNotifications() {
-        if (actions?.openNotifications() == false) say(text(R.string.notice_no_shade))
+        if (actions?.openNotifications() == false) say(text(R.string.notice_no_shade), NoticeMark.Error)
     }
 
     fun categoryOf(app: AppEntry): AppCategory = usages[app.key]?.category ?: app.guessedCategory
@@ -351,7 +351,7 @@ class LauncherModel(
         val app = app(key) ?: return
         saveUsage((usages[app.key] ?: AppUsage(app.key)).copy(category = category))
         holdMenu = null
-        say(text(R.string.notice_category, app.label, text(category.label)))
+        say(text(R.string.notice_category, app.label, text(category.label)), markOf(app))
     }
 
     /** Mức hay dùng của các app, từ 0 đến 9 như dữ liệu mẫu trong `search/sample-apps.json`. */
@@ -374,11 +374,15 @@ class LauncherModel(
             addApp(app.key)
             return
         }
-        if (catalog.launch(app.key, source)) opened(app.key) else say(text(R.string.notice_cannot_open, app.label))
+        if (catalog.launch(app.key, source)) opened(app.key) else say(text(R.string.notice_cannot_open, app.label), markOf(app))
     }
 
     fun open(shortcut: AppShortcut) {
-        if (catalog.launch(shortcut, null)) opened(shortcut.key) else say(text(R.string.notice_cannot_open, shortcut.label))
+        if (catalog.launch(shortcut, null)) {
+            opened(shortcut.key)
+        } else {
+            say(text(R.string.notice_cannot_open, shortcut.label), markOf(ItemContent.App(shortcut.key)))
+        }
     }
 
     /** Mở icon trên desktop. Widget thì tự nhận chạm, không mở theo đường này. */
@@ -390,7 +394,7 @@ class LauncherModel(
                 if (catalog.launch(AppShortcut(content.key.owner, content.key.id, label), source)) {
                     app(content.key.owner)?.let { opened(it.key) }
                 } else {
-                    say(text(R.string.notice_cannot_open, label))
+                    say(text(R.string.notice_cannot_open, label), markOf(content))
                 }
             }
             is ItemContent.Widget -> Unit
@@ -522,6 +526,7 @@ class LauncherModel(
 
     private fun say(
         message: String,
+        mark: NoticeMark = NoticeMark.Done,
         undo: (() -> Unit)? = null,
         removed: List<DesktopItem> = emptyList(),
         onExpire: () -> Unit = { release(removed) },
@@ -529,7 +534,7 @@ class LauncherModel(
         val replaced = notice
         noticeTimer?.cancel()
         // Thay thông báo trước rồi mới bỏ cái cũ, vì cái mới có thể còn giữ cùng một widget hay lối tắt
-        notice = Notice(message, undo, removed, onExpire)
+        notice = Notice(message, mark, undo, removed, onExpire)
         if (editing) editNotice = notice
         replaced?.onExpire?.invoke()
         noticeTimer = scope.launch {
@@ -538,8 +543,23 @@ class LauncherModel(
         }
     }
 
+    private fun markOf(app: AppEntry) = NoticeMark.App { app.icon }
+
+    /** Icon của ô, widget thì lấy icon của app chủ. */
+    private fun markOf(content: ItemContent): NoticeMark {
+        val owner = when (content) {
+            is ItemContent.App -> app(content.key)
+            is ItemContent.Shortcut -> {
+                pinnedShortcuts[content.key]?.icon?.let { icon -> return NoticeMark.App { icon } }
+                app(content.key.owner)
+            }
+            is ItemContent.Widget -> app(content.provider)
+        }
+        return owner?.let(::markOf) ?: NoticeMark.Done
+    }
+
     /** Bỏ thông báo đang hiện. Từ đây không hoàn tác được từ thông báo nữa. */
-    private fun dismissNotice() {
+    fun dismissNotice() {
         val expired = notice ?: return
         // Bỏ thông báo trước, vì các ô nó giữ thì chưa được trả lại
         notice = null
@@ -579,12 +599,13 @@ class LauncherModel(
         val app = app(key) ?: return
         holdMenu = null
         when {
-            isPinned(key, place) -> say(text(place.alreadyPinned, app.label))
-            layout.pinsAt(place).size >= place.limit -> say(text(place.full, place.limit))
+            isPinned(key, place) -> say(text(place.alreadyPinned, app.label), markOf(app))
+            layout.pinsAt(place).size >= place.limit -> say(text(place.full, place.limit), NoticeMark.Error)
             else -> {
                 update(layout.withPins(place, layout.pinsAt(place) + app.key))
                 say(
                     text(R.string.notice_pinned, app.label),
+                    markOf(app),
                     undo = stepBackOr { update(layout.withPins(place, layout.pinsAt(place) - app.key)) },
                 )
             }
@@ -600,6 +621,7 @@ class LauncherModel(
         update(layout.withPins(place, layout.pinsAt(place) - pinned))
         say(
             text(R.string.notice_unpinned, app.label),
+            markOf(app),
             undo = stepBackOr {
                 val now = layout.pinsAt(place)
                 if (pinned !in now && now.size < place.limit) {
@@ -650,7 +672,7 @@ class LauncherModel(
     fun rebindWidget(item: DesktopItem) {
         val widget = item.widget ?: return
         if (!widgets.isInstalled(widget.provider)) {
-            say(text(R.string.notice_widget_gone))
+            say(text(R.string.notice_widget_gone), NoticeMark.Error)
             return
         }
         actions?.bindWidget(WidgetRequest(widget.provider, item.cell.width, item.cell.height, item.id))
@@ -669,13 +691,13 @@ class LauncherModel(
         }
     }
 
-    fun widgetFailed() = say(text(R.string.notice_widget_failed))
+    fun widgetFailed() = say(text(R.string.notice_widget_failed), NoticeMark.Error)
 
     fun configureWidget(item: DesktopItem) {
         item.widget?.takeIf(widgets::canConfigure)?.appWidgetId?.let { actions?.configureWidget(it) }
     }
 
-    fun widgetConfigureFailed() = say(text(R.string.notice_widget_configure_failed))
+    fun widgetConfigureFailed() = say(text(R.string.notice_widget_configure_failed), NoticeMark.Error)
 
     private fun replaceItem(item: DesktopItem) =
         update(layout.copy(items = layout.items.map { if (it.id == item.id) item else it }))
@@ -685,7 +707,7 @@ class LauncherModel(
         val grid = geometry?.grid ?: return false
         val item = DesktopItem(newId(), currentDesktop.id, cell, content)
         val (next, placed) = layout.place(item, desktop.page, grid, factory) ?: run {
-            say(text(R.string.notice_all_full))
+            say(text(R.string.notice_all_full), NoticeMark.Error)
             return false
         }
         editing = true
@@ -695,7 +717,7 @@ class LauncherModel(
         holdMenu = null
         overview = false
         selection = setOf(placed.id)
-        say(text(R.string.notice_added, label))
+        say(text(R.string.notice_added, label), markOf(content))
         return true
     }
 
@@ -722,6 +744,7 @@ class LauncherModel(
         val one = items.singleOrNull()
         say(
             if (one != null) text(R.string.notice_removed, labelOf(one)) else countText(R.plurals.notice_removed_many, items.size),
+            one?.let { markOf(it.content) } ?: NoticeMark.Done,
             undo = stepBackOr { putBack(items) },
             removed = items,
         )
@@ -743,7 +766,7 @@ class LauncherModel(
         desktop.resize(next.desktops.size)
         if (lost.isNotEmpty()) {
             release(lost)
-            say(text(R.string.notice_all_full))
+            say(text(R.string.notice_all_full), NoticeMark.Error)
         }
     }
 
@@ -894,7 +917,7 @@ class LauncherModel(
             items.isEmpty() -> Unit
             zone == DropZone.Remove -> remove(current.grabs.keys)
             zone == DropZone.Pin -> items.single().app?.let(::pin)
-            placed == null -> say(text(R.string.notice_no_room))
+            placed == null -> say(text(R.string.notice_no_room), NoticeMark.Error)
             placed != layout.items -> update(layout.copy(items = placed))
         }
     }
@@ -993,7 +1016,7 @@ class LauncherModel(
             settingsRead.join()
             val name = ownWallpaper.import(uri, wallpaperSize.await())
             if (name == null) {
-                say(text(R.string.notice_wallpaper_failed))
+                say(text(R.string.notice_wallpaper_failed), NoticeMark.Error)
             } else {
                 change(settings.copy(ownWallpapers = settings.ownWallpapers + name))
                 useWallpaper(name)
@@ -1032,12 +1055,13 @@ class LauncherModel(
 
     fun backup(): String = Backup.write(layout)
 
-    fun backupDone(saved: Boolean) = say(text(if (saved) R.string.notice_backup_done else R.string.notice_backup_failed))
+    fun backupDone(saved: Boolean) =
+        if (saved) say(text(R.string.notice_backup_done)) else say(text(R.string.notice_backup_failed), NoticeMark.Error)
 
     fun restore(content: String?) {
         val read = content?.let(Backup::read)
         if (read == null) {
-            say(text(R.string.notice_restore_failed))
+            say(text(R.string.notice_restore_failed), NoticeMark.Error)
             return
         }
         val before = layout

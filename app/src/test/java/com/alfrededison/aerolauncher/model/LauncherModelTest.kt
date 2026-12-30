@@ -134,7 +134,7 @@ class LauncherModelTest {
         assertEquals(blue, model.settings.ownWallpaper)
         assertEquals(WallpaperChoice.Own, model.settings.wallpaper)
         assertEquals(setOf(red, blue), photoFiles())
-        idleMainLooper(6, TimeUnit.SECONDS)
+        idleMainLooper(8, TimeUnit.SECONDS)
         waitFor { photoFiles() == setOf(blue) }
         assertNull(model.notice)
 
@@ -217,7 +217,7 @@ class LauncherModelTest {
         waitMs(9000)
         assertTrue(key in catalog.pinnedShortcuts.value)
         model.remove(item.id)
-        waitMs(5100)
+        waitMs(7100)
         assertTrue(catalog.pinnedShortcuts.value.isEmpty())
     }
 
@@ -227,7 +227,7 @@ class LauncherModelTest {
         val key = Sample.shortcut("Chrome", "passwords")
         repeat(2) { assertTrue(model.addShortcut(key, "Mật khẩu")) }
         model.remove(model.layout.items.first { it.shortcut != null }.id)
-        waitMs(5100)
+        waitMs(7100)
         assertTrue(key in catalog.pinnedShortcuts.value)
     }
 
@@ -550,16 +550,38 @@ class LauncherModelTest {
     }
 
     @Test
+    fun `hinh dau thong bao theo noi dung`() {
+        val model = model()
+        fun icon() = (model.notice!!.mark as NoticeMark.App).icon()
+        fun iconOf(app: String) = model.apps.first { it.label == app }.icon
+        model.remove(model.icon("Máy ảnh").id)
+        assertEquals(iconOf("Máy ảnh"), icon())
+        model.remove(4)
+        assertEquals("Widget lấy icon của app chủ", iconOf("Spotify"), icon())
+        catalog.launchWorks = false
+        model.open(Sample.key("Zalo"))
+        assertEquals("Nói về một app thì luôn là icon của app đó", iconOf("Zalo"), icon())
+        model.pin(Sample.key("Gmail"))
+        assertEquals(NoticeMark.Error, model.notice!!.mark)
+        model.restore("không phải JSON")
+        assertEquals(NoticeMark.Error, model.notice!!.mark)
+        model.backupDone(true)
+        assertEquals(NoticeMark.Done, model.notice!!.mark)
+        model.removeDesktop(20)
+        assertEquals(NoticeMark.Done, model.notice!!.mark)
+    }
+
+    @Test
     fun `go widget thi chi tra id khi het gio hoan tac`() {
         val model = model()
         model.remove(4)
-        waitMs(4000)
-        assertTrue(widgets.deleted.isEmpty())
+        waitMs(6900)
+        assertTrue("Hoàn tác được trong 7 giây", widgets.deleted.isEmpty())
         model.undo()
         waitMs(9000)
         assertTrue("Đã hoàn tác thì giữ id", widgets.deleted.isEmpty())
         model.remove(4)
-        waitMs(5100)
+        waitMs(7100)
         assertEquals(listOf(4), widgets.deleted)
         assertNull(model.notice)
     }
