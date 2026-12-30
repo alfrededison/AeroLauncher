@@ -40,7 +40,11 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         // Ảnh chụp đi qua đúng đường vẽ phần cứng như trên máy thật
-        unitTests.all { it.systemProperty("robolectric.pixelCopyRenderMode", "hardware") }
+        unitTests.all {
+            it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+            // Mỗi tiến trình chạy một class. Chừa một nhân cho lint và Gradle
+            it.maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4)
+        }
     }
 }
 
