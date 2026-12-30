@@ -402,6 +402,8 @@ class StartMenuTest : AeroScreenBase() {
     @Config(qualifiers = "en-w412dp-h869dp-480dpi")
     fun `giao dien tieng Anh`() {
         badges.set("Shopee" to 1, "MB Bank" to 3)
+        compose.runOnUiThread { history.keep(true) }
+        waitFor { history.on }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Shopee, 1 notification").assertIsDisplayed()
         compose.onNodeWithContentDescription("MB Bank, 3 notifications").assertIsDisplayed()

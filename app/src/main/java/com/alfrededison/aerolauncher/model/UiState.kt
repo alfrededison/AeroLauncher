@@ -18,6 +18,9 @@ sealed interface Panel {
 
     /** Xếp nhiều app vào danh mục cùng lúc. */
     data object Sort : Panel
+
+    /** Lịch sử thông báo. Chỉ mở sau khi người dùng mở khóa. */
+    data object History : Panel
 }
 
 enum class SettingsTab { Look, Taskbar, Search, Desktop }

@@ -101,7 +101,7 @@ fun StartMenu(
         }
         Apps(model, menu, onHaptic, Modifier.weight(1f))
         if (!typing) Letters(menu, model.settings.letterOrder)
-        SearchBar(menu, onSettings = model::openSettings)
+        SearchBar(menu, onHistory = if (model.noteHistory.on) model::openHistory else null, onSettings = model::openSettings)
     }
 }
 
@@ -422,8 +422,9 @@ private fun CornerKey(label: String, onClick: () -> Unit, modifier: Modifier, co
     ) { content() }
 }
 
+/** [onHistory] là null khi không lưu lịch sử thông báo, lúc đó không có nút. */
 @Composable
-private fun SearchBar(menu: StartMenuModel, onSettings: () -> Unit) {
+private fun SearchBar(menu: StartMenuModel, onHistory: (() -> Unit)?, onSettings: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.columnGap)) {
         val label = stringResource(R.string.start_search)
         val shape = RoundedCornerShape(Tokens.Radius.searchField)
@@ -474,14 +475,38 @@ private fun SearchBar(menu: StartMenuModel, onSettings: () -> Unit) {
                 }
             },
         )
-        val settings = stringResource(R.string.settings_title)
-        Box(
-            Modifier
-                .size(Tokens.StartMenu.searchHeight)
-                .plate(Tokens.StartMenu.settingsFill, Tokens.Radius.searchField, Tokens.StartMenu.fieldBorder)
-                .semantics { contentDescription = settings }
-                .press(onClick = onSettings),
-            contentAlignment = Alignment.Center,
-        ) { Glyph(Glyphs.sliders, Tokens.StartMenu.settingsGlyph) }
+        if (onHistory != null) {
+            BarKey(stringResource(R.string.history_title), onHistory) {
+                Row(
+                    Modifier.padding(horizontal = Tokens.StartMenu.historyPadding),
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.historyGap),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Glyph(Glyphs.history, Tokens.StartMenu.settingsGlyph)
+                    BasicText(
+                        stringResource(R.string.history_button),
+                        // Tên đã đặt ở nút, không đọc lại lần nữa
+                        Modifier.clearAndSetSemantics {},
+                        style = AeroText.keyLabel.copy(lineHeight = Tokens.Type.labelLine),
+                        maxLines = 2,
+                    )
+                }
+            }
+        }
+        BarKey(stringResource(R.string.settings_title), onSettings) { Glyph(Glyphs.sliders, Tokens.StartMenu.settingsGlyph) }
     }
+}
+
+/** Nút cạnh ô tìm. Vuông, hoặc dài ra theo [content]. */
+@Composable
+private fun BarKey(label: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .height(Tokens.StartMenu.searchHeight)
+            .widthIn(min = Tokens.StartMenu.searchHeight)
+            .plate(Tokens.StartMenu.settingsFill, Tokens.Radius.searchField, Tokens.StartMenu.fieldBorder)
+            .semantics { contentDescription = label }
+            .press(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }

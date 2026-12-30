@@ -1,13 +1,17 @@
 package com.alfrededison.aerolauncher
 
 import android.annotation.SuppressLint
+import android.app.KeyguardManager
 import android.app.StatusBarManager
 import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
+import android.hardware.biometrics.BiometricManager.Authenticators
+import android.hardware.biometrics.BiometricPrompt
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.provider.Settings
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -29,6 +33,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity(), LauncherActions {
     private val app get() = application as AeroApp
     private lateinit var binder: WidgetBinder
+    private var unlocking: CancellationSignal? = null
     private val askHome = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
 
     override val pendingWidgetId: Int? get() = binder.pendingId
@@ -82,11 +87,14 @@ class MainActivity : ComponentActivity(), LauncherActions {
     override fun onResume() {
         super.onResume()
         app.badges.refresh()
+        app.history.purge()
         app.catalog.retryShortcuts()
     }
 
     override fun onStop() {
         app.widgets.host.stopListening()
+        unlocking?.cancel()
+        app.model.lockHistory()
         super.onStop()
     }
 
@@ -122,6 +130,31 @@ class MainActivity : ComponentActivity(), LauncherActions {
             Log.w("AeroBadges", "Máy không có màn hình riêng cho từng app, mở danh sách chung", e)
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
+    }
+
+    override fun unlock(): Boolean {
+        if (!getSystemService(KeyguardManager::class.java).isDeviceSecure) return false
+        val prompt = BiometricPrompt.Builder(this)
+            .setTitle(getString(R.string.history_title))
+            .setAllowedAuthenticators(Authenticators.BIOMETRIC_WEAK or Authenticators.DEVICE_CREDENTIAL)
+            // Nhận ra khuôn mặt là vào luôn, không bắt bấm thêm nút
+            .setConfirmationRequired(false)
+            .build()
+        val signal = CancellationSignal()
+        val result = object : BiometricPrompt.AuthenticationCallback() {
+            // Kết quả có thể tới trễ, khi người dùng đã rời launcher
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                if (!signal.isCanceled) app.model.unlocked()
+            }
+
+            // Hộp thoại của máy đã tự báo lỗi cho người dùng
+            override fun onAuthenticationError(code: Int, message: CharSequence) {
+                Log.w("AeroHistory", "Không mở khóa: $code $message")
+            }
+        }
+        unlocking = signal
+        prompt.authenticate(signal, mainExecutor, result)
+        return true
     }
 
     /** Android không có lệnh công khai cho việc này, nên mọi launcher đều phải gọi qua reflection. */

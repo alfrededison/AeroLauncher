@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -24,9 +25,12 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
+import com.alfrededison.aerolauncher.badges.BadgeOwner
+import com.alfrededison.aerolauncher.data.HistoryGrouping
 import com.alfrededison.aerolauncher.data.IconStyle
 import com.alfrededison.aerolauncher.data.WallpaperChoice
 import com.alfrededison.aerolauncher.design.TaskbarSize
+import com.alfrededison.aerolauncher.history.HistoryNote
 import com.alfrededison.aerolauncher.model.Edge
 import com.alfrededison.aerolauncher.model.LauncherActions
 import com.alfrededison.aerolauncher.model.Panel
@@ -42,7 +46,7 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 
-/** Cài đặt, taskbar, số trên icon, hình nền và bảng thêm widget. */
+/** Cài đặt, taskbar, số trên icon, lịch sử thông báo, hình nền và bảng thêm widget. */
 class PanelsTest : AeroScreenBase() {
     @Test
     fun `cai dat ap dung ngay`() {
@@ -91,6 +95,7 @@ class PanelsTest : AeroScreenBase() {
         model.actions = object : LauncherActions {
             override fun askNotificationAccess() = Unit
             override fun openNotifications() = true
+            override fun unlock() = true
             override val pendingWidgetId = null
             override fun bindWidget(request: WidgetRequest) = Unit
             override fun configureWidget(appWidgetId: Int) {
@@ -203,6 +208,7 @@ class PanelsTest : AeroScreenBase() {
             override fun askNotificationAccess() {
                 asked++
             }
+            override fun unlock() = true
             override val pendingWidgetId: Int? = null
         }
         badges.allowed = false
@@ -222,6 +228,127 @@ class PanelsTest : AeroScreenBase() {
     }
 
     @Test
+    fun `lich su thong bao chi xem duoc sau khi mo khoa`() {
+        var hasLock = false
+        var asked = 0
+        model.actions = object : LauncherActions {
+            override fun bindWidget(request: WidgetRequest) = Unit
+            override fun configureWidget(appWidgetId: Int) = Unit
+            override fun openNotifications() = true
+            override fun askNotificationAccess() = Unit
+            override fun unlock(): Boolean {
+                asked++
+                return hasLock
+            }
+            override val pendingWidgetId: Int? = null
+        }
+        start.performClick()
+        compose.onNodeWithContentDescription("Lịch sử thông báo").assertDoesNotExist()
+        compose.runOnUiThread { model.openSettings() }
+        tab("Desktop").performClick()
+        val toggle = compose.onNodeWithContentDescription("Lưu lịch sử thông báo")
+        toggle.assertIsOff()
+        toggle.performClick()
+        waitFor { history.on }
+        toggle.assertIsOn()
+        capture("23-bat-lich-su-thong-bao")
+
+        val hour = 3_600_000L
+        fun note(app: String, ago: Long, title: String, text: String) = history.posted(
+            HistoryNote("$app$ago", BadgeOwner(Sample.key(app).packageName, 0), now - ago * hour, title, text),
+        )
+        compose.runOnUiThread {
+            note("Gmail", 75, "Hóa đơn tháng này", "Hóa đơn điện của bạn đã sẵn sàng. Hạn thanh toán là ngày 15.")
+            note("Shopee", 26, "Đơn hàng đang giao", "Đơn hàng của bạn sẽ tới trong hôm nay, nhớ để ý điện thoại.")
+            note("Zalo", 49, "Lan", "Mai đi cà phê nhé")
+            note("Zalo", 0, "Mẹ", "Tối nay về ăn cơm không con?")
+            history.posted(HistoryNote("sys", BadgeOwner("he.thong", 0), now, "Đã cập nhật", ""))
+        }
+
+        // Máy chưa có khóa màn hình thì không mở
+        start.performClick()
+        compose.waitForIdle()
+        capture("23c-start-co-lich-su")
+        fontScale = 1.3f
+        capture("23d-start-co-lich-su-chu-lon")
+        fontScale = 1f
+        val open = compose.onNodeWithContentDescription("Lịch sử thông báo")
+        open.performClick()
+        compose.onNodeWithText("Hãy đặt khóa màn hình trong cài đặt của máy trước").assertIsDisplayed()
+        assertEquals(1, asked)
+
+        // Hỏi xong mà chưa mở khóa được thì vẫn chưa thấy gì
+        hasLock = true
+        open.performClick()
+        assertEquals(2, asked)
+        assertMenu(open = true)
+
+        compose.runOnUiThread { model.unlocked() }
+        waitFor { compose.onAllNodesWithText("he.thong").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Hôm nay").assertIsDisplayed()
+        compose.onNodeWithText("he.thong").assertIsDisplayed()
+        compose.onNodeWithText("Hóa đơn tháng này").assertIsDisplayed()
+        assertTrue("Theo ngày", top("Đơn hàng đang giao") < top("Lan"))
+        capture("23b-lich-su-thong-bao")
+
+        compose.onNodeWithText("Theo app").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Zalo").assertCountEquals(1)
+        assertTrue("Các thông báo của một app đứng liền nhau", top("Lan") < top("Đơn hàng đang giao"))
+        assertEquals(HistoryGrouping.App, model.settings.historyGrouping)
+        capture("23e-lich-su-theo-app")
+
+        compose.runOnUiThread { model.lockHistory() }
+        compose.waitForIdle()
+        assertNull("Rời launcher là khóa lại", model.panel)
+        compose.onNodeWithText("Mẹ").assertDoesNotExist()
+
+        compose.runOnUiThread { model.unlocked() }
+        waitFor { compose.onAllNodesWithText("Mẹ").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Mẹ").performClick()
+        assertEquals(listOf(Sample.key("Zalo")), catalog.launched)
+        assertNull(model.panel)
+    }
+
+    @Test
+    fun `mat quyen doc thong bao thi van tat va xoa duoc lich su`() {
+        var asked = 0
+        model.actions = object : LauncherActions {
+            override fun bindWidget(request: WidgetRequest) = Unit
+            override fun configureWidget(appWidgetId: Int) = Unit
+            override fun openNotifications() = true
+            override fun askNotificationAccess() {
+                asked++
+            }
+            override fun unlock() = true
+            override val pendingWidgetId: Int? = null
+        }
+        badges.allowed = false
+        compose.runOnUiThread { model.openSettings() }
+        tab("Desktop").performClick()
+        val toggle = compose.onNodeWithContentDescription("Lưu lịch sử thông báo")
+        toggle.performClick()
+        waitFor { history.on }
+        assertEquals(1, asked)
+        toggle.assertIsOn()
+        compose.onNodeWithText("Đang không ghi vì chưa được đọc thông báo.").assertIsDisplayed()
+        capture("23f-lich-su-thieu-quyen")
+        compose.onNodeWithText("Cho đọc thông báo").performClick()
+        assertEquals(2, asked)
+
+        compose.runOnUiThread { model.unlocked() }
+        waitFor { compose.onAllNodesWithText("Đang không ghi", substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+        compose.runOnUiThread { model.openSettings() }
+        tab("Desktop").performClick()
+        toggle.performClick()
+        waitFor { !history.on }
+        toggle.assertIsOff()
+        assertEquals("Tắt thì không hỏi quyền", 2, asked)
+        compose.onNodeWithText("Cho đọc thông báo").assertDoesNotExist()
+    }
+
+    @Test
     fun `vuot xuong mo bang thong bao`() {
         var opened = 0
         var works = true
@@ -233,6 +360,7 @@ class PanelsTest : AeroScreenBase() {
                 opened++
                 return works
             }
+            override fun unlock() = true
             override val pendingWidgetId: Int? = null
         }
         swipe { moveBy(Offset(0f, 30.dp())) }

@@ -34,6 +34,7 @@ import com.alfrededison.aerolauncher.data.AppUsage
 import com.alfrededison.aerolauncher.data.IconStyle
 import com.alfrededison.aerolauncher.data.LauncherDatabase
 import com.alfrededison.aerolauncher.data.LauncherStore
+import com.alfrededison.aerolauncher.history.HistoryDatabase
 import com.alfrededison.aerolauncher.design.AeroText
 import com.alfrededison.aerolauncher.layout.AppKey
 import com.alfrededison.aerolauncher.layout.Cell
@@ -129,6 +130,12 @@ object Sample {
             File.createTempFile("settings", ".preferences_pb", context.cacheDir).apply { delete() }
         },
     )
+
+    fun historyDao(context: Context) = Room.inMemoryDatabaseBuilder(context, HistoryDatabase::class.java)
+        .setQueryCoroutineContext(Dispatchers.IO)
+        .allowMainThreadQueries()
+        .build()
+        .dao()
 
     private fun icon(name: String): androidx.compose.ui.graphics.ImageBitmap {
         val side = 168

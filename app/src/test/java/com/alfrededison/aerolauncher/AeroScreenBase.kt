@@ -31,6 +31,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import com.alfrededison.aerolauncher.history.NotificationHistory
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.model.Panel
 import java.io.File
@@ -66,6 +67,7 @@ abstract class AeroScreenBase {
     protected var fontScale by mutableFloatStateOf(1f)
     private val files = CoroutineScope(Dispatchers.IO)
     private val scope = CoroutineScope(Dispatchers.Main)
+    protected lateinit var history: NotificationHistory
     protected lateinit var model: LauncherModel
     protected val start get() = compose.onNodeWithContentDescription("Mở danh sách app")
 
@@ -77,7 +79,8 @@ abstract class AeroScreenBase {
             store.saveLayout(Sample.layout)
             store.saveUsages(Sample.usages(now))
         }
-        model = LauncherModel(compose.activity, catalog, widgets, badges, store, scope) { now }
+        history = NotificationHistory(Sample.historyDao(compose.activity), store, scope) { now }
+        model = LauncherModel(compose.activity, catalog, widgets, badges, history, store, scope) { now }
         compose.setContent {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) { AeroScreen(model, Dispatchers.Unconfined) }
