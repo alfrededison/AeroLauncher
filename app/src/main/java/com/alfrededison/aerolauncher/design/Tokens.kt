@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alfrededison.aerolauncher.layout.GridSize
 
 /** Một mốc màu trên dải chuyển, `at` từ 0 đến 1. */
 data class Stop(val at: Float, val color: Color)
@@ -524,6 +525,167 @@ object Tokens {
 
         /** Đủ đọc một tin nhắn vừa phải mà một thông báo dài không chiếm hết bảng. */
         const val MAX_LINES = 6
+    }
+
+    /**
+     * Widget và bảng Hiệu năng. Giá trị lấy từ `design/tokens-performance.json`, được `TokensTest` đối chiếu.
+     * Mục có ghi "Main.dc.html" là số không có trong file đó.
+     */
+    object Performance {
+        val normal = Palette.accent
+        val warning = Color(0xFFFFC35C)
+        val hot = Color(0xFFFF8B7D)
+        val iconMark = Color(0xFF1A1408)
+        val track = Color(0xFF04101C).copy(alpha = .38f)
+        val textSecondary = Color.White.copy(alpha = .88f)
+
+        // Cỡ khởi đầu: số cột và số nửa hàng
+        val startNormal = GridSize(4, 4)
+        val startCompact = GridSize(2, 3)
+        val startChart = GridSize(4, 8)
+        val minSize = GridSize(2, 2)
+
+        const val DIAL_START = 135f
+        const val DIAL_SWEEP = 270f
+        const val DIAL_STROKE = .09f
+        const val DIAL_RADIUS = .42f
+        const val DIAL_TICK_RADIUS = .345f
+        const val DIAL_TICK = .025f
+        const val DIAL_PERCENT = .52f
+        val dialTick = Color.White.copy(alpha = .5f)
+        val dialSmall = 80.dp
+        val dialTall = 96.dp
+        val dialWide = 112.dp
+        val dialSmallNumber = 22.dp
+        val dialTallNumber = 26.dp
+        val dialWideNumber = 30.dp
+
+        val bar = 8.dp
+        val barSmall = 6.dp
+        val barSheet = 12.dp
+        val barRadius = 4.dp
+
+        const val CHART_SECONDS = 60
+        const val CHART_AREA_ALPHA = .16f
+        val chartLine = 2.dp
+        val chartMidline = Color.White.copy(alpha = .2f)
+        val chartDot = 10.dp
+        val chartDotRing = 2.dp
+        val chartDotRingColor = Color(0xFF16274A)
+        val chartRadius = 6.dp
+        val chartDash = listOf(5.dp, 4.dp)
+
+        val sheetHeight = 540.dp
+        val sheetWithApps = 622.dp
+        val sheetGpuWithApps = 680.dp
+        val sheetByApp = 622.dp
+        val navWidth = 104.dp
+        val navRow = 60.dp
+        val panePadding = 14.dp
+        val sheetChart = 132.dp
+        val sheetChartWithApps = 92.dp
+        val bigNumber = 40.sp
+        val appRow = 46.dp
+        val appIcon = 32.dp
+        val footer = 44.dp
+        val historyRow = 50.dp
+        val viewSwitch = 44.dp
+
+        val rates = listOf(1, 3, 10)
+        const val DEFAULT_RATE = 1
+        const val READS = 5
+        const val SLOW_EVERY_MS = 10_000L
+        const val GAP_RESET_MS = 3000L
+
+        // Lịch sử theo app, xem perf/sessions.js
+        const val SESSION_SAMPLE_MS = 3000L
+        const val MIN_SESSION_MS = 10_000L
+        const val SESSION_POINTS = 60
+        const val KEEP_SESSIONS_MS = 7 * 24 * 3_600_000L
+        const val MAX_SESSIONS = 200
+
+        // Ngưỡng báo bận, bật và tắt, tính theo %. Mới dựa trên một máy, xem perf/overload.js
+        const val CPU_BUSY_ON = 60
+        const val CPU_BUSY_OFF = 55
+        const val CPU_OVER_ON = 80
+        const val CPU_OVER_OFF = 75
+        const val GPU_BUSY_ON = 40
+        const val GPU_BUSY_OFF = 30
+        const val HOLD_MS = 5000
+        const val SKIP_AFTER_RESUME_MS = 2000L
+        const val LOW_FREE_RAM = .1f
+        const val WARM_CELSIUS = 39f
+        const val HOT_CELSIUS = 43f
+
+        /** Vuốt desktop cũng làm CPU và GPU tăng, nên bỏ qua thêm một lúc sau khi nhấc tay. */
+        const val SKIP_AFTER_TOUCH_MS = 1000L
+
+        /** Khoảng cách giữa các lần đọc trong một mẫu. */
+        const val READ_STEP_MS = 200L
+        const val RECENT_APPS = 3
+        const val MIN_CELSIUS = 20f
+        const val MAX_CELSIUS = 50f
+
+        // Main.dc.html
+        const val DIAL_MIN_PERCENT = 1.5f
+        val textShadow = Color(0xFF060E28).copy(alpha = .55f)
+        const val TEXT_SHADOW_BLUR = 5f
+        val widgetSide = 16.dp
+        val gap = 8.dp
+        val gapSmall = 2.dp
+        val gapMedium = 12.dp
+        val gapLarge = 16.dp
+        val barsSide = 14.dp
+        val barsLabel = 48.dp
+        val barsValue = 36.dp
+        val barsGap = 10.dp
+        val barTop = 3.dp
+        val rowGap = 14.dp
+        val dialsSide = 12.dp
+        val dialsTop = 9.dp
+
+        /** Cột số bên phải đồng hồ cần ít nhất chừng này, nên màn hình hẹp thì thu nhỏ đồng hồ. */
+        val factsMinWidth = 100.dp
+        val dialLabelBottom = 3.dp
+        val columnGap = 11.dp
+        val markSmall = 13.dp
+        val markMedium = 15.dp
+        val markLarge = 17.dp
+        val markGap = 5.dp
+        val chartPaddingX = 10.dp
+        val chartPaddingY = 8.dp
+        val chartSheetTop = 24.dp
+        val valueLine = 20.sp
+        val labelLine = 16.sp
+        val shortLine = 15.sp
+        val subLine = 18.sp
+        val noteLine = 17.sp
+        val bigUnit = 20.sp
+        val bigLine = 44.sp
+        val stateTop = 6.dp
+        val stateGap = 7.dp
+        val probeLine = Color.White.copy(alpha = .7f)
+        val tipFill = Color.White.copy(alpha = .96f)
+        val tipLift = 14.dp
+        val tipRadius = 5.dp
+        val coreHeight = 40.dp
+        val coreMaxWidth = 24.dp
+        val coreGap = 3.dp
+        val coreGroupGap = 14.dp
+        val coreRadius = 3.dp
+        val factRow = 28.dp
+        val infoPaddingX = 12.dp
+        val infoPaddingY = 6.dp
+        val viewPadding = 9.dp
+        val historyRowOut = 8.dp
+
+        /** Phần bên phải của bảng hẹp hơn mức này thì nút chọn kiểu xem xuống dòng, và bớt chữ phụ. */
+        val roomyPane = 238.dp
+
+        /** Ô icon của launcher trong bảng thêm widget. */
+        const val TILE_ANGLE = 160f
+        val tile = listOf(Stop(0f, Color(0xFF3F8FE0)), Stop(.55f, Color(0xFF1B3F9C)), Stop(1f, Color(0xFF14286B)))
+        const val TILE_GLYPH = .56f
     }
 
     object SettingsSheet {

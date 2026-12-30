@@ -16,6 +16,12 @@ import androidx.compose.ui.unit.dp
 
 /** Hình nét trắng dùng trong giao diện, chép nguyên từ Main.dc.html. */
 object Glyphs {
+    const val VIEWPORT = 24f
+
+    /** Đồng hồ, icon của launcher trong bảng thêm widget. */
+    const val GAUGE = "M4.5 17a8.5 8.5 0 1 1 15 0M12 14l4-5M12 15.2h.01"
+    const val GAUGE_STROKE = 1.85f
+
     // Menu khi giữ
     val widget = menu("M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z")
     val plus = menu("M12 5v14M5 12h14")
@@ -60,7 +66,7 @@ object Glyphs {
     private fun line(path: String, stroke: Float) = glyph(stroke, path to 0f)
 
     private fun glyph(stroke: Float, vararg paths: Pair<String, Float>): ImageVector =
-        ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
+        ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = VIEWPORT, viewportHeight = VIEWPORT).apply {
             for ((path, fill) in paths) {
                 addPath(
                     PathParser().parsePathString(path).toNodes(),

@@ -34,8 +34,10 @@ import com.alfrededison.aerolauncher.data.AppUsage
 import com.alfrededison.aerolauncher.data.IconStyle
 import com.alfrededison.aerolauncher.data.LauncherDatabase
 import com.alfrededison.aerolauncher.data.LauncherStore
-import com.alfrededison.aerolauncher.history.HistoryDatabase
+import com.alfrededison.aerolauncher.data.SessionDao
+import com.alfrededison.aerolauncher.data.SessionDatabase
 import com.alfrededison.aerolauncher.design.AeroText
+import com.alfrededison.aerolauncher.history.HistoryDatabase
 import com.alfrededison.aerolauncher.layout.AppKey
 import com.alfrededison.aerolauncher.layout.Cell
 import com.alfrededison.aerolauncher.layout.Desktop
@@ -43,6 +45,17 @@ import com.alfrededison.aerolauncher.layout.DesktopItem
 import com.alfrededison.aerolauncher.layout.ItemContent
 import com.alfrededison.aerolauncher.layout.Layout
 import com.alfrededison.aerolauncher.layout.ShortcutKey
+import com.alfrededison.aerolauncher.perf.Battery
+import com.alfrededison.aerolauncher.perf.BatteryHealth
+import com.alfrededison.aerolauncher.perf.Core
+import com.alfrededison.aerolauncher.perf.Cpu
+import com.alfrededison.aerolauncher.perf.Heat
+import com.alfrededison.aerolauncher.perf.Limit
+import com.alfrededison.aerolauncher.perf.Load
+import com.alfrededison.aerolauncher.perf.Network
+import com.alfrededison.aerolauncher.perf.PerfReading
+import com.alfrededison.aerolauncher.perf.PerfSource
+import com.alfrededison.aerolauncher.perf.Space
 import com.alfrededison.aerolauncher.widgets.CellMetrics
 import com.alfrededison.aerolauncher.widgets.ResizeLimits
 import com.alfrededison.aerolauncher.widgets.WidgetChoice
@@ -117,19 +130,39 @@ object Sample {
         val key get() = AppKey(key(owner).packageName, name, 0)
     }
 
+    private val coreMax = List(4) { 1_950_000L } + List(2) { 2_400_000L } + List(2) { 2_730_000L }
+
+    /** [cpu] và [gpu] là phần trăm, null khi máy không cho đọc. */
+    fun reading(cpu: Int? = 44, gpu: Int? = 1, ramUsed: Double = 6.4, celsius: Float = 26.5f, limit: Limit = Limit.None) = PerfReading(
+        cpu = cpu?.let { percent -> Cpu(percent, coreMax.map { Core(it * percent / 100, it) }) },
+        gpu = gpu,
+        ram = Space((ramUsed * 1e9).toLong(), 11_800_000_000),
+        heat = Heat(celsius, .54f, limit),
+        network = Network(2.3e6f, .7e6f, 3_400_000_000, 600_000_000),
+        storage = Space(118_000_000_000, 247_000_000_000),
+        battery = Battery(72, 3.6f, 218.0, charging = false, BatteryHealth.Good),
+    )
+
     fun shortcut(app: String, id: String) = ShortcutKey(key(app).packageName, id, 0)
 
     /** Lưu trong bộ nhớ, mỗi lần gọi là một máy mới. */
-    fun store(context: Context, scope: CoroutineScope) = LauncherStore(
+    fun store(context: Context, scope: CoroutineScope, sessions: SessionDao = sessionDao(context)) = LauncherStore(
         Room.inMemoryDatabaseBuilder(context, LauncherDatabase::class.java)
             .setQueryCoroutineContext(Dispatchers.IO)
             .allowMainThreadQueries()
             .build()
             .dao(),
+        sessions,
         PreferenceDataStoreFactory.create(scope = scope) {
             File.createTempFile("settings", ".preferences_pb", context.cacheDir).apply { delete() }
         },
     )
+
+    private fun sessionDao(context: Context) = Room.inMemoryDatabaseBuilder(context, SessionDatabase::class.java)
+        .setQueryCoroutineContext(Dispatchers.IO)
+        .allowMainThreadQueries()
+        .build()
+        .dao()
 
     fun historyDao(context: Context) = Room.inMemoryDatabaseBuilder(context, HistoryDatabase::class.java)
         .setQueryCoroutineContext(Dispatchers.IO)
@@ -166,7 +199,18 @@ class FakeCatalog : AppCatalog {
         return launchWorks
     }
 
-    override fun openInfo(key: AppKey) = Unit
+    val infoOpened = mutableListOf<AppKey>()
+
+    override fun openInfo(key: AppKey) {
+        infoOpened += key
+    }
+
+    override var hasDeviceCare = true
+    var deviceCareOpened = 0
+
+    override fun openDeviceCare() {
+        deviceCareOpened++
+    }
 
     override suspend fun shortcuts(key: AppKey) =
         if (key == Sample.key("Google Maps")) {
@@ -262,4 +306,21 @@ class FakeWidgets : Widgets {
     @Composable
     private fun Face(kind: Sample.Kind, modifier: Modifier) =
         Box(modifier.padding(14.dp)) { BasicText("[${kind.label}]", style = AeroText.title) }
+}
+
+/** Số đo của máy thử SM-N976N trong bản thiết kế. */
+class FakePerf : PerfSource {
+    /** Số đo của lần đọc thứ mấy, tính từ 0. */
+    var next: (Int) -> PerfReading = { Sample.reading() }
+    var reads = 0
+        private set
+
+    override suspend fun read(quick: Boolean) = next(reads++)
+
+    /** Số đo trong lúc ở app khác, lần thứ mấy tính từ 0. */
+    var background: (Int) -> Load = { Load(60, 70) }
+    var loads = 0
+        private set
+
+    override suspend fun load() = background(loads++)
 }

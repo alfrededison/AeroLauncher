@@ -58,4 +58,10 @@ data class Settings(
     /** Chỉ có tác dụng khi máy đã cho đọc thông báo. */
     val showBadges: Boolean = true,
     val historyGrouping: HistoryGrouping = HistoryGrouping.Day,
+    /** Số giây giữa hai lần đo hiệu năng, một trong [Tokens.Performance.rates]. */
+    val perfRate: Int = Tokens.Performance.DEFAULT_RATE,
+    /** Hiện GPU trên mọi widget Hiệu năng. Máy không cho đọc GPU thì không có tác dụng. */
+    val perfGpu: Boolean = true,
+    /** Ghi hiệu năng trong lúc dùng app khác. Tốn thêm pin nên người dùng phải tự bật. */
+    val perfLog: Boolean = false,
 )

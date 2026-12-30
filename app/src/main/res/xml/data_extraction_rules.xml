@@ -1,7 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Google giới hạn 25 MB cho mỗi app, quá mức là không sao lưu gì cả. Ảnh nền riêng chỉ đi theo khi chuyển máy trực tiếp. -->
+<!--
+    Google giới hạn 25 MB cho mỗi app, quá mức là không sao lưu gì cả. Ảnh nền riêng chỉ đi theo khi chuyển máy trực tiếp.
+    history.db là lịch sử dùng app ghi cho widget Hiệu năng, chỉ nằm trên máy này.
+-->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="wallpaper/" />
+        <exclude domain="database" path="history.db" />
+        <exclude domain="database" path="history.db-journal" />
+        <exclude domain="database" path="history.db-shm" />
+        <exclude domain="database" path="history.db-wal" />
     </cloud-backup>
+    <device-transfer>
+        <exclude domain="database" path="history.db" />
+        <exclude domain="database" path="history.db-journal" />
+        <exclude domain="database" path="history.db-shm" />
+        <exclude domain="database" path="history.db-wal" />
+    </device-transfer>
 </data-extraction-rules>
