@@ -438,6 +438,19 @@ object Tokens {
         val addPadding = 16.dp
     }
 
+    /** Lịch sử thông báo. Chưa có trong bản thiết kế. */
+    object HistorySheet {
+        val groupingBottom = 6.dp
+        val titleTop = 12.dp
+        val titleBottom = 4.dp
+        val rowPadding = 8.dp
+        val rowGap = 12.dp
+        val icon = 36.dp
+
+        /** Đủ đọc một tin nhắn vừa phải mà một thông báo dài không chiếm hết bảng. */
+        const val MAX_LINES = 6
+    }
+
     object SettingsSheet {
         /** Bản thiết kế là 372, thêm chỗ cho dòng tên trên bốn ô hình nền. */
         val contentHeight = 396.dp
@@ -473,6 +486,10 @@ object Tokens {
         val pickedRing = 2.dp
         val sectionTop = 10.dp
         val sectionBottom = 8.dp
+
+        /** Đường kẻ chia các nhóm trong một tab. */
+        val groupLine = Color.White.copy(alpha = .22f)
+        val groupLineGap = 8.dp
         val sliderTrack = 6.dp
         val sliderThumb = 16.dp
         val sliderRest = Color(0xFF3B3B3B)
@@ -572,6 +589,10 @@ object Tokens {
         val placeholder = Color.White.copy(alpha = .8f)
         val settingsFill = Color.White.copy(alpha = .1f)
         val settingsGlyph = 24.dp
+
+        /** Nút lịch sử thông báo. Chưa có trong bản thiết kế. */
+        val historyPadding = 10.dp
+        val historyGap = 7.dp
     }
 
     /** Nút và khung nhỏ đặt trên kính. Main.dc.html. */

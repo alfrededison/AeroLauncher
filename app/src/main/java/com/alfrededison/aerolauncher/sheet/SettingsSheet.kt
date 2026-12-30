@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -66,6 +67,7 @@ import com.alfrededison.aerolauncher.design.AeroText
 import com.alfrededison.aerolauncher.design.TaskbarSize
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.glass.GlassStyle
+import com.alfrededison.aerolauncher.history.NotificationHistory
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.model.SettingsTab
 import com.alfrededison.aerolauncher.ui.AppIcon
@@ -489,12 +491,30 @@ private fun DesktopTab(model: LauncherModel) {
     ToggleRow(R.string.desktop_labels, null, model.settings.showLabels) {
         model.change(model.settings.copy(showLabels = it))
     }
+    GroupLine()
     ToggleRow(
         R.string.desktop_badges,
         stringResource(if (model.badgesAllowed) R.string.desktop_badges_note else R.string.desktop_badges_ask),
         model.settings.showBadges && model.badgesAllowed,
         model::showBadges,
     )
+    Spacer(Modifier.height(Tokens.SettingsSheet.groupLineGap))
+    ToggleRow(
+        R.string.history_keep,
+        if (model.badgesAllowed || model.noteHistory.on) {
+            stringResource(R.string.history_keep_note, NotificationHistory.DAYS)
+        } else {
+            stringResource(R.string.desktop_badges_ask)
+        },
+        model.noteHistory.on,
+        model::keepHistory,
+    )
+    // Vẫn để công tắc bật, vì tắt là cách duy nhất để xóa những gì đã ghi
+    if (model.noteHistory.on && !model.badgesAllowed) {
+        BasicText(stringResource(R.string.history_no_access), Modifier.padding(vertical = Tokens.SettingsSheet.sectionTop), style = AeroText.small)
+        BarButton(model::askNotificationAccess) { BasicText(stringResource(R.string.history_allow), style = AeroText.button) }
+    }
+    GroupLine()
     SectionTitle(R.string.desktop_layout)
     Row(horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.gap)) {
         BarButton({ save.launch(BACKUP_NAME) }) { BasicText(stringResource(R.string.desktop_backup), style = AeroText.button) }
@@ -539,6 +559,17 @@ private suspend fun Context.read(uri: Uri): String? = withContext(Dispatchers.IO
 }
 
 // Dùng chung
+
+@Composable
+private fun GroupLine() {
+    Box(
+        Modifier
+            .padding(vertical = Tokens.SettingsSheet.groupLineGap)
+            .fillMaxWidth()
+            .height(Tokens.Control.borderWidth)
+            .background(Tokens.SettingsSheet.groupLine),
+    )
+}
 
 @Composable
 private fun SectionTitle(@StringRes title: Int) {

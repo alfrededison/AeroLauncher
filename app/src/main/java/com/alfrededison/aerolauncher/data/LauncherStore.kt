@@ -77,6 +77,12 @@ class LauncherStore(private val dao: LauncherDao, private val preferences: DataS
     suspend fun saveNewAppsSince(since: Long) {
         preferences.edit { it[Keys.newAppsSince] = since }
     }
+
+    suspend fun keepsHistory(): Boolean = preferences.data.first()[Keys.keepHistory] == true
+
+    suspend fun saveKeepsHistory(on: Boolean) {
+        preferences.edit { it[Keys.keepHistory] = on }
+    }
 }
 
 private object Keys {
@@ -97,8 +103,10 @@ private object Keys {
     val highlightNew = booleanPreferencesKey("highlight_new")
     val showLabels = booleanPreferencesKey("show_labels")
     val showBadges = booleanPreferencesKey("show_badges")
+    val historyGrouping = stringPreferencesKey("history_grouping")
     val askedHome = booleanPreferencesKey("asked_home")
     val newAppsSince = longPreferencesKey("new_apps_since")
+    val keepHistory = booleanPreferencesKey("keep_history")
 }
 
 private fun MutablePreferences.put(settings: Settings) {
@@ -119,6 +127,7 @@ private fun MutablePreferences.put(settings: Settings) {
     this[Keys.highlightNew] = settings.highlightNew
     this[Keys.showLabels] = settings.showLabels
     this[Keys.showBadges] = settings.showBadges
+    this[Keys.historyGrouping] = settings.historyGrouping.name
 }
 
 private fun Preferences.toSettings(): Settings {
@@ -144,6 +153,7 @@ private fun Preferences.toSettings(): Settings {
         highlightNew = this[Keys.highlightNew] ?: default.highlightNew,
         showLabels = this[Keys.showLabels] ?: default.showLabels,
         showBadges = this[Keys.showBadges] ?: default.showBadges,
+        historyGrouping = this[Keys.historyGrouping]?.let { enumOrNull(it) } ?: default.historyGrouping,
     )
 }
 
