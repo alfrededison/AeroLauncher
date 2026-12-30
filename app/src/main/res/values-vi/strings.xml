@@ -150,7 +150,7 @@
     <plurals name="search_unsure">
         <item quantity="other">%1$d app chưa rõ danh mục</item>
     </plurals>
-    <string name="search_all_sorted">Tất cả app đã được phân loại</string>
+    <string name="search_all_sorted">Đã phân loại tất cả app</string>
     <string name="desktop_labels">Hiện tên dưới icon</string>
     <string name="desktop_badges">Hiện số thông báo trên icon</string>
     <string name="desktop_badges_note">Chỉ đếm số, không lưu nội dung</string>

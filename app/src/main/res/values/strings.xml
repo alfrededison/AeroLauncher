@@ -160,7 +160,7 @@
         <item quantity="one">%1$d app without a clear category</item>
         <item quantity="other">%1$d apps without a clear category</item>
     </plurals>
-    <string name="search_all_sorted">Every app has a category</string>
+    <string name="search_all_sorted">All apps are categorized</string>
     <string name="desktop_labels">Show names under icons</string>
     <string name="desktop_badges">Show notification counts on icons</string>
     <string name="desktop_badges_note">Only counts them, never stores their content</string>
