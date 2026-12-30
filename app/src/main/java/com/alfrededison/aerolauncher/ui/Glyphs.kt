@@ -28,6 +28,7 @@ object Glyphs {
     val trash = menu("M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13")
     val go = menu("M5 12h13M13 6l6 6-6 6")
     val back = menu("M19 12H6M11 6l-6 6 6 6")
+    val history = menu("M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 4v4.5H8M12 7.5V12l3 2")
     val desktops = menu("M3 5h18v11H3zM9 20h6M12 16v4")
 
     // Nút không tô nền
