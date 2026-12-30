@@ -1,7 +1,8 @@
 name: Release
 
-# Để phát hành: tăng versionCode và versionName trong app/build.gradle.kts, commit, push, chờ CI xanh,
+# Để phát hành: chờ CI của main xanh, tăng versionCode và versionName trong version.properties, commit, push,
 # rồi gắn tag trùng với versionName, ví dụ: git tag v1.0.1 && git push origin v1.0.1
+# Commit chỉ sửa version.properties không chạy CI.
 # Cần secret SIGNING_KEYSTORE_BASE64: file khóa ký phát hành ở dạng base64. Workflow này không chạy lại test.
 
 # GitHub không xét filter path với tag, nên chỉ lọc theo tên tag
@@ -36,7 +37,8 @@ jobs:
 
       - name: Kiểm tra tag khớp versionName
         run: |
-          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          # Tới v1.3.0, version còn nằm trong app/build.gradle.kts
+          version=$(cat version.properties app/build.gradle.kts 2>/dev/null | sed -n 's/^ *versionName *= *"\{0,1\}\([0-9][0-9.]*\).*/\1/p')
           if [ "$TAG" != "v$version" ]; then
             echo "::error::Tag là $TAG nhưng versionName là $version"
             exit 1

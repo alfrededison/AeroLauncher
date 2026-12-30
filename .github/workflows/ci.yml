@@ -3,7 +3,8 @@ name: CI
 on:
   push:
     branches: ['**']
-    # Chỉ chạy khi có thay đổi ảnh hưởng tới app hoặc bộ dữ liệu mà test đọc
+    # Chỉ chạy khi có thay đổi ảnh hưởng tới app hoặc bộ dữ liệu mà test đọc.
+    # version.properties cố ý không có ở đây: commit chỉ tăng version thì không cần chạy
     paths:
       - 'app/**'
       - 'gradle/**'

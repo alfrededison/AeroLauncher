@@ -1,8 +1,12 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
+
+val appVersion = Properties().apply { rootProject.file("version.properties").reader().use(::load) }
 
 android {
     namespace = "com.alfrededison.aerolauncher"
@@ -14,8 +18,8 @@ android {
         applicationId = "com.alfrededison.aerolauncher"
         minSdk = 31
         targetSdk = 37
-        versionCode = 12
-        versionName = "1.3.0"
+        versionCode = appVersion.getProperty("versionCode").trim().toInt()
+        versionName = appVersion.getProperty("versionName").trim()
     }
 
     buildTypes {
