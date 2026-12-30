@@ -1,6 +1,7 @@
 package com.alfrededison.aerolauncher.badges
 
 import android.app.Notification
+import android.content.pm.LauncherApps
 import android.os.UserManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -12,19 +13,20 @@ class BadgeService : NotificationListenerService() {
     private val badges get() = (application as AeroApp).badges
     private val history get() = (application as AeroApp).history
     private val users by lazy { getSystemService(UserManager::class.java) }
+    private val launcherApps by lazy { getSystemService(LauncherApps::class.java) }
 
     override fun onListenerConnected() {
         val ranking = currentRanking
         val showing = activeNotifications.orEmpty()
         badges.connect(showing.mapNotNull { sbn -> note(sbn, ranking)?.let { sbn.key to it } }.toMap())
-        history.connect(showing.mapNotNull { historyNote(it, userOf(it)) })
+        history.connect(showing.mapNotNull(::noteToKeep))
     }
 
     override fun onListenerDisconnected() = badges.disconnect()
 
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) {
         badges.put(sbn.key, note(sbn, rankingMap))
-        historyNote(sbn, userOf(sbn))?.let(history::posted)
+        noteToKeep(sbn)?.let(history::posted)
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
@@ -36,6 +38,10 @@ class BadgeService : NotificationListenerService() {
 
     private fun note(sbn: StatusBarNotification, ranking: RankingMap?) =
         badgeNote(sbn, userOf(sbn), ranking.showsBadge(sbn.key))
+
+    /** Không ghi gì từ Không gian riêng tư, vì khóa không gian đó rồi vẫn xem được ở đây. Launcher không được thấy hồ sơ này. */
+    private fun noteToKeep(sbn: StatusBarNotification) =
+        historyNote(sbn, userOf(sbn))?.takeIf { sbn.user in launcherApps.profiles }
 
     private fun userOf(sbn: StatusBarNotification) = users.getSerialNumberForUser(sbn.user)
 }
