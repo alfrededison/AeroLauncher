@@ -498,16 +498,16 @@ private fun DesktopTab(model: LauncherModel) {
     )
     ToggleRow(
         R.string.history_keep,
-        if (model.badgesAllowed || model.history.on) {
+        if (model.badgesAllowed || model.noteHistory.on) {
             stringResource(R.string.history_keep_note, NotificationHistory.DAYS)
         } else {
             stringResource(R.string.desktop_badges_ask)
         },
-        model.history.on,
+        model.noteHistory.on,
         model::keepHistory,
     )
     // Vẫn để công tắc bật, vì tắt là cách duy nhất để xóa những gì đã ghi
-    if (model.history.on && !model.badgesAllowed) {
+    if (model.noteHistory.on && !model.badgesAllowed) {
         BasicText(stringResource(R.string.history_no_access), Modifier.padding(vertical = Tokens.SettingsSheet.sectionTop), style = AeroText.small)
         BarButton(model::askNotificationAccess) { BasicText(stringResource(R.string.history_allow), style = AeroText.button) }
     }

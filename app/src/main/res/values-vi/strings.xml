@@ -148,6 +148,10 @@
     <!-- Thông báo -->
     <string name="notice_added">Đã thêm %1$s vào desktop</string>
     <string name="notice_removed">Đã gỡ %1$s</string>
+    <plurals name="notice_removed_many">
+        <item quantity="other">Đã gỡ %1$d mục</item>
+    </plurals>
+    <string name="notice_select_many">Giữ để chọn nhiều mục rồi kéo cùng lúc</string>
     <string name="notice_pinned">Đã ghim %1$s</string>
     <string name="notice_unpinned">Đã bỏ ghim %1$s</string>
     <string name="notice_already_pinned">%1$s đã ở trên taskbar</string>

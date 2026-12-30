@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -35,6 +36,7 @@ object Glyphs {
     val barPlus = line("M12 5v14M5 12h14", 1.7f)
     val barPin = line("M9 3h6l-1 6 3 4H7l3-4zM12 13v8", 1.7f)
     val barTrash = line("M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13", 1.7f)
+    val barUndo = line("M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11", 1.7f)
     val add = line("M12 5v14M5 12h14", 1.6f)
     val close = line("M6 6l12 12M18 6L6 18", 2f)
     val remove = line("M6 6l12 12M18 6L6 18", 2.2f)
@@ -42,6 +44,9 @@ object Glyphs {
     val up = line("M6 14l6-6 6 6", 1.9f)
     val search = line("M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L21 21", 1.8f)
     val backspace = line("M8 5h13v14H8l-6-7zM12 9.5l5 5M17 9.5l-5 5", 1.7f)
+
+    val done = line("M5 12.5l4.8 4.8L19.5 7", 2.4f)
+    val warning = menu("M12 4l9.5 16.5h-19zM12 10v4.5M12 17.4h.01")
 
     val sliders = glyph(
         1.7f,
@@ -71,6 +76,6 @@ object Glyphs {
 
 /** Chỉ để trang trí. Tên của nút đặt ở nút bao ngoài. */
 @Composable
-fun Glyph(glyph: ImageVector, size: Dp, modifier: Modifier = Modifier) {
-    Image(glyph, contentDescription = null, modifier.size(size))
+fun Glyph(glyph: ImageVector, size: Dp, modifier: Modifier = Modifier, tint: Color = Color.White) {
+    Image(glyph, contentDescription = null, modifier.size(size), colorFilter = ColorFilter.tint(tint))
 }

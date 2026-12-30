@@ -20,18 +20,13 @@ import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -61,7 +56,7 @@ import com.alfrededison.aerolauncher.sheet.WidgetSheet
 import com.alfrededison.aerolauncher.start.StartMenu
 import com.alfrededison.aerolauncher.taskbar.Taskbar
 import com.alfrededison.aerolauncher.ui.GlassPanel
-import com.alfrededison.aerolauncher.ui.NoticeView
+import com.alfrededison.aerolauncher.ui.NoticeHost
 import com.alfrededison.aerolauncher.ui.PanelBackdrop
 import com.alfrededison.aerolauncher.ui.PanelEntrance
 import com.alfrededison.aerolauncher.wallpaper.DecodedWallpaper
@@ -104,7 +99,6 @@ fun AeroScreen(model: LauncherModel, wallpaperDispatcher: CoroutineDispatcher = 
         }
         val taskbar = model.settings.taskbarSize
         val hold = { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS).let {} }
-        var panelPlace by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().desktopGestures(model, geometry, hold)) {
@@ -125,7 +119,7 @@ fun AeroScreen(model: LauncherModel, wallpaperDispatcher: CoroutineDispatcher = 
             }
 
             model.panel?.let {
-                PanelLayer(model, it, geometry, style, backdrop, hold, Modifier.onPlaced { at -> panelPlace = at })
+                PanelLayer(model, it, geometry, style, backdrop, hold)
             }
 
             Taskbar(
@@ -140,25 +134,15 @@ fun AeroScreen(model: LauncherModel, wallpaperDispatcher: CoroutineDispatcher = 
         }
 
         model.holdMenu?.let { HoldMenuView(model, it, geometry, backdrop, style) }
-        model.notice?.let { notice ->
-            // Có bảng đang mở thì thông báo nằm ngay trên bảng
-            val floor = if (model.panel != null) {
-                panelPlace?.takeIf { it.isAttached }?.localToRoot(Offset.Zero)?.y ?: geometry.taskbarTop(taskbar)
-            } else {
-                geometry.taskbarTop(taskbar)
-            }
-            val bottom = with(density) {
-                val highest = geometry.screen.height - geometry.statusBar - Tokens.Toast.height.toPx()
-                (geometry.screen.height - floor + Tokens.Toast.gap.toPx()).coerceAtMost(highest).toDp()
-            }
-            NoticeView(
-                notice,
-                model::undo,
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(start = Tokens.Toast.end, end = Tokens.Toast.end, bottom = bottom),
-            )
-        }
+        NoticeHost(
+            model.notice,
+            backdrop,
+            style,
+            statusBar = with(density) { geometry.statusBar.toDp() },
+            onUndo = model::undo,
+            onDismiss = model::dismissNotice,
+            Modifier.align(Alignment.TopEnd),
+        )
     }
 }
 
@@ -171,7 +155,6 @@ private fun BoxScope.PanelLayer(
     style: GlassStyle,
     backdrop: PanelBackdrop,
     onHaptic: () -> Unit,
-    modifier: Modifier,
 ) {
     val density = LocalDensity.current
     // Bảng cài đặt không phủ tối, để thấy thay đổi ngay trên desktop
@@ -196,7 +179,7 @@ private fun BoxScope.PanelLayer(
         GlassSurface.StartMenu,
         GlassCorners(top = Tokens.Radius.startMenuTop, bottom = 0.dp),
         PanelEntrance.Rise,
-        modifier
+        Modifier
             .align(Alignment.BottomCenter)
             .padding(horizontal = Tokens.StartMenu.marginHorizontal)
             .padding(bottom = with(density) { floor.toDp() })

@@ -58,6 +58,10 @@ object Tokens {
         /** `menu.spectrumFactor` 0.4 nhân dải màu của taskbar. */
         val contextMenuSpectrum = spectrum(.1008f, .096f)
 
+        /** Đậm gấp 1,5 lần menu khi giữ. */
+        val noticeSpectrum = spectrum(.1512f, .144f)
+        val noticeTint = Color(0xFF0E1F4C).copy(alpha = .845f)
+
         const val STREAK_ANGLE = 118f
         val streak = listOf(
             0f to .18f, .14f to .06f, .146f to .18f, .31f to .12f, .316f to .012f, .37f to .012f,
@@ -225,6 +229,9 @@ object Tokens {
         val barButtonPadding = 17.dp
         val barButtonGap = 9.dp
         val barGlyph = 21.dp
+
+        /** Từ bề ngang này, tính ở cỡ chữ thường, thanh nút đủ chỗ cho mọi hình và nút Hoàn tác. */
+        val roomyWidth = 400.dp
     }
 
     /** Màn hình xem tất cả desktop. Main.dc.html. */
@@ -365,21 +372,42 @@ object Tokens {
         val buttonGap = 8.dp
     }
 
-    /** Thông báo ngắn ở góc dưới phải. Main.dc.html. */
+    /** Thông báo ở góc trên phải, trượt vào từ mép phải. */
     object Toast {
-        val height = 46.dp
-        val end = 8.dp
-        val gap = 10.dp
-        val overPanelGap = 10.dp
-        val paddingStart = 18.dp
-        val paddingEnd = 6.dp
-        val textEnd = 12.dp
-        val radius = 7.dp
-        val fill = Color.White.copy(alpha = .96f)
-        val border = Color(0xFF030E1A).copy(alpha = .4f)
-        val undo = Color(0xFF0B5C8A)
-        const val SHORT_MS = 1800L
-        const val UNDO_MS = 5000L
+        val height = 52.dp
+        val margin = 8.dp
+
+        /** Khoảng hở dưới thanh trạng thái. */
+        val top = 11.dp
+        val paddingHorizontal = 12.dp
+        val paddingVertical = 4.dp
+        val radius = 9.dp
+
+        val icon = 30.dp
+        val glyph = 24.dp
+        val iconGap = 11.dp
+        val textPadding = 6.dp
+        val done = Color(0xFF5CC3EC)
+        val error = Color(0xFFFFC35C)
+
+        val undoGap = 16.dp
+        val undoHeight = 34.dp
+        val undoPadding = 13.dp
+
+        /** Ánh sáng chạy ngang như thanh tiến trình của Windows 7: dải xanh rộng, giữa có quầng trắng. */
+        val light = Color(0xFF5ABCF5).copy(alpha = .36f)
+        val lightCore = Color.White.copy(alpha = .28f)
+
+        /** Từ giữa dải sáng tới chỗ tắt hẳn: một phần bề ngang của thông báo, nhưng không hẹp quá. */
+        const val LIGHT_REACH = .34f
+        val lightMinReach = 90.dp
+
+        /** Vuốt ngang quá quãng này rồi nhả tay thì thông báo bay đi. */
+        val dismissDistance = 14.dp
+
+        /** Bản thiết kế là 1800, thêm cho thời gian trượt vào. */
+        const val SHORT_MS = 2500L
+        const val UNDO_MS = 7000L
     }
 
     /** Bảng trượt lên từ taskbar: thêm widget và cài đặt. Main.dc.html. */
@@ -596,6 +624,14 @@ object Tokens {
     object Motion {
         const val START_MENU_ENTER_MS = 200
         const val PAGE_MS = 380
+
+        /** Thông báo trượt vào và trượt ra. */
+        const val NOTICE_ENTER_MS = 260
+        const val NOTICE_EXIT_MS = 220
+
+        /** Một lượt ánh sáng chạy qua thông báo, và quãng nghỉ trước lượt sau. */
+        const val NOTICE_LIGHT_MS = 1500
+        const val NOTICE_LIGHT_REST_MS = 600
 
         /** Danh sách và cột nhóm mờ đi, để lộ khung kết quả khi bắt đầu tìm. Đo từ Windows 7. */
         const val SEARCH_MS = 200

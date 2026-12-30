@@ -100,7 +100,7 @@ fun StartMenu(
         }
         Apps(model, menu, onHaptic, Modifier.weight(1f))
         if (!typing) Letters(menu, model.settings.letterOrder)
-        SearchBar(menu, onHistory = if (model.history.on) model::openHistory else null, onSettings = model::openSettings)
+        SearchBar(menu, onHistory = if (model.noteHistory.on) model::openHistory else null, onSettings = model::openSettings)
     }
 }
 

@@ -612,6 +612,208 @@ class AeroScreenTest {
     }
 
     @Test
+    fun `trinh doc man hinh chon nhieu o khi sap xep`() {
+        fun tap(name: String) = compose.onNodeWithContentDescription(name).performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnUiThread { model.startEditing() }
+        tap("Điện thoại")
+        tap("Máy ảnh")
+        assertEquals(setOf(item("Điện thoại").id, item("Máy ảnh").id), model.selection)
+        compose.onNodeWithContentDescription("Máy ảnh").assertIsSelected()
+        tap("Điện thoại")
+        assertEquals(setOf(item("Máy ảnh").id), model.selection)
+        assertTrue("Đang sắp xếp thì không mở app", catalog.launched.isEmpty())
+
+        compose.onNodeWithText("Xong").performClick()
+        tap("Máy ảnh")
+        assertEquals(listOf(Sample.key("Máy ảnh")), catalog.launched)
+    }
+
+    @Test
+    fun `giu de chon nhieu o, keo ca nhom roi hoan tac`() {
+        val before = model.layout
+        press(cell(2, 12))
+        compose.onRoot().performTouchInput { up() }
+        compose.onNodeWithText("Sắp xếp").performClick()
+        compose.onNodeWithText("Giữ để chọn nhiều mục rồi kéo cùng lúc").assertIsDisplayed()
+        capture("12d-goi-y-chon-nhieu")
+        val phone = item("Điện thoại").id
+        val camera = item("Máy ảnh").id
+        compose.onRoot().performTouchInput { click(cell(0, 0)) }
+        compose.onNodeWithText("Giữ để chọn nhiều mục rồi kéo cùng lúc").assertDoesNotExist()
+        press(cell(0, 2))
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals(setOf(phone, camera), model.selection)
+        compose.onNodeWithContentDescription("Máy ảnh").assertIsSelected()
+        compose.onRoot().performTouchInput { click(cell(2, 8)) }
+        compose.waitForIdle()
+        assertEquals(setOf(phone, camera, 3L), model.selection)
+        capture("12e-chon-nhieu")
+        compose.onRoot().performTouchInput { click(cell(2, 8)) }
+
+        // Giữ một ô ngoài nhóm rồi kéo thì chỉ ô đó đi
+        press(cell(0, 4))
+        compose.onRoot().performTouchInput { moveBy(Offset(0f, 30.dp())) }
+        assertEquals(setOf(item("MB Bank").id), model.lift!!.grabs.keys)
+        compose.onRoot().performTouchInput { cancel() }
+        compose.waitForIdle()
+        assertNull(model.lift)
+        compose.onNodeWithContentDescription("Hoàn tác").assertDoesNotExist()
+
+        compose.onRoot().performTouchInput { click(cell(0, 0)) }
+        press(cell(0, 2))
+        compose.onRoot().performTouchInput { up() }
+        compose.onRoot().performTouchInput {
+            down(cell(0, 0))
+            moveBy(Offset(0f, 40.dp()))
+            moveTo(cell(0, 4))
+        }
+        capture("13c-keo-nhom")
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals(Cell(0, 4, 1, 2), item("Điện thoại").cell)
+        assertEquals(Cell(0, 6, 1, 2), item("Máy ảnh").cell)
+        capture("12f-nut-hoan-tac")
+        compose.onNodeWithContentDescription("Hoàn tác").performClick()
+        assertEquals(before, model.layout)
+        compose.onNodeWithContentDescription("Hoàn tác").assertDoesNotExist()
+        assertTrue(model.editing)
+    }
+
+    /** Màn hình hẹp nhất hay gặp. Nút Hoàn tác không được ép các nút khác. */
+    @Test
+    @Config(qualifiers = "en-w360dp-h780dp-480dpi")
+    fun `thanh nut sap xep vua man hinh hep`() {
+        compose.runOnUiThread {
+            model.startEditing()
+            model.remove(4)
+        }
+        for (scale in listOf(1f, 1.3f)) {
+            fontScale = scale
+            compose.waitForIdle()
+            capture("12g-man-hinh-hep-$scale")
+            val widget = compose.onNode(hasText("Widget") and hasClickAction()).getBoundsInRoot()
+            val app = compose.onNode(hasText("App") and hasClickAction()).getBoundsInRoot()
+            val undo = compose.onNodeWithContentDescription("Undo").getBoundsInRoot()
+            val done = compose.onNode(hasText("Done") and hasClickAction()).getBoundsInRoot()
+            assertTrue("$widget $app $undo $done", widget.right <= app.left && app.right <= undo.left && undo.right <= done.left)
+            for (label in listOf("Widget", "App", "Done")) assertEquals("$label, cỡ chữ $scale", 1, lines(label))
+        }
+    }
+
+    private fun lines(text: String): Int {
+        val results = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        return results.single().lineCount
+    }
+
+    @Test
+    fun `thong bao truot vao tu ben phai, vuot trai hay phai thi bay di`() {
+        fun box(text: String) = compose.onNodeWithText(text).getBoundsInRoot()
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { model.remove(item("Máy ảnh").id) }
+        frames(4)
+        val sliding = box("Đã gỡ Máy ảnh")
+        capture("20-thong-bao-dang-truot")
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        val rest = box("Đã gỡ Máy ảnh")
+        val undo = compose.onNode(hasText("Hoàn tác") and hasClickAction()).getBoundsInRoot()
+        assertEquals("Nút cách mép phải của thân 12, thân cách màn hình 8", 412f - 8 - 12, undo.right.value, .5f)
+        assertEquals(44f, (undo.bottom - undo.top).value, .5f)
+        assertTrue("$sliding $rest", sliding.left > rest.left && sliding.top == rest.top)
+        assertTrue("Nằm dưới thanh trạng thái, ở phía trên màn hình", rest.top > 0.dp && rest.bottom < 120.dp)
+        capture("20b-thong-bao")
+
+        // Mở bảng thì thông báo vẫn ở nguyên chỗ
+        start.performClick()
+        compose.waitForIdle()
+        assertEquals(rest, box("Đã gỡ Máy ảnh"))
+        capture("20c-thong-bao-tren-start")
+
+        // Kéo dọc hoặc nhích ngang chút xíu thì vẫn còn
+        for (move in listOf(Offset(0f, 40.dp()), Offset(0f, (-40).dp()), Offset(10.dp(), 0f), Offset((-10).dp(), 0f))) {
+            compose.onNodeWithText("Đã gỡ Máy ảnh").performTouchInput {
+                down(center)
+                moveBy(move)
+                up()
+            }
+            compose.waitForIdle()
+            assertEquals(rest, box("Đã gỡ Máy ảnh"))
+        }
+        // Vuốt bên nào thì bay ra bên đó, bắt đầu từ nút Hoàn tác cũng được
+        for ((app, side) in listOf("Máy ảnh" to -1, "MB Bank" to 1)) {
+            if (model.notice == null) compose.runOnUiThread { model.remove(item(app).id) }
+            compose.waitForIdle()
+            val before = box("Đã gỡ $app").left
+            compose.mainClock.autoAdvance = false
+            compose.onNode(hasText("Hoàn tác") and hasClickAction()).performTouchInput {
+                down(center)
+                repeat(4) { moveBy(Offset(side * 10.dp(), 0f)) }
+                up()
+            }
+            assertNull(model.notice)
+            frames(6)
+            val leaving = box("Đã gỡ $app").left - before
+            assertTrue("$app $leaving", leaving * side > 40.dp)
+            compose.mainClock.autoAdvance = true
+            compose.onNodeWithText("Đã gỡ $app").assertDoesNotExist()
+            assertTrue("Vuốt đi không phải là hoàn tác", model.layout.items.none { it.app == Sample.key(app) })
+        }
+
+        // Không có Hoàn tác, câu dài thì xuống dòng
+        compose.runOnUiThread { model.backupDone(false) }
+        compose.waitForIdle()
+        capture("20d-thong-bao-loi")
+        compose.runOnUiThread {
+            model.renameDesktop(20, "Một cái tên dài WWW")
+            model.removeDesktop(20)
+        }
+        compose.waitForIdle()
+        capture("20e-thong-bao-dau-tich")
+        fontScale = 1.5f
+        compose.waitForIdle()
+        val long = compose.onNodeWithText("Đã xóa desktop", substring = true).getBoundsInRoot()
+        assertTrue("$long", long.left >= (8 + 12 + 30).dp && long.bottom - long.top > 45.dp)
+        capture("20f-thong-bao-dai")
+        fontScale = 1f
+
+        // Thông báo mới thay cái cũ
+        compose.runOnUiThread {
+            model.remove(item("Gmail").id)
+            model.remove(item("Shopee").id)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Đã gỡ Gmail").assertDoesNotExist()
+        assertEquals(rest.top, box("Đã gỡ Shopee").top)
+        compose.onNodeWithText("Hoàn tác").performClick()
+        compose.onNodeWithText("Đã gỡ Shopee").assertDoesNotExist()
+        item("Shopee")
+    }
+
+    @Test
+    fun `anh sang chay qua thong bao ma khong lam mo nut hoan tac`() {
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { model.remove(item("Máy ảnh").id) }
+        frames(20)
+        val undo = compose.onNode(hasText("Hoàn tác") and hasClickAction()).getBoundsInRoot()
+        val y = ((undo.top + undo.bottom).toPx() / 2).toInt()
+        // Sát mép trái bên trong nút, và trên mặt kính ngay cạnh nút
+        val button = (undo.left.toPx() + 6.dp()).toInt()
+        val glass = (undo.left.toPx() - 4.dp()).toInt()
+        val shots = List(14) {
+            frames(7)
+            val shot = capture("20g-anh-sang")
+            shot.getColor(glass, y).luminance() to shot.getColor(button, y).luminance()
+        }
+        val (glasses, buttons) = shots.unzip()
+        assertTrue("Ánh sáng đi qua: $glasses", glasses.max() - glasses.min() > .08f)
+        assertTrue("Nút luôn sáng rõ: $buttons", buttons.min() > .8f && buttons.max() - buttons.min() < .05f)
+        assertTrue("Nút tách hẳn khỏi nền: $shots", shots.all { (glass, button) -> (button + .05f) / (glass + .05f) > 2.5f })
+        compose.mainClock.autoAdvance = true
+    }
+
+    @Test
     fun `giu cho trong thi hien menu desktop`() {
         press(cell(2, 12))
         compose.onRoot().performTouchInput { up() }
@@ -727,6 +929,7 @@ class AeroScreenTest {
         press(cell(2, 0))
         compose.onRoot().performTouchInput { up() }
         assertEquals(1L, model.selected)
+        assertNull("Gợi ý không được che nút của ô đang chọn", model.notice)
         capture("12c-chinh-sua-widget")
         compose.onRoot().performTouchInput { click(pencil) }
         compose.waitForIdle()
