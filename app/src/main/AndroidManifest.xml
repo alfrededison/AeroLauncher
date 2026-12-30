@@ -10,6 +10,8 @@
         <intent>
             <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
         </intent>
+        <!-- Chăm sóc thiết bị của Samsung, mở từ bảng Hiệu năng -->
+        <package android:name="com.samsung.android.lool" />
     </queries>
 
     <!-- Vuốt xuống ở desktop để mở bảng thông báo. Quyền thường, máy không hỏi người dùng -->

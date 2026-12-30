@@ -3,15 +3,19 @@ package com.alfrededison.aerolauncher.model
 import androidx.compose.ui.geometry.Offset
 import com.alfrededison.aerolauncher.FakeBadges
 import com.alfrededison.aerolauncher.FakeCatalog
+import com.alfrededison.aerolauncher.FakePerf
 import com.alfrededison.aerolauncher.FakeWidgets
 import com.alfrededison.aerolauncher.Sample
 import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.data.AppUsage
 import com.alfrededison.aerolauncher.history.NotificationHistory
 import com.alfrededison.aerolauncher.layout.AppKey
+import com.alfrededison.aerolauncher.perf.Performance
+import com.alfrededison.aerolauncher.perf.SessionRecorder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -52,8 +56,10 @@ class SortModelTest {
                     .map { if (it.key == vietmap) it.copy(category = AppCategory.Travel) else it },
             )
         }
+        val perf = FakePerf()
+        val recorder = SessionRecorder(perf, flowOf(true), scope) { TIME }
         val history = NotificationHistory(Sample.historyDao(context), store, scope) { TIME }
-        model = LauncherModel(context, catalog, FakeWidgets(), FakeBadges(), history, store, scope) { TIME }
+        model = LauncherModel(context, catalog, FakeWidgets(), FakeBadges(), history, store, scope, Performance(perf), recorder) { TIME }
         waitFor { model.ready }
         model.openSort()
     }

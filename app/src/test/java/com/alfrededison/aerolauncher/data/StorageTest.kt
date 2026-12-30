@@ -12,6 +12,8 @@ import com.alfrededison.aerolauncher.layout.Desktop
 import com.alfrededison.aerolauncher.layout.DesktopItem
 import com.alfrededison.aerolauncher.layout.ItemContent
 import com.alfrededison.aerolauncher.layout.Layout
+import com.alfrededison.aerolauncher.perf.Stats
+import com.alfrededison.aerolauncher.perf.Session
 import java.io.File
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CoroutineScope
@@ -79,6 +81,9 @@ class StorageTest {
             showLabels = false,
             showBadges = false,
             historyGrouping = HistoryGrouping.App,
+            perfRate = 3,
+            perfGpu = false,
+            perfLog = true,
         )
         store.saveSettings(settings)
         assertEquals(settings, store.settings())
@@ -110,6 +115,20 @@ class StorageTest {
         for (now in listOf(700L, 800L)) {
             assertEquals("Giờ cài launcher nằm ở tương lai", 600L, store.newAppsSince(launcherInstalled = 9_000, now = now))
         }
+    }
+
+    @Test
+    fun `lich su theo app giu bay ngay va toi da 200 lan`() = runBlocking {
+        val day = 24 * 3_600_000L
+        val now = 100 * day
+        fun session(hoursAgo: Int) = (now - hoursAgo * 3_600_000L).let { end ->
+            Session(Sample.key("CapCut"), end - 60_000, end, Stats(50, 90), null, partial = true, List(60) { it.takeIf { it > 9 } }, List(60) { null })
+        }
+        assertEquals(listOf(session(1), session(2)), store.sessions(listOf(session(2), session(1)), now))
+        assertEquals("Lần quá bảy ngày thì bỏ", 2, store.sessions(listOf(session(7 * 24 + 1)), now).size)
+        assertEquals(emptyList<Session>(), store.sessions(emptyList(), now + 8 * day))
+        val many = List(210) { session(1).copy(from = now - 1000 - it, to = now - it) }
+        assertEquals(many.take(200), store.sessions(many, now))
     }
 
     @Test

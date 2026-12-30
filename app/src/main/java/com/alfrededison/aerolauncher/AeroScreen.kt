@@ -18,14 +18,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -34,6 +37,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.desktop.DesktopGeometry
 import com.alfrededison.aerolauncher.desktop.DesktopPages
@@ -51,10 +58,12 @@ import com.alfrededison.aerolauncher.menu.HoldMenuView
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.model.Panel
 import com.alfrededison.aerolauncher.sheet.HistorySheet
+import com.alfrededison.aerolauncher.sheet.PerformanceSheet
 import com.alfrededison.aerolauncher.sheet.SettingsSheet
 import com.alfrededison.aerolauncher.sheet.SortPile
 import com.alfrededison.aerolauncher.sheet.SortSheet
 import com.alfrededison.aerolauncher.sheet.WidgetSheet
+import com.alfrededison.aerolauncher.sheet.performanceSheetHeight
 import com.alfrededison.aerolauncher.start.StartMenu
 import com.alfrededison.aerolauncher.taskbar.Taskbar
 import com.alfrededison.aerolauncher.ui.GlassPanel
@@ -76,6 +85,9 @@ fun AeroScreen(model: LauncherModel, wallpaperDispatcher: CoroutineDispatcher = 
     // Nút Back không được thoát launcher, nên luôn nhận
     BackHandler { model.back() }
     model.desktop.Settle()
+    MeasurePerformance(model)
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.hidden() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.shown() }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
@@ -102,7 +114,7 @@ fun AeroScreen(model: LauncherModel, wallpaperDispatcher: CoroutineDispatcher = 
         val taskbar = model.settings.taskbarSize
         val hold = { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS).let {} }
 
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().watchTouches(model.performance::touched)) {
             Box(Modifier.fillMaxSize().desktopGestures(model, geometry, hold)) {
                 WallpaperLayer(model.desktop, decoded?.sharp)
                 Box(Modifier.fillMaxSize().drawBehind { drawRect(Tokens.Overview.scrim, alpha = placer.overview) })
@@ -149,6 +161,25 @@ fun AeroScreen(model: LauncherModel, wallpaperDispatcher: CoroutineDispatcher = 
     }
 }
 
+/** Chỉ đo khi có số đang hiện và launcher ở trước mặt. Tắt màn hình hay sang app khác thì ngừng. */
+@Composable
+private fun MeasurePerformance(model: LauncherModel) {
+    if (!model.showsPerformance) return
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            model.performance.run(snapshotFlow { model.settings.perfRate })
+        }
+    }
+}
+
+/** Báo mỗi lần chạm ở bất cứ đâu, không giành thao tác của ai. */
+private fun Modifier.watchTouches(onTouch: (down: Boolean) -> Unit) = pointerInput(onTouch) {
+    awaitPointerEventScope {
+        while (true) onTouch(awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed })
+    }
+}
+
 /** Bảng đang mở và lớp tối phía sau nó. Bảng luôn nằm ngay trên taskbar hoặc trên bàn phím. */
 @Composable
 private fun BoxScope.PanelLayer(
@@ -187,7 +218,7 @@ private fun BoxScope.PanelLayer(
             .padding(horizontal = Tokens.StartMenu.marginHorizontal)
             .padding(bottom = with(density) { floor.toDp() })
             .fillMaxWidth()
-            .panelHeight(panel, typing, room),
+            .panelHeight(model, panel, typing, room),
         scrim,
     ) {
         when (panel) {
@@ -196,11 +227,12 @@ private fun BoxScope.PanelLayer(
             Panel.Settings -> SettingsSheet(model)
             Panel.Sort -> SortSheet(model, onHaptic)
             Panel.History -> HistorySheet(model)
+            Panel.Performance -> PerformanceSheet(model)
         }
     }
 }
 
-private fun Modifier.panelHeight(panel: Panel, typing: Boolean, room: Dp): Modifier = when (panel) {
+private fun Modifier.panelHeight(model: LauncherModel, panel: Panel, typing: Boolean, room: Dp): Modifier = when (panel) {
     // Khi tìm cũng giữ nguyên cỡ, kết quả hiện ngay trong khung như menu Start của Windows 7
     is Panel.Start -> height(
         min(
@@ -215,6 +247,7 @@ private fun Modifier.panelHeight(panel: Panel, typing: Boolean, room: Dp): Modif
     Panel.Widgets, Panel.History -> height(min(room, Tokens.WidgetSheet.height))
     Panel.Settings -> heightIn(max = room)
     Panel.Sort -> height(min(room, Tokens.SortSheet.height))
+    Panel.Performance -> height(min(room, performanceSheetHeight(model)))
 }
 
 @Composable

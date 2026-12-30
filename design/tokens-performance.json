@@ -1,0 +1,134 @@
+{
+  "note": "Đơn vị dp/sp trên khung 412 x 869. Cỡ widget: cột x nửa hàng. Kính, viền, bo góc dùng lại của widget và menu Start.",
+  "tone": {
+    "normal": "#5cc3ec",
+    "warning": "#ffc35c",
+    "hot": "#ff8b7d",
+    "iconMark": "#1a1408",
+    "track": "#04101c",
+    "trackAlpha": 0.38,
+    "secondaryTextWhiteAlpha": 0.88
+  },
+  "start": [
+    {
+      "name": "performance",
+      "width": 4,
+      "height": 4
+    },
+    {
+      "name": "performance_compact",
+      "width": 2,
+      "height": 3
+    },
+    {
+      "name": "performance_chart",
+      "width": 4,
+      "height": 8
+    }
+  ],
+  "minSize": {
+    "width": 2,
+    "height": 2
+  },
+  "dial": {
+    "startAngle": 135,
+    "sweep": 270,
+    "strokeRatio": 0.09,
+    "radiusRatio": 0.42,
+    "tickRadiusRatio": 0.345,
+    "tickSizeRatio": 0.025,
+    "tickWhiteAlpha": 0.5,
+    "size": {
+      "2x3": 80,
+      "3x4": 96,
+      "4x4": 112
+    },
+    "number": {
+      "2x3": 22,
+      "3x4": 26,
+      "4x4": 30
+    },
+    "percentSignRatio": 0.52,
+    "label": 13,
+    "labelSmall": 12
+  },
+  "bar": {
+    "height": 8,
+    "heightSmall": 6,
+    "heightSheet": 12,
+    "radius": 4
+  },
+  "chart": {
+    "seconds": 60,
+    "line": 2,
+    "areaAlpha": 0.16,
+    "midlineWhiteAlpha": 0.2,
+    "dot": 10,
+    "dotRing": 2,
+    "dotRingColor": "#16274a",
+    "radius": 6,
+    "secondDash": [
+      5,
+      4
+    ],
+    "secondColor": "#ffc35c"
+  },
+  "sheet": {
+    "height": 540,
+    "heightWithApps": 622,
+    "navWidth": 104,
+    "navRowHeight": 60,
+    "gap": 6,
+    "panePadding": 14,
+    "chartHeight": 132,
+    "chartHeightWithApps": 92,
+    "bigNumber": 40,
+    "appRowHeight": 46,
+    "appIcon": 32,
+    "footerHeight": 44,
+    "heightGpuWithApps": 680,
+    "heightByApp": 622,
+    "historyRowHeight": 50,
+    "viewSwitchHeight": 44
+  },
+  "sample": {
+    "ratesSeconds": [
+      1,
+      3,
+      10
+    ],
+    "defaultRateSeconds": 1,
+    "readsPerSecond": 5,
+    "thermalEverySeconds": 10,
+    "gapResetMs": 3000
+  },
+  "cpu": {
+    "busyOn": 60,
+    "busyOff": 55,
+    "overOn": 80,
+    "overOff": 75,
+    "holdMs": 5000,
+    "skipAfterResumeMs": 2000
+  },
+  "ram": {
+    "lowFreeRatio": 0.1
+  },
+  "heat": {
+    "warmCelsius": 39,
+    "hotCelsius": 43
+  },
+  "gpu": {
+    "busyOn": 40,
+    "busyOff": 30,
+    "holdMs": 5000,
+    "skipAfterResumeMs": 2000
+  },
+  "history": {
+    "sampleSeconds": 3,
+    "minSessionSeconds": 10,
+    "points": 60,
+    "keepDays": 7,
+    "maxSessions": 200,
+    "rows": 5
+  }
+}

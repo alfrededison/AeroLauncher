@@ -9,6 +9,7 @@ import com.alfrededison.aerolauncher.design.TaskbarSize
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.glass.GlassStyle
 import com.alfrededison.aerolauncher.glass.GlassSurface
+import com.alfrededison.aerolauncher.layout.GridSize
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.json.JSONArray
@@ -208,6 +209,113 @@ class TokensTest {
         assertEquals(0f, GlassStyle(shine = 0).streakStops().maxOf { it.color.alpha })
         assertEquals(.3, GlassStyle(shine = 100).streakStops().first().color.alpha.toDouble(), ALPHA_EPSILON)
         assertEquals(23, GlassStyle(blur = 10).blurDp(GlassSurface.StartMenu))
+    }
+
+    @Test
+    fun `widget Hieu nang`() {
+        val perf = JSONObject(File("../design/tokens-performance.json").readText())
+        val tokens = Tokens.Performance
+        fun JSONObject.close(key: String, actual: Number) = assertEquals(key, getDouble(key), actual.toDouble(), EPSILON)
+        perf.getJSONObject("tone").let {
+            assertColor(it.getString("normal"), 1.0, tokens.normal)
+            assertColor(it.getString("warning"), 1.0, tokens.warning)
+            assertColor(it.getString("hot"), 1.0, tokens.hot)
+            assertColor(it.getString("iconMark"), 1.0, tokens.iconMark)
+            assertColor(it.getString("track"), it.getDouble("trackAlpha"), tokens.track)
+            assertColor("#ffffff", it.getDouble("secondaryTextWhiteAlpha"), tokens.textSecondary)
+        }
+        fun size(json: JSONObject) = GridSize(json.getInt("width"), json.getInt("height"))
+        val start = perf.getJSONArray("start")
+        listOf(tokens.startNormal, tokens.startCompact, tokens.startChart)
+            .forEachIndexed { i, size -> assertEquals(size(start.getJSONObject(i)), size) }
+        assertEquals(size(perf.getJSONObject("minSize")), tokens.minSize)
+        perf.getJSONObject("dial").let {
+            it.close("startAngle", tokens.DIAL_START)
+            it.close("sweep", tokens.DIAL_SWEEP)
+            it.close("strokeRatio", tokens.DIAL_STROKE)
+            it.close("radiusRatio", tokens.DIAL_RADIUS)
+            it.close("tickRadiusRatio", tokens.DIAL_TICK_RADIUS)
+            it.close("tickSizeRatio", tokens.DIAL_TICK)
+            it.close("percentSignRatio", tokens.DIAL_PERCENT)
+            assertColor("#ffffff", it.getDouble("tickWhiteAlpha"), tokens.dialTick)
+            val sizes = it.getJSONObject("size")
+            assertDp(sizes, "2x3", tokens.dialSmall)
+            assertDp(sizes, "3x4", tokens.dialTall)
+            assertDp(sizes, "4x4", tokens.dialWide)
+            val numbers = it.getJSONObject("number")
+            assertDp(numbers, "2x3", tokens.dialSmallNumber)
+            assertDp(numbers, "3x4", tokens.dialTallNumber)
+            assertDp(numbers, "4x4", tokens.dialWideNumber)
+        }
+        perf.getJSONObject("bar").let {
+            assertDp(it, "height", tokens.bar)
+            assertDp(it, "heightSmall", tokens.barSmall)
+            assertDp(it, "heightSheet", tokens.barSheet)
+            assertDp(it, "radius", tokens.barRadius)
+        }
+        perf.getJSONObject("chart").let {
+            it.close("seconds", tokens.CHART_SECONDS)
+            it.close("areaAlpha", tokens.CHART_AREA_ALPHA)
+            assertDp(it, "line", tokens.chartLine)
+            assertColor("#ffffff", it.getDouble("midlineWhiteAlpha"), tokens.chartMidline)
+            assertDp(it, "dot", tokens.chartDot)
+            assertDp(it, "dotRing", tokens.chartDotRing)
+            assertColor(it.getString("dotRingColor"), 1.0, tokens.chartDotRingColor)
+            assertDp(it, "radius", tokens.chartRadius)
+            assertColor(it.getString("secondColor"), 1.0, tokens.warning)
+            val dash = it.getJSONArray("secondDash")
+            tokens.chartDash.forEachIndexed { i, length -> assertEquals(dash.getDouble(i), length.value.toDouble(), EPSILON) }
+        }
+        perf.getJSONObject("sheet").let {
+            assertDp(it, "height", tokens.sheetHeight)
+            assertDp(it, "heightWithApps", tokens.sheetWithApps)
+            assertDp(it, "heightGpuWithApps", tokens.sheetGpuWithApps)
+            assertDp(it, "navWidth", tokens.navWidth)
+            assertDp(it, "navRowHeight", tokens.navRow)
+            assertDp(it, "gap", Tokens.Sheet.gap)
+            assertDp(it, "panePadding", tokens.panePadding)
+            assertDp(it, "chartHeight", tokens.sheetChart)
+            assertDp(it, "chartHeightWithApps", tokens.sheetChartWithApps)
+            it.close("bigNumber", tokens.bigNumber.value)
+            assertDp(it, "appRowHeight", tokens.appRow)
+            assertDp(it, "appIcon", tokens.appIcon)
+            assertDp(it, "footerHeight", tokens.footer)
+            assertDp(it, "heightByApp", tokens.sheetByApp)
+            assertDp(it, "historyRowHeight", tokens.historyRow)
+            assertDp(it, "viewSwitchHeight", tokens.viewSwitch)
+        }
+        perf.getJSONObject("sample").let {
+            val rates = it.getJSONArray("ratesSeconds")
+            assertEquals(List(rates.length(), rates::getInt), tokens.rates)
+            it.close("defaultRateSeconds", tokens.DEFAULT_RATE)
+            it.close("readsPerSecond", tokens.READS)
+            assertEquals(it.getLong("thermalEverySeconds") * 1000, tokens.SLOW_EVERY_MS)
+            it.close("gapResetMs", tokens.GAP_RESET_MS)
+        }
+        perf.getJSONObject("history").let {
+            assertEquals(it.getLong("sampleSeconds") * 1000, tokens.SESSION_SAMPLE_MS)
+            assertEquals(it.getLong("minSessionSeconds") * 1000, tokens.MIN_SESSION_MS)
+            it.close("points", tokens.SESSION_POINTS)
+            assertEquals(it.getLong("keepDays") * 24 * 3_600_000, tokens.KEEP_SESSIONS_MS)
+            it.close("maxSessions", tokens.MAX_SESSIONS)
+        }
+        perf.getJSONObject("cpu").let {
+            it.close("busyOn", tokens.CPU_BUSY_ON)
+            it.close("busyOff", tokens.CPU_BUSY_OFF)
+            it.close("overOn", tokens.CPU_OVER_ON)
+            it.close("overOff", tokens.CPU_OVER_OFF)
+        }
+        perf.getJSONObject("gpu").let {
+            it.close("busyOn", tokens.GPU_BUSY_ON)
+            it.close("busyOff", tokens.GPU_BUSY_OFF)
+        }
+        for (part in listOf("cpu", "gpu")) {
+            perf.getJSONObject(part).close("holdMs", tokens.HOLD_MS)
+            perf.getJSONObject(part).close("skipAfterResumeMs", tokens.SKIP_AFTER_RESUME_MS)
+        }
+        perf.getJSONObject("ram").close("lowFreeRatio", tokens.LOW_FREE_RAM)
+        perf.getJSONObject("heat").close("warmCelsius", tokens.WARM_CELSIUS)
+        perf.getJSONObject("heat").close("hotCelsius", tokens.HOT_CELSIUS)
     }
 
     private fun assertDp(parent: JSONObject, key: String, actual: Dp) =

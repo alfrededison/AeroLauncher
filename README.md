@@ -66,6 +66,21 @@ A desktop-style home screen for Android: icons and widgets across several deskto
   <img src="docs/images/notification-history-by-app.webp" width="30%" alt="Notification history grouped by app">
 </p>
 
+### Performance widget
+
+- See CPU, GPU, RAM, temperature, network, storage and battery at a glance. Hold an empty spot, add a widget and pick **AeroLauncher** at the top of the list. The larger you make it, the more it shows.
+- Tap a reading for its details, with a chart of the last 60 seconds. Readings your phone does not share are left out.
+- Colors change as soon as something runs high. A warning sign appears when the CPU or GPU stays busy, RAM is almost full or the phone gets warm.
+- When the phone is busy, the details list the apps you opened last, with a shortcut to App info where you can force stop them. The launcher cannot stop other apps itself.
+- See how hard the phone worked while you used an app: tap CPU or GPU, choose **By app**, then turn on **Record performance by app**. It is off by default, only covers apps opened from the launcher and needs the widget on one of your desktops.
+- These records stay on this phone for 7 days and are never part of a backup.
+
+<p align="center">
+  <img src="docs/images/performance-widget.webp" width="30%" alt="Performance widget in two sizes on the desktop">
+  <img src="docs/images/performance-details.webp" width="30%" alt="CPU details with a busy warning and recently opened apps">
+  <img src="docs/images/performance-by-app.webp" width="30%" alt="CPU use recorded by app">
+</p>
+
 ### Appearance
 
 - Adjust the clarity, blur, shine, spectrum and tint of the glass. Icons keep their original colors or turn to glass.

@@ -1,0 +1,160 @@
+{
+ "note": "over, busy là kết quả của hai bộ đếm sau từng mẫu. null là không đọc được, hoặc 2 giây đầu sau khi về desktop, hoặc đang chạm màn hình.",
+ "overload": [
+  {
+   "name": "để yên lần 1, đo thật trên SM-N976N",
+   "rateMs": 1000,
+   "samples": [null, null, 46, 46, 42, 36, 49, 39, 29, 37, 49, 37, 35, 32, 46, 35, 33, 30, 32, 40, 36, 37, 35, 34, 34, 32, 34, 33, 37, 35],
+   "over": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
+   "busy": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
+  },
+  {
+   "name": "để yên lần 2, game còn ở nền, đo thật",
+   "rateMs": 1000,
+   "samples": [null, null, 66, 66, 67, 69, 66, 68, 67, 65, 70, 66, 67, 66, 68, 66, 66, 65, 68, 69, 63, 66, 66, 67, 67, 67, 61, 62, 67, 32],
+   "over": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
+   "busy": [false, false, false, false, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]
+  },
+  {
+   "name": "chạy hết sức, đo thật",
+   "rateMs": 1000,
+   "samples": [null, null, 99, 99, 99, 99, 99, 99, 99, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98],
+   "over": [false, false, false, false, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+   "busy": [false, false, false, false, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]
+  },
+  {
+   "name": "vừa thoát game, đo thật",
+   "rateMs": 1000,
+   "samples": [null, null, 40, 41, 42, 48, 42, 50, 42, 47, 44, 47, 42, 52, 41, 56, 39, 50, 40, 41, 46, 48, 46, 48, 41, 51, 40, 49, 40, 46],
+   "over": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
+   "busy": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
+  },
+  {
+   "name": "4 giây chưa đủ",
+   "rateMs": 1000,
+   "samples": [85, 85, 85, 85, 70, 85, 85, 85, 85, 40],
+   "over": [false, false, false, false, false, false, false, false, false, false],
+   "busy": [false, false, false, false, true, true, true, true, true, true]
+  },
+  {
+   "name": "đúng 80 và đủ 5 giây",
+   "rateMs": 1000,
+   "samples": [80, 80, 80, 80, 80],
+   "over": [false, false, false, false, true],
+   "busy": [false, false, false, false, true]
+  },
+  {
+   "name": "mất số giữa chừng thì đếm lại",
+   "rateMs": 1000,
+   "samples": [90, 90, 90, null, 90, 90, 90, 90, 90],
+   "over": [false, false, false, false, false, false, false, false, true],
+   "busy": [false, false, false, false, false, false, false, false, true]
+  },
+  {
+   "name": "từ 75 tới dưới 80 thì giữ nguyên trạng thái",
+   "rateMs": 1000,
+   "samples": [90, 90, 90, 90, 90, 76, 76, 76, 76, 76, 76],
+   "over": [false, false, false, false, true, true, true, true, true, true, true],
+   "busy": [false, false, false, false, true, true, true, true, true, true, true]
+  },
+  {
+   "name": "tắt khi dưới 75 đủ 5 giây",
+   "rateMs": 1000,
+   "samples": [90, 90, 90, 90, 90, 66, 66, 66, 66, 66],
+   "over": [false, false, false, false, true, true, true, true, true, false],
+   "busy": [false, false, false, false, true, true, true, true, true, true]
+  },
+  {
+   "name": "nhịp 3 giây cần 2 mẫu",
+   "rateMs": 3000,
+   "samples": [90, 90, 40, 40],
+   "over": [false, true, true, false],
+   "busy": [false, true, true, false]
+  },
+  {
+   "name": "nhịp 10 giây cần 2 mẫu",
+   "rateMs": 10000,
+   "samples": [90, 40, 90, 90],
+   "over": [false, false, false, true],
+   "busy": [false, false, false, true]
+  }
+ ],
+ "percent": [
+  {
+   "cur": [1300, 1300, 1300, 1300, 1222, 1222, 2730, 2730],
+   "max": [1950, 1950, 1950, 1950, 2400, 2400, 2730, 2730],
+   "want": 71
+  },
+  {
+   "cur": [1950, -1],
+   "max": [1950, 1950],
+   "want": 100
+  },
+  {
+   "cur": [-1, -1],
+   "max": [-1, -1],
+   "want": null
+  },
+  {
+   "cur": [1950, 1950, 1950, 1950, 840, 840, 955, 955],
+   "max": [1950, 1950, 1950, 1950, 2400, 2400, 2730, 2730],
+   "want": 67
+  }
+ ],
+ "milliAmps": [
+  {
+   "raw": -218,
+   "want": 218
+  },
+  {
+   "raw": -218000,
+   "want": 218
+  },
+  {
+   "raw": 950000,
+   "want": 950
+  }
+ ],
+ "gpu": [
+  {
+   "name": "để yên, hoặc game ở nền, đo thật trên SM-N976N",
+   "rateMs": 1000,
+   "samples": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   "busy": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
+  },
+  {
+   "name": "vẽ nặng, đo thật",
+   "rateMs": 1000,
+   "samples": [null, null, 84, 73, 82, 87, 84, 58, 80, 81, 80, 79, 72, 69, 74, 72, 75, 83, 74, 66],
+   "busy": [false, false, false, false, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true]
+  },
+  {
+   "name": "mở app rồi về, bận 3 giây",
+   "rateMs": 1000,
+   "samples": [null, null, 55, 60, 48, 2, 0, 0, 0],
+   "busy": [false, false, false, false, false, false, false, false, false]
+  }
+ ],
+ "gpuText": [
+  {
+   "text": "0%",
+   "want": 0
+  },
+  {
+   "text": "35 %",
+   "want": 35
+  },
+  {
+   "text": "76",
+   "want": 76
+  },
+  {
+   "text": "",
+   "want": null
+  },
+  {
+   "text": "850000",
+   "want": null
+  }
+ ]
+}

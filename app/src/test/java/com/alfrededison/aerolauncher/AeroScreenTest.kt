@@ -2,9 +2,6 @@ package com.alfrededison.aerolauncher
 
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.os.Handler
-import android.os.Looper
-import android.view.PixelCopy
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -68,12 +65,15 @@ import com.alfrededison.aerolauncher.model.Panel
 import com.alfrededison.aerolauncher.model.SettingsTab
 import com.alfrededison.aerolauncher.model.StartGroup
 import com.alfrededison.aerolauncher.model.label
+import com.alfrededison.aerolauncher.perf.Performance
+import com.alfrededison.aerolauncher.perf.SessionRecorder
 import com.alfrededison.aerolauncher.widgets.WidgetRequest
 import java.io.File
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -101,12 +101,15 @@ class AeroScreenTest {
 
     private val catalog = FakeCatalog()
     private val widgets = FakeWidgets()
+    private val perf = FakePerf()
+    private val performance = Performance(perf)
     private val badges = FakeBadges()
     private var now = 0L
     private var fontScale by mutableFloatStateOf(1f)
     private val files = CoroutineScope(Dispatchers.IO)
     private val scope = CoroutineScope(Dispatchers.Main)
     private lateinit var history: NotificationHistory
+    private val recorder = SessionRecorder(perf, flowOf(true), scope)
     private lateinit var model: LauncherModel
     private val start get() = compose.onNodeWithContentDescription("Mở danh sách app")
 
@@ -119,7 +122,7 @@ class AeroScreenTest {
             store.saveUsages(Sample.usages(now))
         }
         history = NotificationHistory(Sample.historyDao(compose.activity), store, scope) { now }
-        model = LauncherModel(compose.activity, catalog, widgets, badges, history, store, scope) { now }
+        model = LauncherModel(compose.activity, catalog, widgets, badges, history, store, scope, performance, recorder) { now }
         compose.setContent {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) { AeroScreen(model, Dispatchers.Unconfined) }
@@ -488,6 +491,8 @@ class AeroScreenTest {
         compose.onNodeWithText("1 app selected").assertIsDisplayed()
         capture("21b-en-sap-xep")
         compose.runOnUiThread { model.openWidgets() }
+        compose.onNodeWithText("Performance").assertIsDisplayed()
+        compose.onNodeWithText("Thời tiết").performClick()
         compose.onNodeWithText("3 × 1 cells").assertIsDisplayed()
     }
 
@@ -1292,6 +1297,8 @@ class AeroScreenTest {
             model.openDesktop(2)
             model.openWidgets()
         }
+        compose.onNodeWithText("Hiệu năng").assertIsDisplayed()
+        compose.onNodeWithText("Thời tiết").performClick()
         compose.onNodeWithText("3 × 1 ô").assertIsDisplayed()
         capture("11-them-widget")
         compose.onNodeWithText("Lịch").performClick()
@@ -1616,23 +1623,7 @@ class AeroScreenTest {
         start.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, if (open) "Đang mở" else "Đang đóng"))
     }
 
-    private fun capture(name: String): Bitmap {
-        compose.waitForIdle()
-        val view = compose.activity.window.decorView
-        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-        var result = -1
-        compose.runOnUiThread {
-            PixelCopy.request(compose.activity.window, bitmap, { result = it }, Handler(Looper.getMainLooper()))
-        }
-        compose.waitForIdle()
-        ShadowLooper.idleMainLooper()
-        assertEquals(PixelCopy.SUCCESS, result)
-        val directory = File("build/screenshots").apply { mkdirs() }
-        File(directory, "$name-api${android.os.Build.VERSION.SDK_INT}.png").outputStream().use {
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-        }
-        return bitmap
-    }
+    private fun capture(name: String) = compose.capture(name)
 
     private companion object {
         const val DENSITY = 3f
