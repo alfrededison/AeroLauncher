@@ -73,7 +73,9 @@ import com.alfrededison.aerolauncher.model.Edge
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.ui.AppIcon
 import com.alfrededison.aerolauncher.ui.Glyphs
+import com.alfrededison.aerolauncher.perf.PerformanceWidget
 import com.alfrededison.aerolauncher.wallpaper.Wallpaper
+import com.alfrededison.aerolauncher.widgets.isBuiltIn
 
 /** Hình nền trôi theo trang. Chỉ đổi thuộc tính của lớp vẽ, không vẽ lại ảnh. */
 @Composable
@@ -239,6 +241,7 @@ private fun ItemView(
     val spoken = if (badge > 0) pluralStringResource(R.plurals.badge_label, badge, label, badge) else label
     val remove = stringResource(R.string.menu_remove)
     val configure = stringResource(R.string.widget_configure)
+    val hidden = page != model.desktop.page || model.overview || model.panel != null
     val configurable = remember(item.content) { item.widget?.let(model.widgets::canConfigure) == true }
     Box(
         Modifier
@@ -260,7 +263,7 @@ private fun ItemView(
                 }
             }
             .itemSemantics(whole = isIcon) {
-                if (page != model.desktop.page || model.overview || model.panel != null) hideFromAccessibility()
+                if (hidden) hideFromAccessibility()
                 contentDescription = spoken
                 if (model.editing) selected = item.id in model.selection
                 if (isIcon) role = Role.Button
@@ -294,6 +297,7 @@ private fun ItemView(
                 content,
                 label,
                 with(density) { bounds.size.toDpSize() },
+                hidden,
                 Modifier.widgetGlass(wallpaper, style, placer) {
                     if (lifted || placer.isVisible(page)) placement() else null
                 },
@@ -341,13 +345,16 @@ private fun WidgetContent(
     content: ItemContent.Widget,
     label: String,
     size: DpSize,
+    hidden: Boolean,
     glass: Modifier,
 ) {
     val ready = remember(content) { model.isWidgetReady(item) }
     // App tự tô nền thì không vẽ kính nữa, vì chỉ lộ ra ở bốn góc
-    val bare = ready && content.appWidgetId?.let(model.widgets::paintsBackground) != false
+    val bare = ready && !content.provider.isBuiltIn && content.appWidgetId?.let(model.widgets::paintsBackground) != false
     Box(Modifier.fillMaxSize().then(if (bare) Modifier else glass), contentAlignment = Alignment.Center) {
-        if (ready) {
+        if (content.provider.isBuiltIn) {
+            PerformanceWidget(model, item.cell, size, Modifier.fillMaxSize(), hidden)
+        } else if (ready) {
             model.widgets.Content(
                 content,
                 size,

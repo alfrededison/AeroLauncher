@@ -22,6 +22,7 @@ import com.alfrededison.aerolauncher.ui.PressEnd
 import com.alfrededison.aerolauncher.ui.awaitPress
 import com.alfrededison.aerolauncher.ui.nextOwned
 import com.alfrededison.aerolauncher.ui.swallowUntilUp
+import com.alfrededison.aerolauncher.widgets.isBuiltIn
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -106,7 +107,7 @@ private fun LauncherModel.hold(item: DesktopItem?, at: Offset, menuOffset: Float
 
 internal fun LauncherModel.isWidgetReady(item: DesktopItem): Boolean {
     val widget = item.widget ?: return false
-    return widget.appWidgetId?.let { widgets.isBound(widget.provider, it) } == true
+    return widget.provider.isBuiltIn || widget.appWidgetId?.let { widgets.isBound(widget.provider, it) } == true
 }
 
 /** Tìm thứ nằm ở [point] trên trang đang xem. */

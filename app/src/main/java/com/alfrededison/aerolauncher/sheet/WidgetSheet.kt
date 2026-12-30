@@ -2,6 +2,7 @@ package com.alfrededison.aerolauncher.sheet
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +45,9 @@ import com.alfrededison.aerolauncher.glass.GlassCorners
 import com.alfrededison.aerolauncher.glass.GlassStyle
 import com.alfrededison.aerolauncher.glass.GlassSurface
 import com.alfrededison.aerolauncher.glass.glassCoat
+import com.alfrededison.aerolauncher.layout.Cell
 import com.alfrededison.aerolauncher.model.LauncherModel
+import com.alfrededison.aerolauncher.perf.PerformanceWidget
 import com.alfrededison.aerolauncher.ui.AppIcon
 import com.alfrededison.aerolauncher.ui.SheetHeader
 import com.alfrededison.aerolauncher.ui.plate
@@ -52,6 +56,7 @@ import com.alfrededison.aerolauncher.ui.press
 import com.alfrededison.aerolauncher.widgets.CellMetrics
 import com.alfrededison.aerolauncher.widgets.WidgetChoice
 import com.alfrededison.aerolauncher.widgets.WidgetOwner
+import com.alfrededison.aerolauncher.widgets.isBuiltIn
 import java.text.NumberFormat
 
 /** Bảng thêm widget: cột trái là app có widget, bên phải là các widget của app đang chọn. */
@@ -122,6 +127,12 @@ private fun Shelf(
     style: GlassStyle,
     modifier: Modifier,
 ) {
+    if (owner.choices.any { it.provider.isBuiltIn }) {
+        DisposableEffect(Unit) {
+            model.previewingPerformance = true
+            onDispose { model.previewingPerformance = false }
+        }
+    }
     LazyColumn(
         modifier
             .fillMaxHeight()
@@ -130,7 +141,7 @@ private fun Shelf(
         contentPadding = PaddingValues(Tokens.WidgetSheet.panePadding),
         verticalArrangement = Arrangement.spacedBy(Tokens.WidgetSheet.shelfSpacing),
     ) {
-        items(owner.choices, key = { it.provider.toString() }) { choice ->
+        items(owner.choices, key = { "${it.provider}/${it.width}x${it.height}" }) { choice ->
             Column(verticalArrangement = Arrangement.spacedBy(Tokens.WidgetSheet.previewGap)) {
                 Preview(model, choice, metrics, style, Modifier.align(Alignment.CenterHorizontally))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -177,25 +188,35 @@ private fun Preview(
         metrics.cell.width * choice.width - metrics.inset * 2,
         metrics.cell.height * choice.height - metrics.inset * 2,
     )
-    val scale = minOf(1f, Tokens.WidgetSheet.previewMaxWidth / real.width, Tokens.WidgetSheet.previewMaxHeight / real.height)
     val add = stringResource(R.string.widget_add, choice.label)
-    Box(
-        modifier
-            .size(real.width * scale, real.height * scale)
-            .semantics { contentDescription = add },
-        contentAlignment = Alignment.Center,
-    ) {
+    BoxWithConstraints(modifier) {
+        // Máy hẹp thì khung bên phải không đủ previewMaxWidth
+        val width = minOf(Tokens.WidgetSheet.previewMaxWidth, maxWidth)
+        val scale = minOf(1f, width / real.width, Tokens.WidgetSheet.previewMaxHeight / real.height)
         Box(
             Modifier
-                .requiredSize(real)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
+                .size(real.width * scale, real.height * scale)
+                .semantics { contentDescription = add },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier
+                    .requiredSize(real)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .glassCoat(style, GlassSurface.Widget, GlassCorners(Tokens.Radius.widget))
+                    .clip(RoundedCornerShape(Tokens.Radius.widget)),
+            ) {
+                if (choice.provider.isBuiltIn) {
+                    PerformanceWidget(model, Cell(0, 0, choice.width, choice.height), real, Modifier.requiredSize(real), hidden = true)
+                } else {
+                    model.widgets.Preview(choice, real, Modifier.requiredSize(real))
                 }
-                .glassCoat(style, GlassSurface.Widget, GlassCorners(Tokens.Radius.widget))
-                .clip(RoundedCornerShape(Tokens.Radius.widget)),
-        ) { model.widgets.Preview(choice, real, Modifier.requiredSize(real)) }
-        // Phủ lên trên để chạm vào bản xem trước cũng là thêm
-        Box(Modifier.matchParentSize().press { model.requestWidget(choice) })
+            }
+            // Phủ lên trên để chạm vào bản xem trước cũng là thêm
+            Box(Modifier.matchParentSize().press { model.requestWidget(choice) })
+        }
     }
 }

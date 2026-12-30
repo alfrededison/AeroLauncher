@@ -273,6 +273,20 @@ class LauncherAppsCatalog(
         attempt(key) { user -> launcherApps.startAppDetailsActivity(key.component(), user, null, null) }
     }
 
+    private val deviceCare = Intent(DEVICE_CARE_ACTION).setPackage(DEVICE_CARE_PACKAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    override val hasDeviceCare: Boolean by lazy { deviceCare.resolveActivity(context.packageManager) != null }
+
+    override fun openDeviceCare() {
+        try {
+            context.startActivity(deviceCare)
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "Không mở được Chăm sóc thiết bị", e)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Không mở được Chăm sóc thiết bị", e)
+        }
+    }
+
     override suspend fun shortcuts(key: AppKey): List<AppShortcut> = withContext(background) {
         val user = key.userHandle() ?: return@withContext emptyList()
         if (!launcherApps.hasShortcutHostPermission()) return@withContext emptyList()
@@ -344,5 +358,7 @@ class LauncherAppsCatalog(
 
     private companion object {
         const val TAG = "AeroApps"
+        const val DEVICE_CARE_ACTION = "com.samsung.android.sm.ACTION_DASHBOARD"
+        const val DEVICE_CARE_PACKAGE = "com.samsung.android.lool"
     }
 }
