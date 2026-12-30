@@ -486,6 +486,10 @@ object Tokens {
         val pickedRing = 2.dp
         val sectionTop = 10.dp
         val sectionBottom = 8.dp
+
+        /** Đường kẻ chia các nhóm trong một tab. */
+        val groupLine = Color.White.copy(alpha = .22f)
+        val groupLineGap = 8.dp
         val sliderTrack = 6.dp
         val sliderThumb = 16.dp
         val sliderRest = Color(0xFF3B3B3B)

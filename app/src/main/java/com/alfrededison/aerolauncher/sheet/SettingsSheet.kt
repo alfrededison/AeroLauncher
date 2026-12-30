@@ -496,6 +496,7 @@ private fun DesktopTab(model: LauncherModel) {
         model.settings.showBadges && model.badgesAllowed,
         model::showBadges,
     )
+    GroupLine()
     ToggleRow(
         R.string.history_keep,
         if (model.badgesAllowed || model.noteHistory.on) {
@@ -511,6 +512,7 @@ private fun DesktopTab(model: LauncherModel) {
         BasicText(stringResource(R.string.history_no_access), Modifier.padding(vertical = Tokens.SettingsSheet.sectionTop), style = AeroText.small)
         BarButton(model::askNotificationAccess) { BasicText(stringResource(R.string.history_allow), style = AeroText.button) }
     }
+    GroupLine()
     SectionTitle(R.string.desktop_layout)
     Row(horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.gap)) {
         BarButton({ save.launch(BACKUP_NAME) }) { BasicText(stringResource(R.string.desktop_backup), style = AeroText.button) }
@@ -555,6 +557,17 @@ private suspend fun Context.read(uri: Uri): String? = withContext(Dispatchers.IO
 }
 
 // Dùng chung
+
+@Composable
+private fun GroupLine() {
+    Box(
+        Modifier
+            .padding(vertical = Tokens.SettingsSheet.groupLineGap)
+            .fillMaxWidth()
+            .height(Tokens.Control.borderWidth)
+            .background(Tokens.SettingsSheet.groupLine),
+    )
+}
 
 @Composable
 private fun SectionTitle(@StringRes title: Int) {
