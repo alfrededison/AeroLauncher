@@ -88,8 +88,9 @@ abstract class LauncherDao {
     @Query("SELECT * FROM app_usage")
     abstract suspend fun usages(): List<UsageRow>
 
+    /** Room ghi cả danh sách trong một giao dịch. */
     @Upsert
-    abstract suspend fun saveUsage(row: UsageRow)
+    abstract suspend fun saveUsages(rows: List<UsageRow>)
 
     /** Null khi chưa lưu lần nào. */
     @Transaction

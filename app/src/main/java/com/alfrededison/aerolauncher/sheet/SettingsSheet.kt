@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -467,11 +468,19 @@ private fun SearchTab(model: LauncherModel) {
         settings.highlightNew,
         model::highlightNew,
     )
-    BasicText(
-        stringResource(R.string.search_category_note),
-        Modifier.padding(top = Tokens.SettingsSheet.sectionTop),
-        style = AeroText.note,
-    )
+    val unsure = model.sort.appsIn(null).size
+    Row(
+        Modifier.fillMaxWidth().padding(top = Tokens.SettingsSheet.sectionTop),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.SettingsSheet.rowGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(
+            if (unsure > 0) pluralStringResource(R.plurals.search_unsure, unsure, unsure) else stringResource(R.string.search_all_sorted),
+            Modifier.weight(1f),
+            style = AeroText.row,
+        )
+        BarButton({ model.openSort() }) { BasicText(stringResource(R.string.sort_title), style = AeroText.button) }
+    }
 }
 
 // Desktop

@@ -56,6 +56,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -138,6 +139,7 @@ class LauncherModel(
     var notice by mutableStateOf<Notice?>(null)
         private set
     val start = StartMenuModel(this)
+    val sort = SortModel(this)
 
     var lift by mutableStateOf<Lift?>(null)
         private set
@@ -200,6 +202,9 @@ class LauncherModel(
     private val factory = DesktopFactory(::newId) { context.getString(R.string.desktop_default_name, it) }
     private val layoutToSave = MutableStateFlow<Layout?>(null)
     private val settingsToSave = MutableStateFlow<Settings?>(null)
+
+    /** Ghi lần lượt, để hoàn tác ngay sau khi chuyển danh mục không bị lần ghi trước đè lên. */
+    private val usagesToSave = Channel<List<AppUsage>>(Channel.UNLIMITED)
     private var noticeTimer: Job? = null
 
     /** Gợi ý hiện khi vào chế độ sắp xếp. */
@@ -207,6 +212,7 @@ class LauncherModel(
 
     init {
         scope.launch { layoutToSave.filterNotNull().collect(store::saveLayout) }
+        scope.launch { for (changed in usagesToSave) store.saveUsages(changed) }
         // Kéo thanh trượt tạo ra rất nhiều giá trị, chỉ ghi giá trị cuối
         scope.launch {
             settingsToSave.filterNotNull().collectLatest {
@@ -345,11 +351,22 @@ class LauncherModel(
         if (actions?.openNotifications() == false) say(text(R.string.notice_no_shade), NoticeMark.Error)
     }
 
-    fun categoryOf(app: AppEntry): AppCategory = usages[app.key]?.category ?: app.guessedCategory
+    /** Danh mục người dùng tự chọn, không tính phần launcher đoán. */
+    internal fun chosenCategory(key: AppKey): AppCategory? = usages[key]?.category
+
+    /** Null là chưa rõ: người dùng chưa chọn mà launcher cũng không đoán được. */
+    fun knownCategoryOf(app: AppEntry): AppCategory? = chosenCategory(app.key) ?: app.guessedCategory
+
+    /** Ngoài bảng sắp xếp, app chưa rõ nằm chung với Công cụ. */
+    fun categoryOf(app: AppEntry): AppCategory = knownCategoryOf(app) ?: AppCategory.Tool
+
+    /** Đổi danh mục tự chọn của nhiều app một lượt. Null là trả về chưa chọn. */
+    internal fun setCategories(categories: Map<AppKey, AppCategory?>) =
+        saveUsages(categories.map { (key, category) -> (usages[key] ?: AppUsage(key)).copy(category = category) })
 
     fun setCategory(key: AppKey, category: AppCategory) {
         val app = app(key) ?: return
-        saveUsage((usages[app.key] ?: AppUsage(app.key)).copy(category = category))
+        setCategories(mapOf(app.key to category))
         holdMenu = null
         say(text(R.string.notice_category, app.label, text(category.label)), markOf(app))
     }
@@ -362,9 +379,9 @@ class LauncherModel(
         return scores.mapValues { it.value / maxOf(top, MIN_TOP_SCORE) * MAX_USAGE_LEVEL }
     }
 
-    private fun saveUsage(usage: AppUsage) {
-        usages[usage.key] = usage
-        scope.launch { store.saveUsage(usage) }
+    private fun saveUsages(changed: List<AppUsage>) {
+        changed.forEach { usages[it.key] = it }
+        usagesToSave.trySend(changed)
     }
 
     /** Chạm một app ở bất cứ đâu. Đang chọn app để thêm thì thêm vào desktop thay vì mở. */
@@ -402,7 +419,7 @@ class LauncherModel(
     }
 
     private fun opened(key: AppKey) {
-        saveUsage((usages[key] ?: AppUsage(key)).opened(now()))
+        saveUsages(listOf((usages[key] ?: AppUsage(key)).opened(now())))
         panel = null
         holdMenu = null
         overview = false
@@ -438,6 +455,15 @@ class LauncherModel(
         stopEditing()
         settingsTab = SettingsTab.Look
         panel = Panel.Settings
+    }
+
+    /** Mở bảng sắp xếp danh mục. Có [key] thì mở ở nhóm của app đó và chọn sẵn nó. */
+    fun openSort(key: AppKey? = null) {
+        sort.reset(key?.let(::app))
+        holdMenu = null
+        overview = false
+        stopEditing()
+        panel = Panel.Sort
     }
 
     fun closePanel() {
@@ -495,6 +521,7 @@ class LauncherModel(
         when {
             holdMenu != null -> holdMenu = null
             lift != null -> cancelLift()
+            sort.lift != null -> sort.cancelLift()
             panel != null -> closePanel()
             overview -> overview = false
             editing -> stopEditing()

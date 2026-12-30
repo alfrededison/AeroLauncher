@@ -20,6 +20,7 @@ import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import com.alfrededison.aerolauncher.apps.PinnedShortcut
+import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.data.IconStyle
 import com.alfrededison.aerolauncher.data.LetterOrder
 import com.alfrededison.aerolauncher.data.WallpaperChoice
@@ -109,7 +111,7 @@ class AeroScreenTest {
         val store = Sample.store(compose.activity, files)
         runBlocking {
             store.saveLayout(Sample.layout)
-            Sample.usages(now).forEach { store.saveUsage(it) }
+            store.saveUsages(Sample.usages(now))
         }
         model = LauncherModel(compose.activity, catalog, widgets, badges, store, scope) { now }
         compose.setContent {
@@ -348,13 +350,18 @@ class AeroScreenTest {
 
     private fun brightness(color: Int) = Color.red(color) + Color.green(color) + Color.blue(color)
 
-    /** Các nhóm không hiện đủ tên. */
-    private fun cutGroups() = StartGroup.entries.map { compose.activity.getString(it.label) }.filter { name ->
+    private fun textLayout(text: String): TextLayoutResult {
         val layouts = mutableListOf<TextLayoutResult>()
-        compose.onNode(hasText(name) and !hasClickAction(), useUnmergedTree = true)
+        compose.onNode(hasText(text) and !hasClickAction(), useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        layouts.single().run { hasVisualOverflow || isLineEllipsized(0) }
+        return layouts.single()
     }
+
+    /** Các nhóm không hiện đủ tên. */
+    private fun cutGroups() = StartGroup.entries.map { compose.activity.getString(it.label) }
+        .filter { textLayout(it).run { hasVisualOverflow || isLineEllipsized(0) } }
+
+    private fun endsInDots(text: String) = textLayout(text).run { isLineEllipsized(lineCount - 1) }
 
     @Test
     fun `cham khong lam mat chu khi co chu lon`() {
@@ -466,6 +473,13 @@ class AeroScreenTest {
             }
             capture("21-en-cai-dat-$index")
         }
+        compose.runOnUiThread {
+            catalog.apps.value = Sample.apps(unsure = unsure)
+        }
+        compose.waitForIdle()
+        compose.runOnUiThread { model.openSort(Sample.key("Be")) }
+        compose.onNodeWithText("1 app selected").assertIsDisplayed()
+        capture("21b-en-sap-xep")
         compose.runOnUiThread { model.openWidgets() }
         compose.onNodeWithText("3 × 1 cells").assertIsDisplayed()
     }
@@ -1179,6 +1193,204 @@ class AeroScreenTest {
         compose.onRoot().performTouchInput { moveTo(Offset(300.dp(), 830.dp())) }
         capture("13b-keo-xuong-taskbar")
         compose.onRoot().performTouchInput { up() }
+    }
+
+    // Sắp xếp danh mục
+
+    private val unsure = listOf(
+        "Be", "CapCut", "Claude", "Đồng hồ", "File của bạn", "Ghi chú", "Lazada", "Máy tính", "Thời tiết", "Tiki", "Vietmap",
+    )
+
+    private fun openSort(unsure: Collection<String> = this.unsure) {
+        compose.runOnUiThread {
+            catalog.apps.value = Sample.apps(unsure = unsure)
+            model.openSort()
+        }
+        compose.waitForIdle()
+    }
+
+    private fun picked() = model.sort.selected.map { it.label }
+
+    private fun tile(name: String) = compose.onNode(hasContentDescription("$name, ", substring = true) and hasClickAction())
+
+    @Test
+    fun `cham va vuot ngang de chon app`() {
+        openSort()
+        compose.onNodeWithText("Chưa rõ, 11 app").assertIsDisplayed()
+        compose.onNodeWithText("Chạm hoặc vuốt ngang để chọn app").assertIsDisplayed()
+        capture("23-sap-xep")
+        compose.onNodeWithText("Be").performTouchInput { click() }
+        compose.onNodeWithText("Be").assertIsOn()
+
+        // Một nhịp nhảy qua cả hàng và hơi chéo, như khi vuốt nhanh
+        val from = center("Thời tiết")
+        compose.onRoot().performTouchInput {
+            down(from)
+            moveTo(center("Vietmap") + Offset(0f, 20.dp()))
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(listOf("Be", "Thời tiết", "Tiki", "Vietmap"), picked())
+        compose.onNodeWithText("Đã chọn 4 app").assertIsDisplayed()
+        capture("23b-da-chon")
+
+        // Bắt đầu từ app đã chọn thì quét để bỏ, kể cả khi đi qua app chưa chọn
+        compose.onRoot().performTouchInput {
+            down(center("Be"))
+            moveTo(center("Claude"))
+            moveTo(center("Lazada"))
+            moveTo(center("Tiki"))
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(listOf("Thời tiết", "Vietmap"), picked())
+
+        compose.onNodeWithText("Bỏ chọn").performClick()
+        assertEquals(emptyList<String>(), picked())
+        compose.onNodeWithText("Chọn hết").performClick()
+        assertEquals(11, picked().size)
+        tile("Đi lại").performClick()
+        assertEquals("Đang chọn mà chạm nhóm thì chỉ bỏ chọn", emptyList<String>(), picked())
+        assertNull(model.sort.group)
+        tile("Đi lại").performClick()
+        assertEquals(AppCategory.Travel, model.sort.group)
+        compose.onNodeWithText("Đi lại, 2 app").assertIsDisplayed()
+    }
+
+    @Test
+    fun `vuot doc trong bang sap xep la cuon`() {
+        openSort(Sample.apps().map { it.label })
+        compose.onNodeWithText("Zalo").assertDoesNotExist()
+        compose.onNodeWithText("Techcombank").assertIsNotDisplayed()
+        val at = center("Gmail")
+        compose.onRoot().performTouchInput {
+            swipe(at, at - Offset(30.dp(), 300.dp()), 300)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Techcombank").assertIsDisplayed()
+        assertEquals(emptyList<String>(), picked())
+    }
+
+    @Test
+    fun `keo chong app vao nhom roi hoan tac`() {
+        openSort()
+        for (app in listOf("Be", "Vietmap")) compose.onNodeWithText(app).performTouchInput { click() }
+        press(center("Tiki"))
+        assertEquals("Giữ app chưa chọn thì thêm vào chồng", listOf("Be", "Tiki", "Vietmap"), picked())
+        compose.onNodeWithText("Thả vào một nhóm").assertIsDisplayed()
+        val travel = center(tile("Đi lại").getBoundsInRoot())
+        val viewed = center(tile("Chưa rõ").getBoundsInRoot())
+
+        compose.onRoot().performTouchInput { moveTo(viewed) }
+        assertNull("Nhóm đang xem không nhận thả", model.sort.lift!!.over)
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+        assertNull(model.sort.lift)
+        assertEquals("Thả ngoài nhóm thì giữ nguyên lựa chọn", 3, picked().size)
+        compose.onNodeWithText("Chưa rõ, 11 app").assertDoesNotExist()
+
+        press(center("Tiki"))
+        compose.onRoot().performTouchInput { moveTo(travel) }
+        assertEquals(AppCategory.Travel, model.sort.lift!!.over)
+        capture("23c-dang-keo")
+        compose.onRoot().performTouchInput { up() }
+        compose.onNodeWithText("Đã chuyển 3 app vào Đi lại").assertIsDisplayed()
+        assertNull("Không dùng thông báo", model.notice)
+        compose.onNodeWithText("Chưa rõ, 8 app").assertIsDisplayed()
+        tile("Đi lại").assert(hasContentDescription("Đi lại, 5 app"))
+        capture("23d-da-chuyen")
+
+        compose.onNodeWithText("Hoàn tác").performClick()
+        compose.onNodeWithText("Chưa rõ, 11 app").assertIsDisplayed()
+        compose.onNodeWithText("Hoàn tác").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "vi-w360dp-h640dp-480dpi")
+    fun `bang sap xep vua man hinh nho va chu lon`() {
+        fontScale = 1.3f
+        openSort()
+        compose.onNodeWithText("Be").performTouchInput { click() }
+        capture("23g-man-hinh-nho")
+        assertFalse(endsInDots("Giữ một app đã chọn rồi kéo vào nhóm"))
+        assertEquals("Tên nhóm hiện đủ", emptyList<String>(), listOf("Chưa rõ", "Công việc", "Tài chính", "Mua sắm", "Công cụ").filter(::endsInDots))
+        press(center("Đồng hồ"))
+        val tools = center(tile("Công cụ").getBoundsInRoot())
+        compose.onRoot().performTouchInput {
+            moveTo(tools)
+            up()
+        }
+        compose.onNodeWithText("Đã chuyển 2 app vào Công cụ").assertIsDisplayed()
+        assertFalse(endsInDots("Đã chuyển 2 app vào Công cụ"))
+        capture("23h-man-hinh-nho-da-chuyen")
+    }
+
+    @Test
+    fun `dong bang giua luc keo thi bo chong app`() {
+        openSort()
+        press(center("Be"))
+        back()
+        assertNull("Back bỏ kéo trước", model.sort.lift)
+        assertEquals(Panel.Sort, model.panel)
+        compose.onRoot().performTouchInput { up() }
+
+        press(center("Be"))
+        compose.runOnUiThread { model.closePanel() }
+        compose.waitForIdle()
+        assertNull(model.sort.lift)
+        compose.onRoot().performTouchInput { up() }
+    }
+
+    @Test
+    fun `trinh doc man hinh chuyen ca chong app`() {
+        openSort()
+        compose.onNodeWithText("Be").performSemanticsAction(SemanticsActions.OnClick)
+        val actions = compose.onNodeWithText("Vietmap").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(8, actions.size)
+        compose.runOnUiThread { actions.first { it.label == "Chuyển vào Đi lại" }.action() }
+        compose.onNodeWithText("Đã chuyển 2 app vào Đi lại").assertIsDisplayed()
+        tile("Đi lại").performClick()
+        val inTravel = compose.onNodeWithText("Vietmap").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertFalse("Không có nhóm đang xem", inTravel.any { it.label == "Chuyển vào Đi lại" })
+    }
+
+    @Test
+    fun `mo bang sap xep tu cai dat va tu menu cua app`() {
+        catalog.apps.value = Sample.apps(unsure = unsure)
+        compose.runOnUiThread {
+            model.openSettings()
+            model.settingsTab = SettingsTab.Search
+        }
+        compose.onNodeWithText("11 app chưa rõ danh mục").assertIsDisplayed()
+        capture("16b-cai-dat-chua-ro")
+        compose.onNodeWithText("Sắp xếp danh mục").performClick()
+        assertEquals(Panel.Sort, model.panel)
+        assertNull(model.sort.group)
+        compose.onNodeWithText("Chọn hết").performClick()
+        press(center("Be"))
+        val tools = center(tile("Công cụ").getBoundsInRoot())
+        compose.onRoot().performTouchInput {
+            moveTo(tools)
+            up()
+        }
+        compose.onNodeWithText("Đã xếp hết. Chạm một nhóm bên dưới để xem lại.").assertIsDisplayed()
+        capture("23e-da-xep-het")
+
+        // App nằm cuối danh sách thì cuộn sẵn tới nó
+        compose.runOnUiThread {
+            model.closePanel()
+            Sample.apps().forEach { model.setCategory(it.key, AppCategory.Fun) }
+            model.openStart()
+            model.holdApp(Sample.key("Zalo"), Offset(100.dp(), 300.dp()))
+            model.chooseCategory(true)
+        }
+        compose.waitForIdle()
+        capture("23f-menu-danh-muc")
+        assertFalse("Dòng dài nhất không bị cắt", endsInDots("Xếp nhiều app cùng lúc"))
+        compose.onNodeWithText("Xếp nhiều app cùng lúc").performClick()
+        assertEquals(AppCategory.Fun, model.sort.group)
+        compose.onNodeWithText("Zalo").assertIsDisplayed().assertIsOn()
+        assertEquals(listOf("Zalo"), picked())
     }
 
     // Trợ giúp

@@ -28,11 +28,15 @@ object AeroText {
     val rowStrong = style(Tokens.Type.row, FontWeight.SemiBold)
     val button = style(Tokens.Type.row, FontWeight.Medium)
     val body = style(Tokens.Type.body)
+    val smallButton = style(Tokens.Type.body, FontWeight.Medium)
     val bodyStrong = style(Tokens.Type.body, FontWeight.SemiBold)
     val small = style(Tokens.Type.small).copy(color = Tokens.Palette.textSecondary)
     val note = small.copy(lineHeight = Tokens.Type.noteLine)
     val tiny = style(Tokens.Type.label).copy(color = Tokens.Palette.textSecondary)
     val keyLabel = style(Tokens.Type.label, FontWeight.Medium)
+
+    /** Tên dưới icon trong bảng sắp xếp danh mục. */
+    val cell = style(Tokens.Type.small).copy(lineHeight = Tokens.Type.labelLine)
     val badge = style(Tokens.Type.badge, FontWeight.SemiBold)
 
     /** Tên dưới icon nằm thẳng trên hình nền, nên cần viền tối quanh chữ. */

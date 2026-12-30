@@ -51,6 +51,8 @@ import com.alfrededison.aerolauncher.menu.HoldMenuView
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.model.Panel
 import com.alfrededison.aerolauncher.sheet.SettingsSheet
+import com.alfrededison.aerolauncher.sheet.SortPile
+import com.alfrededison.aerolauncher.sheet.SortSheet
 import com.alfrededison.aerolauncher.sheet.WidgetSheet
 import com.alfrededison.aerolauncher.start.StartMenu
 import com.alfrededison.aerolauncher.taskbar.Taskbar
@@ -130,6 +132,7 @@ fun AeroScreen(model: LauncherModel, wallpaperDispatcher: CoroutineDispatcher = 
                 hold,
                 Modifier.align(Alignment.BottomCenter).padding(bottom = aboveNavigation),
             )
+            if (model.panel == Panel.Sort) SortPile(model.sort)
         }
 
         model.holdMenu?.let { HoldMenuView(model, it, geometry, backdrop, style) }
@@ -190,6 +193,7 @@ private fun BoxScope.PanelLayer(
             is Panel.Start -> StartMenu(model, panel.pick, typing, onHaptic)
             Panel.Widgets -> WidgetSheet(model, geometry.metrics, style)
             Panel.Settings -> SettingsSheet(model)
+            Panel.Sort -> SortSheet(model, onHaptic)
         }
     }
 }
@@ -208,6 +212,7 @@ private fun Modifier.panelHeight(panel: Panel, typing: Boolean, room: Dp): Modif
     )
     Panel.Widgets -> height(min(room, Tokens.WidgetSheet.height))
     Panel.Settings -> heightIn(max = room)
+    Panel.Sort -> height(min(room, Tokens.SortSheet.height))
 }
 
 @Composable
