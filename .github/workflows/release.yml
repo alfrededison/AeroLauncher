@@ -3,24 +3,22 @@ name: Release
 # Để phát hành: chờ CI của main xanh, tăng versionCode và versionName trong version.properties, commit, push,
 # rồi gắn tag trùng với versionName, ví dụ: git tag v1.0.1 && git push origin v1.0.1
 # Commit chỉ sửa version.properties không chạy CI.
+# Muốn phát hành lại một tag thì chạy lại lượt cũ của tag đó. GitHub chỉ cho chạy lại trong 30 ngày,
+# quá hạn thì tự thêm APK vào release, hoặc xóa tag rồi đẩy lại.
+# Chạy tay từ tab Actions thì chỉ build APK của nhánh đang chọn thành artifact để tải về, không đụng tới release.
 # Cần secret SIGNING_KEYSTORE_BASE64: file khóa ký phát hành ở dạng base64. Workflow này không chạy lại test.
 
 # GitHub không xét filter path với tag, nên chỉ lọc theo tên tag
 on:
   push:
     tags: ['v*']
-  # Chạy lại cho một tag đã có, từ tab Actions
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Tag cần phát hành, ví dụ v1.0.0
-        required: true
 
 permissions:
   contents: write
 
 env:
-  TAG: ${{ inputs.tag || github.ref_name }}
+  TAG: ${{ github.ref_name }}
   # Khóa ký của mọi bản đã phát hành. Khác khóa thì máy đang dùng không cài đè được
   SIGNING_SHA256: 8eeb734f5b55043e4e5df8c7ebc6c674854a20a809f79beaeca37659a7787db0
 
@@ -31,16 +29,28 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ inputs.tag || github.ref_name }}
           # Cần đủ lịch sử để viết danh sách thay đổi
           fetch-depth: 0
 
-      - name: Kiểm tra tag khớp versionName
+      - name: Đọc version
         run: |
-          # Tới v1.3.0, version còn nằm trong app/build.gradle.kts
-          version=$(cat version.properties app/build.gradle.kts 2>/dev/null | sed -n 's/^ *versionName *= *"\{0,1\}\([0-9][0-9.]*\).*/\1/p')
-          if [ "$TAG" != "v$version" ]; then
-            echo "::error::Tag là $TAG nhưng versionName là $version"
+          # Chấp nhận khoảng trắng và xuống dòng kiểu Windows như Gradle, để không lệch với version trong APK
+          version=$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=//p' version.properties | tr -d '[:space:]')
+          if [ -z "$version" ]; then
+            echo "::error::Không đọc được versionName trong version.properties"
+            exit 1
+          fi
+          name="AeroLauncher-$version"
+          # APK build tay có thể trùng version với bản đã phát hành, nên thêm mã commit để phân biệt
+          [ "$GITHUB_EVENT_NAME" = push ] || name="$name-$(git rev-parse --short HEAD)"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "APK=$RUNNER_TEMP/$name.apk" >> "$GITHUB_ENV"
+
+      - name: Kiểm tra tag khớp versionName
+        if: github.event_name == 'push'
+        run: |
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::Tag là $TAG nhưng versionName là $VERSION"
             exit 1
           fi
 
@@ -56,6 +66,7 @@ jobs:
           echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore
 
       - name: Viết danh sách thay đổi
+        if: github.event_name == 'push'
         run: |
           previous=$(git describe --tags --abbrev=0 --match 'v*' "$TAG^" 2>/dev/null || true)
           {
@@ -80,14 +91,23 @@ jobs:
 
       - name: Kiểm tra chữ ký
         run: |
-          apk="$RUNNER_TEMP/AeroLauncher-${TAG#v}.apk"
-          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$signer" verify --print-certs "$apk" | tee "$RUNNER_TEMP/certs"
+          "$signer" verify --print-certs "$APK" | tee "$RUNNER_TEMP/certs"
           grep -q "$SIGNING_SHA256" "$RUNNER_TEMP/certs" || { echo "::error::APK ký sai khóa"; exit 1; }
-          echo "APK=$apk" >> "$GITHUB_ENV"
+
+      - name: Lưu APK để tải về
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.APK }}
+          # Tải lên nguyên file APK, không nén thành zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Phát hành
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
