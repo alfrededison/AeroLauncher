@@ -157,8 +157,8 @@
     <string name="search_new">Highlight newly installed apps</string>
     <string name="search_new_note">Until first opened or %1$d days have passed</string>
     <plurals name="search_unsure">
-        <item quantity="one">%1$d app without a clear category</item>
-        <item quantity="other">%1$d apps without a clear category</item>
+        <item quantity="one">%1$d uncategorized app</item>
+        <item quantity="other">%1$d uncategorized apps</item>
     </plurals>
     <string name="search_all_sorted">All apps are categorized</string>
     <string name="desktop_labels">Show names under icons</string>

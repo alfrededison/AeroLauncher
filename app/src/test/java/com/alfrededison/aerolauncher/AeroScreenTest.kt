@@ -475,8 +475,10 @@ class AeroScreenTest {
         }
         compose.runOnUiThread {
             catalog.apps.value = Sample.apps(unsure = unsure)
+            model.settingsTab = SettingsTab.Search
         }
-        compose.waitForIdle()
+        compose.onNodeWithText("11 uncategorized apps").assertIsDisplayed()
+        capture("21-en-cai-dat-chua-ro")
         compose.runOnUiThread { model.openSort(Sample.key("Be")) }
         compose.onNodeWithText("1 app selected").assertIsDisplayed()
         capture("21b-en-sap-xep")
