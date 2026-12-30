@@ -330,9 +330,9 @@ private fun Modifier.sortGestures(
         }
 
         awaitEachGesture {
-            // Chạm lúc danh sách còn trôi là để dừng lại, không phải để chọn
-            val gliding = grid.isScrollInProgress
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            // Chạm lúc danh sách còn trôi là để dừng lại, không phải để chọn. Phải đọc sau khi chạm, vì trước đó là lúc vừa cuộn xong
+            val gliding = grid.isScrollInProgress
             val app = appAt(down.position)
             when (val end = awaitPress(down.id, down.position, slop, PointerEventPass.Initial)) {
                 PressEnd.Up -> if (!gliding && app != null) sort.toggle(app)

@@ -1274,6 +1274,38 @@ class AeroScreenTest {
     }
 
     @Test
+    fun `cuon xong thi cham va giu app an ngay lan dau`() {
+        openSort(Sample.apps().map { it.label })
+        fun scroll(by: Offset) {
+            val at = center("Techcombank".takeIf { by.y > 0 } ?: "Gmail")
+            compose.onRoot().performTouchInput { swipe(at, at + by, 300) }
+            compose.waitForIdle()
+        }
+        scroll(Offset(0f, -300.dp()))
+        compose.onRoot().performTouchInput { click(center("Techcombank")) }
+        assertEquals(listOf("Techcombank"), picked())
+
+        scroll(Offset(0f, 300.dp()))
+        press(center("Gmail"))
+        assertEquals(listOf("Gmail", "Techcombank"), picked())
+        assertEquals(Sample.key("Gmail"), model.sort.lift?.front)
+        compose.onRoot().performTouchInput { up() }
+    }
+
+    @Test
+    fun `cham luc danh sach con troi chi de dung lai`() {
+        openSort(Sample.apps().map { it.label })
+        val at = center("Gmail")
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput { swipe(at, at - Offset(0f, 150.dp()), 60) }
+        compose.mainClock.advanceTimeBy(50)
+        compose.onRoot().performTouchInput { click(at) }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), picked())
+    }
+
+    @Test
     fun `keo chong app vao nhom roi hoan tac`() {
         openSort()
         for (app in listOf("Be", "Vietmap")) compose.onNodeWithText(app).performTouchInput { click() }
