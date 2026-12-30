@@ -1,5 +1,6 @@
 package com.alfrededison.aerolauncher.model
 
+import android.database.sqlite.SQLiteCantOpenDatabaseException
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
@@ -16,6 +17,8 @@ import com.alfrededison.aerolauncher.data.Backup
 import com.alfrededison.aerolauncher.data.Settings
 import com.alfrededison.aerolauncher.data.WallpaperChoice
 import com.alfrededison.aerolauncher.desktop.DesktopGeometry
+import com.alfrededison.aerolauncher.history.HistoryDao
+import com.alfrededison.aerolauncher.history.NoteRow
 import com.alfrededison.aerolauncher.history.NotificationHistory
 import com.alfrededison.aerolauncher.layout.Cell
 import com.alfrededison.aerolauncher.layout.DesktopItem
@@ -30,6 +33,8 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -162,12 +167,29 @@ class LauncherModelTest {
         assertEquals(setOf("1.webp"), photoFiles())
     }
 
-    private fun model(saved: Layout? = Sample.layout, measure: Boolean = true): LauncherModel {
+    @Test
+    fun `khong doc duoc lich su thong bao thi dong lai va bao loi`() {
+        val dao = Sample.historyDao(context)
+        val broken = object : HistoryDao by dao {
+            override fun since(since: Long) = flow<List<NoteRow>> { throw SQLiteCantOpenDatabaseException() }
+        }
+        val model = model(history = broken)
+        model.unlocked()
+        runBlocking { model.historyNotes().toList() }
+        assertNull(model.panel)
+        assertEquals("Không đọc ghi được lịch sử thông báo. Hãy dọn bớt bộ nhớ rồi thử lại.", model.notice!!.text)
+    }
+
+    private fun model(
+        saved: Layout? = Sample.layout,
+        measure: Boolean = true,
+        history: HistoryDao = Sample.historyDao(context),
+    ): LauncherModel {
         runBlocking {
             if (saved != null) store.saveLayout(saved)
             Sample.usages(time).forEach { store.saveUsage(it) }
         }
-        return LauncherModel(context, catalog, widgets, FakeBadges(), NotificationHistory(Sample.historyDao(context), store, scope) { time }, store, scope) { time }.also {
+        return LauncherModel(context, catalog, widgets, FakeBadges(), NotificationHistory(history, store, scope) { time }, store, scope) { time }.also {
             if (measure) it.measured(geometry)
             repeat(200) { _ -> if (!it.ready) settle() }
             assertTrue(it.ready)

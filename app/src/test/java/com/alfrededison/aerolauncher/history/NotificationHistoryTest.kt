@@ -1,6 +1,7 @@
 package com.alfrededison.aerolauncher.history
 
 import android.app.Notification
+import android.database.sqlite.SQLiteFullException
 import android.os.Process
 import android.service.notification.StatusBarNotification
 import com.alfrededison.aerolauncher.Sample
@@ -34,7 +35,10 @@ class NotificationHistoryTest {
     private var now = 100 * day
     private var fencePassed = false
     private val dao = Sample.historyDao(context)
+    private var full = false
     private val fenced = object : HistoryDao by dao {
+        override suspend fun add(row: NoteRow) = if (full) throw SQLiteFullException() else dao.add(row)
+        override suspend fun clear() = if (full) throw SQLiteFullException() else dao.clear()
         override suspend fun removed(key: String) = if (key == FENCE) fencePassed = true else dao.removed(key)
     }
     private val history = NotificationHistory(fenced, store, scope) { now }
@@ -69,6 +73,12 @@ class NotificationHistoryTest {
         return runBlocking { history.notes().first() }.map { it.text }
     }
 
+    /** Mọi thứ còn nằm trên máy, kể cả phần quá hạn mà màn hình không hiện. */
+    private fun stored(): List<String> {
+        settle()
+        return runBlocking { dao.since(0).first() }.map { it.text }
+    }
+
     private fun turnOn() {
         history.keep(true)
         waitFor { history.on }
@@ -85,10 +95,10 @@ class NotificationHistoryTest {
 
         history.keep(false)
         history.posted(note("tới sát lúc tắt"))
-        waitFor { !runBlocking { store.keepsHistory() } }
-        assertFalse(history.on)
+        waitFor { !history.on }
+        assertFalse(runBlocking { store.keepsHistory() })
         turnOn()
-        assertEquals(emptyList<String>(), texts())
+        assertEquals(emptyList<String>(), stored())
     }
 
     @Test
@@ -100,8 +110,36 @@ class NotificationHistoryTest {
         assertEquals(listOf("mới", "cũ"), texts())
         now += day + 1
         assertEquals("Chưa có thông báo mới thì cũng không hiện", listOf("mới"), texts())
+        assertEquals(listOf("mới", "cũ"), stored())
+        history.purge()
+        assertEquals("Phần quá hạn phải mất hẳn khỏi máy", listOf("mới"), stored())
+        now += 7 * day
         history.connect(listOf(note("treo từ lâu", key = "b", time = now - 8 * day)))
-        assertEquals(listOf("mới"), texts())
+        assertEquals("Có thông báo tới thì cũng dọn", emptyList<String>(), stored())
+    }
+
+    @Test
+    fun `may het cho thi khong sap va khong bao la da xoa`() {
+        turnOn()
+        history.posted(note("một"))
+        assertEquals(listOf("một"), stored())
+        full = true
+        history.posted(note("hai"))
+        history.connect(listOf(note("ba", key = "b")))
+        assertEquals(listOf("một"), stored())
+        var failed = 0
+        history.keep(false) { failed++ }
+        waitFor { failed == 1 }
+        assertTrue("Chưa xóa được thì công tắc vẫn bật", history.on)
+        assertTrue(runBlocking { store.keepsHistory() })
+
+        full = false
+        history.posted(note("bốn"))
+        assertEquals("Hết lỗi thì ghi tiếp", listOf("bốn", "một"), stored())
+        history.keep(false) { failed++ }
+        waitFor { !history.on }
+        assertEquals(1, failed)
+        assertEquals(emptyList<NoteRow>(), runBlocking { dao.since(0).first() })
     }
 
     @Test

@@ -1,6 +1,8 @@
 package com.alfrededison.aerolauncher.history
 
 import android.content.Context
+import android.database.SQLException
+import android.util.Log
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +11,7 @@ import androidx.room.Room
 import com.alfrededison.aerolauncher.badges.BadgeOwner
 import com.alfrededison.aerolauncher.data.LauncherStore
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -44,18 +47,24 @@ class NotificationHistory(
     init {
         scope.launch {
             on = store.keepsHistory()
-            dao.deleteBefore(oldest())
             for (job in jobs) job()
         }
     }
 
-    fun keep(next: Boolean) {
+    /** Ghi xong xuống máy mới đổi [on], để không báo là đã tắt khi chưa xóa được. Hỏng thì gọi [onFail]. */
+    fun keep(next: Boolean, onFail: () -> Unit = {}) {
         jobs.trySend {
-            on = next
-            if (!next) dao.clear()
-            store.saveKeepsHistory(next)
+            val done = attempt {
+                if (!next) dao.clear()
+                store.saveKeepsHistory(next)
+                on = next
+            }
+            if (!done) onFail()
         }
     }
+
+    /** Xóa hẳn phần quá hạn. Cần gọi cả khi không có thông báo mới, ví dụ quyền đọc thông báo đã bị thu hồi. */
+    fun purge() = whenOn { dao.deleteBefore(oldest()) }
 
     /** Dịch vụ vừa nối lại. [showing] là những gì đang hiện, có thể gồm cả thông báo đã ghi từ trước. */
     fun connect(showing: List<HistoryNote>) = whenOn {
@@ -78,7 +87,22 @@ class NotificationHistory(
     }
 
     private fun whenOn(job: suspend () -> Unit) {
-        jobs.trySend { if (on) job() }
+        jobs.trySend { if (on) attempt(job) }
+    }
+
+    /** Máy hết chỗ hay file hỏng thì bỏ qua việc này, vì lỗi ở đây sẽ làm sập launcher mỗi lần có thông báo. */
+    private suspend fun attempt(job: suspend () -> Unit): Boolean = try {
+        job()
+        true
+    } catch (e: SQLException) {
+        failed(e)
+    } catch (e: IOException) {
+        failed(e)
+    }
+
+    private fun failed(e: Exception): Boolean {
+        Log.w("AeroHistory", "Không ghi được lịch sử thông báo", e)
+        return false
     }
 
     private fun oldest() = now() - KEEP_MS

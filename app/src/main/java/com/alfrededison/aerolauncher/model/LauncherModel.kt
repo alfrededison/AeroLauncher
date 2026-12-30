@@ -2,9 +2,11 @@ package com.alfrededison.aerolauncher.model
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.database.SQLException
 import android.graphics.ImageDecoder
 import android.graphics.Rect
 import android.net.Uri
+import android.util.Log
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Stable
@@ -34,6 +36,7 @@ import com.alfrededison.aerolauncher.data.WallpaperChoice
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.desktop.DesktopGeometry
 import com.alfrededison.aerolauncher.desktop.DesktopState
+import com.alfrededison.aerolauncher.history.NoteRow
 import com.alfrededison.aerolauncher.history.NotificationHistory
 import com.alfrededison.aerolauncher.layout.AppKey
 import com.alfrededison.aerolauncher.layout.Cell
@@ -57,7 +60,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -326,8 +331,19 @@ class LauncherModel(
     }
 
     fun keepHistory(on: Boolean) {
-        history.keep(on)
-        if (on && !badges.allowed) actions?.askNotificationAccess()
+        history.keep(on) { say(text(R.string.notice_history_failed)) }
+        if (on && !badges.allowed) askNotificationAccess()
+    }
+
+    fun askNotificationAccess() {
+        actions?.askNotificationAccess()
+    }
+
+    fun historyNotes(): Flow<List<NoteRow>> = history.notes().catch { e ->
+        if (e !is SQLException) throw e
+        Log.w("AeroHistory", "Không đọc được lịch sử thông báo", e)
+        lockHistory()
+        say(text(R.string.notice_history_failed))
     }
 
     fun openHistory() {

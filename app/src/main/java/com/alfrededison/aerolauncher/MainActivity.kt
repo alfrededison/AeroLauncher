@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity(), LauncherActions {
     private val app get() = application as AeroApp
     private lateinit var binder: WidgetBinder
+    private var unlocking: CancellationSignal? = null
     private val askHome = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
 
     override val pendingWidgetId: Int? get() = binder.pendingId
@@ -86,11 +87,13 @@ class MainActivity : ComponentActivity(), LauncherActions {
     override fun onResume() {
         super.onResume()
         app.badges.refresh()
+        app.history.purge()
         app.catalog.retryShortcuts()
     }
 
     override fun onStop() {
         app.widgets.host.stopListening()
+        unlocking?.cancel()
         app.model.lockHistory()
         super.onStop()
     }
@@ -137,15 +140,20 @@ class MainActivity : ComponentActivity(), LauncherActions {
             // Nhận ra khuôn mặt là vào luôn, không bắt bấm thêm nút
             .setConfirmationRequired(false)
             .build()
+        val signal = CancellationSignal()
         val result = object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = app.model.unlocked()
+            // Kết quả có thể tới trễ, khi người dùng đã rời launcher
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                if (!signal.isCanceled) app.model.unlocked()
+            }
 
             // Hộp thoại của máy đã tự báo lỗi cho người dùng
             override fun onAuthenticationError(code: Int, message: CharSequence) {
                 Log.w("AeroHistory", "Không mở khóa: $code $message")
             }
         }
-        prompt.authenticate(CancellationSignal(), mainExecutor, result)
+        unlocking = signal
+        prompt.authenticate(signal, mainExecutor, result)
         return true
     }
 

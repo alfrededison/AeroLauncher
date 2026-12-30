@@ -49,7 +49,7 @@ import java.util.Date
 /** Các thông báo đã tới, xem theo ngày hoặc theo app. Chạm một dòng thì mở app đó. */
 @Composable
 fun HistorySheet(model: LauncherModel, modifier: Modifier = Modifier) {
-    val notes by remember { model.history.notes() }.collectAsState(null)
+    val notes by remember { model.historyNotes() }.collectAsState(null)
     val grouping = model.settings.historyGrouping
     Column(
         modifier.padding(
@@ -62,7 +62,7 @@ fun HistorySheet(model: LauncherModel, modifier: Modifier = Modifier) {
         val shown = notes ?: return@Column
         if (shown.isEmpty()) {
             BasicText(
-                stringResource(R.string.history_empty),
+                stringResource(if (model.badgesAllowed) R.string.history_empty else R.string.history_no_access),
                 Modifier.padding(Tokens.StartMenu.emptyPadding),
                 style = AeroText.row,
             )

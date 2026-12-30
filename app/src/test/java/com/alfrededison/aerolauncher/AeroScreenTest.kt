@@ -930,6 +930,44 @@ class AeroScreenTest {
     }
 
     @Test
+    fun `mat quyen doc thong bao thi van tat va xoa duoc lich su`() {
+        var asked = 0
+        model.actions = object : LauncherActions {
+            override fun bindWidget(request: WidgetRequest) = Unit
+            override fun configureWidget(appWidgetId: Int) = Unit
+            override fun openNotifications() = true
+            override fun askNotificationAccess() {
+                asked++
+            }
+            override fun unlock() = true
+            override val pendingWidgetId: Int? = null
+        }
+        badges.allowed = false
+        compose.runOnUiThread { model.openSettings() }
+        tab("Desktop").performClick()
+        val toggle = compose.onNodeWithContentDescription("Lưu lịch sử thông báo")
+        toggle.performClick()
+        waitFor { history.on }
+        assertEquals(1, asked)
+        toggle.assertIsOn()
+        compose.onNodeWithText("Đang không ghi vì chưa được đọc thông báo.").assertIsDisplayed()
+        capture("23f-lich-su-thieu-quyen")
+        compose.onNodeWithText("Cho đọc thông báo").performClick()
+        assertEquals(2, asked)
+
+        compose.runOnUiThread { model.unlocked() }
+        waitFor { compose.onAllNodesWithText("Đang không ghi", substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+        compose.runOnUiThread { model.openSettings() }
+        tab("Desktop").performClick()
+        toggle.performClick()
+        waitFor { !history.on }
+        toggle.assertIsOff()
+        assertEquals("Tắt thì không hỏi quyền", 2, asked)
+        compose.onNodeWithText("Cho đọc thông báo").assertDoesNotExist()
+    }
+
+    @Test
     fun `vuot xuong mo bang thong bao`() {
         var opened = 0
         var works = true
