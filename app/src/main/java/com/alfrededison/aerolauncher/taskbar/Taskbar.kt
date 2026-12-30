@@ -81,7 +81,7 @@ fun Taskbar(
 ) {
     val size = model.settings.taskbarSize
     val corners = GlassCorners(0.dp)
-    val dimmed = model.panel is Panel.Start || model.panel == Panel.Widgets
+    val dimmed = model.panel != null && model.panel != Panel.Settings
     Row(
         modifier
             .fillMaxWidth()

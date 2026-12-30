@@ -15,6 +15,9 @@ sealed interface Panel {
     data class Start(val pick: Boolean) : Panel
     data object Widgets : Panel
     data object Settings : Panel
+
+    /** Xếp nhiều app vào danh mục cùng lúc. */
+    data object Sort : Panel
 }
 
 enum class SettingsTab { Look, Taskbar, Search, Desktop }

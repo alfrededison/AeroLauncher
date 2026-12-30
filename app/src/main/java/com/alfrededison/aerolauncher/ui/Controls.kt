@@ -72,6 +72,19 @@ fun BarButton(onClick: () -> Unit, solid: Boolean = false, content: @Composable 
     )
 }
 
+/** Nút thấp nằm cùng dòng với chữ. [strong] là nút đáng chú ý hơn, chữ đậm. */
+@Composable
+fun SmallButton(label: String, onClick: () -> Unit, strong: Boolean = false) {
+    Box(
+        Modifier
+            .height(Tokens.SortSheet.rowHeight)
+            .plate(Tokens.Control.fill, Tokens.Radius.button)
+            .press(onClick = onClick)
+            .padding(horizontal = Tokens.SortSheet.buttonPadding),
+        contentAlignment = Alignment.Center,
+    ) { BasicText(label, style = if (strong) AeroText.bodyStrong else AeroText.smallButton, maxLines = 1) }
+}
+
 /** Một lựa chọn trong nhóm chọn một. */
 @Composable
 fun Segment(label: String, chosen: Boolean, onClick: () -> Unit) {

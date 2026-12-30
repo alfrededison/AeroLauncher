@@ -73,6 +73,7 @@
     <string name="menu_add_to_desktop">Thêm vào desktop</string>
     <string name="menu_category">Đổi danh mục</string>
     <string name="menu_category_current">%1$s (đang chọn)</string>
+    <string name="menu_sort_many">Xếp nhiều app cùng lúc</string>
     <string name="menu_info">Thông tin app</string>
     <string name="menu_back">Quay lại</string>
 
@@ -83,6 +84,27 @@
     <string name="widgets_empty">Chưa có app nào trên máy có widget.</string>
     <string name="widget_size">%1$d × %2$s ô</string>
     <string name="widget_add">Thêm %1$s</string>
+
+    <!-- Bảng sắp xếp danh mục -->
+    <string name="sort_title">Sắp xếp danh mục</string>
+    <string name="sort_unsure">Chưa rõ</string>
+    <plurals name="sort_group_count">
+        <item quantity="other">%1$s, %2$d app</item>
+    </plurals>
+    <plurals name="sort_selected">
+        <item quantity="other">Đã chọn %1$d app</item>
+    </plurals>
+    <string name="sort_select_all">Chọn hết</string>
+    <string name="sort_select_none">Bỏ chọn</string>
+    <string name="sort_hint_select">Chạm hoặc vuốt ngang để chọn app</string>
+    <string name="sort_hint_drag">Giữ một app đã chọn rồi kéo vào nhóm</string>
+    <string name="sort_hint_drop">Thả vào một nhóm</string>
+    <string name="sort_all_done">Đã xếp hết. Chạm một nhóm bên dưới để xem lại.</string>
+    <string name="sort_group_empty">Nhóm này chưa có app nào.</string>
+    <plurals name="sort_moved">
+        <item quantity="other">Đã chuyển %1$d app vào %2$s</item>
+    </plurals>
+    <string name="sort_move_to">Chuyển vào %1$s</string>
 
     <!-- Cài đặt -->
     <string name="settings_title">Cài đặt launcher</string>
@@ -125,7 +147,10 @@
     <string name="search_bottom_note">Gần ngón cái hơn</string>
     <string name="search_new">Làm nổi app mới cài</string>
     <string name="search_new_note">Tới khi mở lần đầu hoặc hết %1$d ngày</string>
-    <string name="search_category_note">Để đổi danh mục, giữ app trong menu Start rồi chọn Đổi danh mục.</string>
+    <plurals name="search_unsure">
+        <item quantity="other">%1$d app chưa rõ danh mục</item>
+    </plurals>
+    <string name="search_all_sorted">Đã phân loại tất cả app</string>
     <string name="desktop_labels">Hiện tên dưới icon</string>
     <string name="desktop_badges">Hiện số thông báo trên icon</string>
     <string name="desktop_badges_note">Chỉ đếm số, không lưu nội dung</string>

@@ -351,6 +351,9 @@ object Tokens {
         val minTop = 48.dp
         val taskbarGap = 6.dp
         val rowPadding = 10.dp
+
+        /** Hẹp hơn đầu dòng, để dòng dài nhất vừa đủ chỗ. */
+        val rowEnd = 4.dp
         val rowGap = 13.dp
         val glyph = 20.dp
         val headGap = 11.dp
@@ -436,6 +439,72 @@ object Tokens {
         val previewMaxWidth = 250.dp
         val previewMaxHeight = 300.dp
         val addPadding = 16.dp
+    }
+
+    /** Bảng xếp nhiều app vào danh mục cùng lúc. Theo ảnh chủ dự án vẽ, không có trong Main.dc.html. */
+    object SortSheet {
+        val height = 744.dp
+
+        /** Hai dòng chữ kèm nút: trên lưới app và trên các nhóm. */
+        val rowHeight = 32.dp
+        val statusGap = 6.dp
+        val hintGap = 8.dp
+        val rowStart = 8.dp
+        val rowEnd = 4.dp
+        val buttonPadding = 12.dp
+
+        const val COLUMNS = 4
+        val cellHeight = 86.dp
+        val cellGap = 4.dp
+        val panePadding = 6.dp
+        val icon = 48.dp
+        val iconRadius = 10.dp
+        val iconTop = 8.dp
+        val labelGap = 5.dp
+        val cellRadius = 6.dp
+        val chosenFill = Palette.accent.copy(alpha = .45f)
+        val chosenBorder = Color(0xFF94D6FF)
+        val chosenBorderWidth = 1.5.dp
+        val check = 24.dp
+        val checkGlyph = 14.dp
+
+        /** Tâm dấu chọn, tính từ góc trên phải của icon. */
+        val checkX = (-2.5).dp
+        val checkY = 5.dp
+        val markRing = Palette.wallpaperFallback
+        val markRingWidth = 2.dp
+
+        /** App đang được nhấc lên thì mờ đi ở chỗ cũ. */
+        const val LIFTED_ALPHA = .35f
+
+        const val TILE_COLUMNS = 3
+        val tileHeight = 64.dp
+        val tileGap = 6.dp
+        val tilePadding = 9.dp
+        val tileIcon = 19.dp
+        val tileIconRadius = 5.dp
+        val tileIconGap = 3.dp
+        const val MAX_TILE_ICONS = 5
+        val nameMin = 9.sp
+        val nameStep = .5.sp
+        val viewedBorder = Color.White.copy(alpha = .9f)
+        val viewedBorderWidth = 1.5.dp
+
+        /** Nhóm nhận thả được, và nhóm đang ở dưới ngón tay. */
+        val readyFill = Palette.accent.copy(alpha = .16f)
+        val readyBorder = Color(0xFF7CC4F0)
+        val overFill = Palette.accent.copy(alpha = .62f)
+        val overBorderWidth = 2.dp
+        val overGrow = 3.dp
+        const val CLOSED_ALPHA = .45f
+
+        /** Chồng app đang kéo, đáy nằm trên ngón tay chừng này. */
+        val pileAbove = 22.dp
+        val pileIcon = 52.dp
+        val pileStepX = 9.dp
+        val pileStepY = 5.dp
+        const val PILE_SHOWN = 3
+        val pileCount = 28.dp
     }
 
     object SettingsSheet {

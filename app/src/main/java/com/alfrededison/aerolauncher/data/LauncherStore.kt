@@ -38,8 +38,9 @@ class LauncherStore(private val dao: LauncherDao, private val preferences: DataS
         AppUsage(row.key, row.score, row.lastOpened, row.category?.let { enumOrNull<AppCategory>(it) })
     }
 
-    suspend fun saveUsage(usage: AppUsage) =
-        dao.saveUsage(UsageRow(usage.key, usage.score, usage.lastOpened, usage.category?.name))
+    /** Ghi hết trong một giao dịch, hoặc không ghi app nào. */
+    suspend fun saveUsages(usages: List<AppUsage>) =
+        dao.saveUsages(usages.map { UsageRow(it.key, it.score, it.lastOpened, it.category?.name) })
 
     suspend fun settings(): Settings = preferences.data.first().toSettings()
 

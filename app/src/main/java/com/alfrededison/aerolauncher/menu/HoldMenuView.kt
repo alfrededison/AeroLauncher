@@ -149,7 +149,7 @@ private fun MenuRowView(row: MenuRow) {
                 }
             }
             .press(onClick = row.onClick)
-            .padding(horizontal = Tokens.ContextMenu.rowPadding),
+            .padding(start = Tokens.ContextMenu.rowPadding, end = Tokens.ContextMenu.rowEnd),
         horizontalArrangement = Arrangement.spacedBy(Tokens.ContextMenu.rowGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -211,5 +211,5 @@ private fun categoryRows(model: LauncherModel, menu: HoldMenu.App): List<MenuRow
             Glyphs.tag,
             separated = index == 0,
         ) { model.setCategory(menu.key, category) }
-    }
+    } + MenuRow(stringResource(R.string.menu_sort_many), Glyphs.tag, separated = true) { model.openSort(menu.key) }
 }

@@ -33,7 +33,8 @@ private val packageHints = listOf(
     ),
 )
 
-internal fun guessCategory(packageName: String, declared: Int): AppCategory {
+/** Null khi tên gói và danh mục app khai báo đều không cho biết gì. */
+internal fun guessCategory(packageName: String, declared: Int): AppCategory? {
     val parts = packageName.lowercase()
     for ((category, hints) in packageHints) {
         // Gợi ý rất ngắn chỉ tính khi đứng riêng giữa hai dấu chấm
@@ -49,6 +50,6 @@ internal fun guessCategory(packageName: String, declared: Int): AppCategory {
         -> AppCategory.Fun
         ApplicationInfo.CATEGORY_MAPS -> AppCategory.Travel
         ApplicationInfo.CATEGORY_IMAGE -> AppCategory.Photo
-        else -> AppCategory.Tool
+        else -> null
     }
 }

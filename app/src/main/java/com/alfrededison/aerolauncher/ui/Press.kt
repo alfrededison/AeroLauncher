@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -94,6 +95,15 @@ internal suspend fun AwaitPointerEventScope.awaitPress(
     }
     end
 } ?: PressEnd.Held
+
+/** Giành lấy sự kiện tiếp theo của ngón tay này. Null khi thao tác kết thúc hoặc bị lấy mất. */
+internal suspend fun AwaitPointerEventScope.nextOwned(id: PointerId): PointerInputChange? {
+    val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: return null
+    // Hệ thống lấy mất thao tác thì Compose báo nhấc tay đã bị tiêu thụ sẵn
+    if (change.isConsumed) return null
+    change.consume()
+    return change
+}
 
 internal suspend fun AwaitPointerEventScope.swallowUntilUp(id: PointerId) {
     while (true) {

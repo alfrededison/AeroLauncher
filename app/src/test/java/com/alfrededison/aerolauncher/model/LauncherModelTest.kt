@@ -165,7 +165,7 @@ class LauncherModelTest {
     private fun model(saved: Layout? = Sample.layout, measure: Boolean = true): LauncherModel {
         runBlocking {
             if (saved != null) store.saveLayout(saved)
-            Sample.usages(time).forEach { store.saveUsage(it) }
+            store.saveUsages(Sample.usages(time))
         }
         return LauncherModel(context, catalog, widgets, FakeBadges(), store, scope) { time }.also {
             if (measure) it.measured(geometry)

@@ -85,9 +85,9 @@ class StorageTest {
         assertFalse(store.takeFirstRun())
 
         val usage = AppUsage(Sample.key("Zalo"), 3.5, 1234, AppCategory.Work)
-        store.saveUsage(usage.copy(score = 1.0, category = null))
-        store.saveUsage(usage)
-        assertEquals(listOf(usage), store.usages())
+        store.saveUsages(listOf(usage.copy(score = 1.0, category = null), AppUsage(Sample.key("Be"))))
+        store.saveUsages(listOf(usage))
+        assertEquals(setOf(usage, AppUsage(Sample.key("Be"))), store.usages().toSet())
     }
 
     @Test

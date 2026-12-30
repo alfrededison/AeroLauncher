@@ -10,7 +10,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -21,6 +20,7 @@ import com.alfrededison.aerolauncher.model.Edge
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.ui.PressEnd
 import com.alfrededison.aerolauncher.ui.awaitPress
+import com.alfrededison.aerolauncher.ui.nextOwned
 import com.alfrededison.aerolauncher.ui.swallowUntilUp
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -150,15 +150,6 @@ internal fun configureCenter(bounds: Rect, density: Density): Offset = with(dens
 }
 
 private fun Rect.toAndroid() = android.graphics.Rect(left.roundToInt(), top.roundToInt(), right.roundToInt(), bottom.roundToInt())
-
-/** Giành lấy sự kiện tiếp theo của ngón tay này. Null khi thao tác kết thúc hoặc bị lấy mất. */
-private suspend fun AwaitPointerEventScope.nextOwned(id: PointerId): PointerInputChange? {
-    val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: return null
-    // Hệ thống lấy mất thao tác thì Compose báo nhấc tay đã bị tiêu thụ sẵn
-    if (change.isConsumed) return null
-    change.consume()
-    return change
-}
 
 /** Sau khi giữ, chờ xem người dùng kéo đi hay nhấc tay. Trả về chỗ ngón tay khi bắt đầu kéo. */
 private suspend fun AwaitPointerEventScope.awaitMove(down: PointerInputChange, slop: Float): Offset? {

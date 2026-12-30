@@ -79,6 +79,7 @@
     <string name="menu_add_to_desktop">Add to desktop</string>
     <string name="menu_category">Change category</string>
     <string name="menu_category_current">%1$s (current)</string>
+    <string name="menu_sort_many">Sort several at once</string>
     <string name="menu_info">App info</string>
     <string name="menu_back">Back</string>
 
@@ -89,6 +90,30 @@
     <string name="widgets_empty">No app on this phone has widgets.</string>
     <string name="widget_size">%1$d × %2$s cells</string>
     <string name="widget_add">Add %1$s</string>
+
+    <!-- Bảng sắp xếp danh mục -->
+    <string name="sort_title">Sort categories</string>
+    <string name="sort_unsure">Unsorted</string>
+    <plurals name="sort_group_count">
+        <item quantity="one">%1$s, %2$d app</item>
+        <item quantity="other">%1$s, %2$d apps</item>
+    </plurals>
+    <plurals name="sort_selected">
+        <item quantity="one">%1$d app selected</item>
+        <item quantity="other">%1$d apps selected</item>
+    </plurals>
+    <string name="sort_select_all">Select all</string>
+    <string name="sort_select_none">Deselect</string>
+    <string name="sort_hint_select">Tap or swipe sideways to select apps</string>
+    <string name="sort_hint_drag">Hold a selected app, then drag it to a group</string>
+    <string name="sort_hint_drop">Drop on a group</string>
+    <string name="sort_all_done">All sorted. Tap a group below to review it.</string>
+    <string name="sort_group_empty">No apps in this group yet.</string>
+    <plurals name="sort_moved">
+        <item quantity="one">Moved %1$d app to %2$s</item>
+        <item quantity="other">Moved %1$d apps to %2$s</item>
+    </plurals>
+    <string name="sort_move_to">Move to %1$s</string>
 
     <!-- Cài đặt -->
     <string name="settings_title">Launcher settings</string>
@@ -131,7 +156,11 @@
     <string name="search_bottom_note">Closer to your thumb</string>
     <string name="search_new">Highlight newly installed apps</string>
     <string name="search_new_note">Until first opened or %1$d days have passed</string>
-    <string name="search_category_note">To change a category, hold an app in the Start menu and choose Change category.</string>
+    <plurals name="search_unsure">
+        <item quantity="one">%1$d uncategorized app</item>
+        <item quantity="other">%1$d uncategorized apps</item>
+    </plurals>
+    <string name="search_all_sorted">All apps are categorized</string>
     <string name="desktop_labels">Show names under icons</string>
     <string name="desktop_badges">Show notification counts on icons</string>
     <string name="desktop_badges_note">Only counts them, never stores their content</string>
