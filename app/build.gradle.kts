@@ -8,6 +8,12 @@ plugins {
 
 val appVersion = Properties().apply { rootProject.file("version.properties").reader().use(::load) }
 
+// Để trống khi build từ mã nguồn không kèm lịch sử git, ví dụ file ZIP tải từ GitHub
+val commitSha = providers.exec {
+    commandLine("git", "rev-parse", "--short", "HEAD")
+    isIgnoreExitValue = true
+}.standardOutput.asText.get().trim()
+
 android {
     namespace = "com.alfrededison.aerolauncher"
     compileSdk {
@@ -20,6 +26,7 @@ android {
         targetSdk = 37
         versionCode = appVersion.getProperty("versionCode").trim().toInt()
         versionName = appVersion.getProperty("versionName").trim()
+        buildConfigField("String", "COMMIT_SHA", "\"$commitSha\"")
     }
 
     buildTypes {
@@ -39,6 +46,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     testOptions {

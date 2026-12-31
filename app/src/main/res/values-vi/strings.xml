@@ -170,6 +170,7 @@
     <string name="desktop_layout">Bố cục</string>
     <string name="desktop_backup">Sao lưu</string>
     <string name="desktop_restore">Khôi phục</string>
+    <string name="desktop_version">Phiên bản</string>
 
     <!-- Thông báo -->
     <string name="notice_added">Đã thêm %1$s vào desktop</string>

@@ -181,6 +181,7 @@
     <string name="desktop_layout">Layout</string>
     <string name="desktop_backup">Back up</string>
     <string name="desktop_restore">Restore</string>
+    <string name="desktop_version">Version</string>
 
     <!-- Thông báo -->
     <string name="notice_added">Added %1$s to the desktop</string>
