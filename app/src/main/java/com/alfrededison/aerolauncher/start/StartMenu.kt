@@ -271,7 +271,8 @@ private fun AppRow(
             BasicText(
                 highlighted(app.label, row.matched),
                 Modifier.spokenAs(spoken),
-                style = if (new) AeroText.rowStrong else AeroText.row,
+                // Khi tìm thì chỉ in đậm các chữ khớp, để chúng nổi như ở mọi dòng khác
+                style = if (new && !searching) AeroText.rowStrong else AeroText.row,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

@@ -281,13 +281,16 @@ class StartMenuTest : AeroScreenBase() {
     }
 
     @Test
-    fun `ten app moi cai in dam, app cu thi khong`() {
+    fun `ten app moi cai in dam trong danh sach, khi tim thi khong`() {
         now += 10_000
         compose.runOnUiThread { catalog.apps.value = Sample.apps(mapOf("Techcombank" to now - 1)) }
         start.performClick()
         fun weight(app: String) = textLayout(app).layoutInput.style.fontWeight
         assertEquals(FontWeight.SemiBold, weight("Techcombank"))
         assertEquals(FontWeight.Normal, weight("Zalo"))
+        compose.runOnUiThread { model.start.type("tech") }
+        compose.waitForIdle()
+        assertEquals("Để chữ khớp nổi hơn phần còn lại", FontWeight.Normal, weight("Techcombank"))
     }
 
     @Test
