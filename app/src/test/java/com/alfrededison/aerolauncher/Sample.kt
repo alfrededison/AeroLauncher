@@ -26,6 +26,7 @@ import com.alfrededison.aerolauncher.apps.AppCatalog
 import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.apps.AppShortcut
 import com.alfrededison.aerolauncher.apps.PinnedShortcut
+import com.alfrededison.aerolauncher.apps.ShortcutTrouble
 import com.alfrededison.aerolauncher.badges.BadgeOwner
 import com.alfrededison.aerolauncher.badges.Badges
 import com.alfrededison.aerolauncher.data.AppCategory
@@ -172,6 +173,14 @@ class FakeCatalog : AppCatalog {
     override fun launch(shortcut: AppShortcut, source: Rect?): Boolean {
         launchedShortcuts += shortcut.id
         return launch(shortcut.key, source)
+    }
+
+    val disabledShortcuts = mutableSetOf<ShortcutKey>()
+
+    override fun troubleWith(shortcut: ShortcutKey) = when (shortcut) {
+        !in pinnedShortcuts.value -> ShortcutTrouble.Gone
+        in disabledShortcuts -> ShortcutTrouble.Disabled
+        else -> null
     }
 
     /** Lối tắt đang ghim, giống sổ ghi của hệ thống. */

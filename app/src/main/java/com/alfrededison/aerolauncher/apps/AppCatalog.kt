@@ -36,6 +36,15 @@ class AppShortcut(val key: AppKey, val id: String, val label: String)
 /** Tên và icon hiện tại của một lối tắt đã ghim. [icon] trống khi app không cho icon hoặc không vẽ được. */
 class PinnedShortcut(val label: String, val icon: ImageBitmap?)
 
+/** Vì sao một lối tắt đã ghim không mở được. */
+enum class ShortcutTrouble {
+    /** Hệ thống không còn giữ lối tắt, phải thêm lại từ app. */
+    Gone,
+
+    /** Lối tắt còn đó nhưng bị tắt: do app chủ, do app cập nhật, hoặc do không khôi phục được sau khi chuyển máy. */
+    Disabled,
+}
+
 /** Danh sách app trên máy và các thao tác với app. */
 interface AppCatalog {
     /** Null khi chưa đọc xong lần đầu. Tự cập nhật khi cài, gỡ hoặc nâng cấp app. */
@@ -58,6 +67,9 @@ interface AppCatalog {
     suspend fun shortcuts(key: AppKey): List<AppShortcut>
 
     fun launch(shortcut: AppShortcut, source: Rect?): Boolean
+
+    /** Hỏi hệ thống vì sao [shortcut] không mở được. Null khi không rõ. */
+    fun troubleWith(shortcut: ShortcutKey): ShortcutTrouble?
 
     /** Các lối tắt mà hệ thống ghi nhận là launcher này đang ghim. Tự cập nhật khi app đổi tên hoặc icon. */
     val pinnedShortcuts: StateFlow<Map<ShortcutKey, PinnedShortcut>>

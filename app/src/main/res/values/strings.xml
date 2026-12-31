@@ -189,6 +189,8 @@
     <string name="notice_desktop_removed">Deleted desktop %1$s</string>
     <string name="notice_cannot_open">Could not open %1$s</string>
     <string name="notice_shortcut_failed">Could not add this shortcut</string>
+    <string name="notice_shortcut_gone">The %1$s shortcut is gone. Add it again</string>
+    <string name="notice_shortcut_disabled">The %1$s shortcut is turned off</string>
     <string name="notice_widget_failed">Could not add this widget</string>
     <string name="notice_widget_configure_failed">Could not open this widget\'s settings</string>
     <string name="notice_widget_gone">The app for this widget is no longer on the phone</string>
