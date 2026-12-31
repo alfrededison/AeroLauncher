@@ -13,7 +13,6 @@ import android.os.SystemClock
 import com.alfrededison.aerolauncher.design.Tokens
 import java.io.File
 import java.io.IOException
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +53,11 @@ class DevicePerf(
     }
 
     private var throttle: Float? = null
-    private var inMicroAmps = false
+
+    // Theo từng máy nên không sao lưu sang máy khác
+    private val unitFile = File(context.noBackupFilesDir, "current-unit")
+    private var unit: CurrentUnit? = null
+    private var unitLoaded = false
     private var throttleAt: Long? = null
     private var lastTraffic: Traffic? = null
 
@@ -126,11 +129,21 @@ class DevicePerf(
         )
     }
 
-    /** Đã gặp số lớn thì biết chắc máy trả µA. Lúc pin gần đầy dòng nạp rất nhỏ, không đoán được từ một số. */
-    private fun current(raw: Long): Double {
-        val amps = milliAmps(raw)
-        if (amps < abs(raw)) inMicroAmps = true
-        return if (inMicroAmps) abs(raw) / 1000.0 else amps
+    /** Biết được đơn vị rồi thì nhớ luôn, vì lúc pin gần đầy hay sạc rất nhanh không đoán được từ một số. */
+    private fun current(raw: Long, onBattery: Boolean): Double {
+        if (!unitLoaded) unit = CurrentUnit.entries.find { it.name == unitFile.firstLine() }
+        unitLoaded = true
+        val known = unit
+        val next = currentUnit(raw, onBattery, known)
+        if (next != known) {
+            unit = next
+            try {
+                unitFile.writeText(checkNotNull(next).name)
+            } catch (_: IOException) {
+                // Đầy bộ nhớ thì lần sau đoán lại
+            }
+        }
+        return milliAmps(raw, next)
     }
 
     private fun battery(status: Intent): Battery? {
@@ -138,13 +151,14 @@ class DevicePerf(
         val scale = status.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
         if (level < 0 || scale <= 0) return null
         val current = batteries.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
+        val onBattery = status.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) == 0
         return Battery(
             percent = level * 100 / scale,
             volts = status.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0).takeIf { it > 0 }?.let { it / 1000f },
             // Máy không cho đọc thì trả về 0 hoặc số nhỏ nhất
-            milliAmps = current.takeIf { it != 0L && it != Long.MIN_VALUE && it != Int.MIN_VALUE.toLong() }?.let(::current),
+            milliAmps = current.takeIf { it != 0L && it != Long.MIN_VALUE && it != Int.MIN_VALUE.toLong() }?.let { current(it, onBattery) },
             source = when {
-                status.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) == 0 -> PowerSource.Battery
+                onBattery -> PowerSource.Battery
                 status.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN) in NOT_CHARGING -> PowerSource.Plugged
                 else -> PowerSource.Charging
             },

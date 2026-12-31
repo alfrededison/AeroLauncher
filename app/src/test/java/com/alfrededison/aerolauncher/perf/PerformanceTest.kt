@@ -132,6 +132,18 @@ class PerformanceTest {
     }
 
     @Test
+    fun `don vi dong dien`() {
+        val micro = CurrentUnit.MicroAmps
+        val milli = CurrentUnit.MilliAmps
+        assertEquals("Sạc 12 A chưa chắc là µA", null, currentUnit(12_000, onBattery = false, known = null))
+        assertEquals(micro, currentUnit(-300_000, onBattery = true, known = null))
+        assertEquals(milli, currentUnit(-300, onBattery = true, known = null))
+        assertEquals("Vừa rút sạc số còn nhỏ thì vẫn là µA", micro, currentUnit(300, onBattery = true, known = micro))
+        assertEquals("Lỡ đoán mA thì sửa lại được", micro, currentUnit(300_000, onBattery = true, known = milli))
+        assertEquals("Đang sạc số nhỏ thì chưa biết", null, currentUnit(300, onBattery = false, known = null))
+    }
+
+    @Test
     fun `muc dung va muc sac khong lan nhau`() {
         val battery = checkNotNull(Sample.reading().battery)
         assertEquals(.785, checkNotNull(battery.watts), .001)

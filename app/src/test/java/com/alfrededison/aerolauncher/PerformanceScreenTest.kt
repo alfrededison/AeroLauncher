@@ -54,15 +54,19 @@ import com.alfrededison.aerolauncher.layout.Layout
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.model.Panel
 import com.alfrededison.aerolauncher.perf.BatteryFault
+import com.alfrededison.aerolauncher.perf.ChartLine
 import com.alfrededison.aerolauncher.perf.CpuState
 import com.alfrededison.aerolauncher.perf.DIAL_ARC_BOTTOM
 import com.alfrededison.aerolauncher.perf.Limit
 import com.alfrededison.aerolauncher.perf.Metric
 import com.alfrededison.aerolauncher.perf.Network
+import com.alfrededison.aerolauncher.perf.PerfPoint
 import com.alfrededison.aerolauncher.perf.PerfReading
 import com.alfrededison.aerolauncher.perf.Performance
 import com.alfrededison.aerolauncher.perf.PowerSource
 import com.alfrededison.aerolauncher.perf.Space
+import com.alfrededison.aerolauncher.perf.Tone
+import com.alfrededison.aerolauncher.perf.plotsOf
 import java.util.concurrent.TimeUnit
 import kotlin.math.sin
 import kotlinx.coroutines.CoroutineScope
@@ -643,7 +647,7 @@ class PerformanceScreenTest {
         wait(20)
         compose.onNodeWithText("đang sạc khoảng 14,4 W").assertIsDisplayed()
         for (name in listOf("Đang dùng", "Đang sạc")) compose.onNodeWithText(name).assertIsDisplayed()
-        compose.onNodeWithText("Công suất sạc là", substring = true).assertExists()
+        compose.onNodeWithText("“Đang sạc” là phần nạp vào pin", substring = true).assertExists()
         capture("50-cong-suat-sac")
         val now = compose.onNodeWithText("Bây giờ").fetchSemanticsNode().boundsInRoot
         compose.onRoot().performTouchInput { down(Offset(now.center.x, now.top - 60.dp())) }
@@ -658,15 +662,38 @@ class PerformanceScreenTest {
         source = PowerSource.Battery
         wait(8)
         capture("51-cong-suat-sau-sac")
+        compose.onNodeWithText("“Đang sạc” là phần nạp vào pin", substring = true).assertExists()
+    }
+
+    @Test
+    @Config(sdk = [33])
+    fun `bieu do de trong hoac noi qua cho khong co so`() {
+        val battery = checkNotNull(Sample.reading().battery)
+        val points = listOf(PowerSource.Battery, PowerSource.Charging, PowerSource.Battery).mapIndexed { index, source ->
+            PerfPoint(index * 1000L, Sample.reading().copy(battery = battery.copy(source = source)))
+        }
+        fun spots(gaps: Boolean) = plotsOf(points, listOf(ChartLine({ it.watts }, Tone.Normal, gaps = gaps)), 0f..1f).single().spots
+        assertEquals(listOf(true, false, true), spots(gaps = true).map { it != null })
+        assertEquals(listOf(true, true), spots(gaps = false).map { it != null })
     }
 
     @Test
     fun `widget ghi cong suat sac co dau cong`() {
+        var source = PowerSource.Plugged
         show(listOf(widget(1, 0, 0, 4, 7))) {
-            Sample.reading().copy(battery = Sample.reading().battery!!.copy(source = PowerSource.Charging, milliAmps = 4000.0))
+            Sample.reading().copy(battery = Sample.reading().battery!!.copy(source = source, milliAmps = 4000.0))
         }
-        capture("52-widget-sac")
-        compose.onNodeWithContentDescription("Pin, 72%").assertIsDisplayed()
+        fun white(name: String) = capture(name).whiteIn(compose.onNodeWithContentDescription("Pin, 72%").fetchSemanticsNode().boundsInWindow)
+        val style = AeroText.small.copy(color = Tokens.Palette.text)
+        val without = white("52-widget-khong-sac")
+        source = PowerSource.Battery
+        wait(2)
+        val used = white("52-widget-dang-dung")
+        assertTrue("Thiếu số W: thêm ${used - without} điểm trắng", used - without > whiteOf("14,4 W", style) * .9)
+        source = PowerSource.Charging
+        wait(2)
+        val charged = white("52-widget-sac")
+        assertTrue("Thiếu dấu cộng: thêm ${charged - used} điểm trắng", charged - used > whiteOf("+", style) * .5)
     }
 
     /** Các hàng có nét chấm than của hình cảnh báo. */

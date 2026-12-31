@@ -394,6 +394,9 @@ private fun batteryDetail(performance: Performance, reading: PerfReading, number
         ),
         note = stringResource(
             when {
+                // Vừa rút sạc thì biểu đồ còn cả hai đường
+                battery.watts != null && performance.history.any { it.chargeWatts != null } -> R.string.perf_power_both_note
+                battery.chargeWatts != null && performance.history.any { it.watts != null } -> R.string.perf_power_both_note
                 battery.watts != null -> R.string.perf_power_note
                 battery.chargeWatts != null -> R.string.perf_charging_note
                 else -> R.string.perf_battery_note

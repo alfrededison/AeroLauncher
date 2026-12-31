@@ -51,5 +51,29 @@ fun milliAmps(raw: Long): Double = abs(raw).let { if (it < MAX_MILLIAMPS) it.toD
 
 private const val MAX_MILLIAMPS = 10_000
 
+enum class CurrentUnit { MilliAmps, MicroAmps }
+
+/** Đổi [raw] ra mA. Chưa biết [unit] thì đoán theo độ lớn. */
+fun milliAmps(raw: Long, unit: CurrentUnit?): Double = when (unit) {
+    CurrentUnit.MilliAmps -> abs(raw).toDouble()
+    CurrentUnit.MicroAmps -> abs(raw) / 1000.0
+    null -> milliAmps(raw)
+}
+
+/**
+ * Đơn vị của máy, sau khi thấy thêm [raw]. [known] là điều đã biết.
+ *
+ * Từ 50.000 thì chỉ có thể là µA, vì không máy nào có dòng 50 A. Đang dùng pin mà số nhỏ thì là mA, vì lúc
+ * đo màn hình đang sáng, không thể chỉ tốn vài mA. Ngay sau khi rút sạc số có thể chưa kịp đổi, nên điều
+ * thứ hai không đè được điều thứ nhất.
+ */
+fun currentUnit(raw: Long, onBattery: Boolean, known: CurrentUnit?): CurrentUnit? = when {
+    known == CurrentUnit.MicroAmps || abs(raw) >= SURELY_MICROAMPS -> CurrentUnit.MicroAmps
+    onBattery && abs(raw) < MAX_MILLIAMPS -> CurrentUnit.MilliAmps
+    else -> known
+}
+
+private const val SURELY_MICROAMPS = 50_000
+
 /** Đọc `35%`, `35 %` hoặc `35`. Null khi không hiểu. */
 fun gpuPercent(text: String?): Int? = Regex("\\d+").find(text.orEmpty())?.value?.toIntOrNull()?.takeIf { it <= 100 }

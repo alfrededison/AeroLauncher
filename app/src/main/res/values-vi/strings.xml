@@ -262,6 +262,7 @@
     <string name="perf_charging_note">Công suất sạc là phần nạp vào pin, không phải toàn bộ công suất của củ sạc. Một số máy báo dòng điện không chính xác.</string>
     <string name="perf_power_used">Đang dùng</string>
     <string name="perf_power_charged">Đang sạc</string>
+    <string name="perf_power_both_note">“Đang dùng” là của cả máy. “Đang sạc” là phần nạp vào pin, không phải toàn bộ công suất của củ sạc. Một số máy báo dòng điện không chính xác.</string>
     <string name="perf_power_note">Biểu đồ là công suất của cả máy trong lúc bạn xem AeroLauncher. Một số máy báo dòng điện không chính xác.</string>
     <string name="perf_60s_ago">60 giây trước</string>
     <string name="perf_now">Bây giờ</string>

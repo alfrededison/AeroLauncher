@@ -274,6 +274,7 @@
     <string name="perf_charging_note">Charging power is what goes into the battery, not the full output of the charger. Some phones report current inaccurately.</string>
     <string name="perf_power_used">In use</string>
     <string name="perf_power_charged">Charging</string>
+    <string name="perf_power_both_note">“In use” is the whole phone. “Charging” is what goes into the battery, not the full output of the charger. Some phones report current inaccurately.</string>
     <string name="perf_power_note">The chart shows the power used by the whole phone while you are looking at AeroLauncher. Some phones report current inaccurately.</string>
     <string name="perf_60s_ago">60 s ago</string>
     <string name="perf_now">Now</string>

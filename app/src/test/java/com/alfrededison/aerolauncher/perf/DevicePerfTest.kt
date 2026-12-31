@@ -130,19 +130,34 @@ class DevicePerfTest {
         assertNull(full.watts)
     }
 
-    @Test
+    /** Dòng điện tính bằng mA khi máy trả [raw]. */
     @Suppress("DEPRECATION")
-    fun `da biet may tra uA thi dong rat nho khong bi doc nham thanh mA`() = runBlocking {
+    private fun DevicePerf.current(raw: Long, plugged: Boolean): Double? {
         context.sendStickyBroadcast(
-            Intent(Intent.ACTION_BATTERY_CHANGED).putExtra(BatteryManager.EXTRA_LEVEL, 50).putExtra(BatteryManager.EXTRA_SCALE, 50),
+            Intent(Intent.ACTION_BATTERY_CHANGED)
+                .putExtra(BatteryManager.EXTRA_LEVEL, 50)
+                .putExtra(BatteryManager.EXTRA_SCALE, 50)
+                .putExtra(BatteryManager.EXTRA_PLUGGED, if (plugged) BatteryManager.BATTERY_PLUGGED_AC else 0),
         )
-        val shadow = shadowOf(context.getSystemService(BatteryManager::class.java))
+        shadowOf(context.getSystemService(BatteryManager::class.java)).setLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW, raw)
+        return runBlocking { read(quick = true) }.battery?.milliAmps
+    }
+
+    @Test
+    fun `may tra uA thi dong nap rat nho khong bi doc thanh mA, ke ca sau khi mo lai`() {
         val source = DevicePerf(context, folder.root)
-        fun set(raw: Long) = shadow.setLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW, raw)
-        set(3_000_000)
-        assertEquals(3000.0, source.read(quick = true).battery?.milliAmps)
-        set(8_000)
-        assertEquals(8.0, source.read(quick = true).battery?.milliAmps)
+        assertEquals(3000.0, source.current(3_000_000, plugged = true))
+        assertEquals(8.0, source.current(8_000, plugged = true))
+        assertEquals("Mở lại launcher vẫn nhớ", 8.0, DevicePerf(context, folder.root).current(8_000, plugged = true))
+    }
+
+    @Test
+    fun `may tra mA thi sac tren 10 A van dung, ke ca sau khi mo lai`() {
+        val source = DevicePerf(context, folder.root)
+        assertEquals(400.0, source.current(-400, plugged = false))
+        assertEquals(12_000.0, source.current(12_000, plugged = true))
+        assertEquals("Số sau đó không bị chia nhầm", 3000.0, source.current(3000, plugged = true))
+        assertEquals("Mở lại launcher vẫn nhớ", 12_000.0, DevicePerf(context, folder.root).current(12_000, plugged = true))
     }
 
     @Test
