@@ -90,7 +90,7 @@ class PanelsTest : AeroScreenBase() {
     @Test
     fun `phien ban kem ma commit`() {
         assertEquals("1.4.1 (708d3e6)", versionText("1.4.1", "708d3e6"))
-        assertEquals("Build không có git thì chỉ hiện version", "1.4.1", versionText("1.4.1", ""))
+        assertEquals("Không có mã commit thì chỉ hiện version", "1.4.1", versionText("1.4.1", ""))
     }
 
     @Test
