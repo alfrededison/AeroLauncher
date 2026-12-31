@@ -327,6 +327,9 @@ object Tokens {
         val iconGlow = Glow(Color(0xFFB2E2FF).copy(alpha = .9f), blur = 13.dp, spread = 3.dp)
         val iconRim = Color.White.copy(alpha = .55f)
 
+        /** Dòng chữ dưới tên app. Màu ấm để nổi trên nền lạnh, nhất là khi icon trắng làm chìm quầng sáng. */
+        val label = Color(0xFFFFD978)
+
         /** Chấm ở cuối dòng của nhóm có app mới. */
         val dot = 6.dp
         val dotFill = Color(0xFFE4F5FF)

@@ -33,7 +33,7 @@ A desktop-style home screen for Android: icons and widgets across several deskto
 - Letter keys come in ABC or QWERTY order; the key in the bottom-right corner switches between them.
 - Searching works like the Windows 7 Start menu: the menu stays the same size, the right column fades away and the results take the full width.
 - Pin up to 3 apps to the top of the list, above the ones you use most.
-- Newly installed apps glow until you first open them, or for 7 days. A dot marks each category that has one. Turn the setting off and on again to clear them all.
+- Newly installed apps glow and are labeled "New" until you first open them, or for 7 days. A dot marks each category that has one. Turn the setting off and on again to clear them all.
 - Browse frequent apps or go by category. Hold an app to change its category, pin it or add it to the desktop.
 - Sort many apps at once: tap or swipe sideways to select them, then hold and drag the whole stack into a category. Apps the launcher could not place on its own wait in Unsorted. Open it from settings, Search tab.
 

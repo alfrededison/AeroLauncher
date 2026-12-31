@@ -49,6 +49,7 @@
     <string name="start_results">Apps (%1$d)</string>
     <string name="start_pick_title">Tap an app to add it to desktop %1$s</string>
     <string name="start_new_app">%1$s, newly installed</string>
+    <string name="start_new_label">New</string>
     <string name="start_new_in_group">%1$s, has new apps</string>
     <string name="letters_abc" translatable="false">ABC</string>
     <string name="letters_qwerty" translatable="false">QWE</string>

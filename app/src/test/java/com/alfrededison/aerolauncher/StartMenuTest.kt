@@ -251,6 +251,34 @@ class StartMenuTest : AeroScreenBase() {
         compose.onNodeWithContentDescription("Tài liệu, mới cài").assertDoesNotExist()
     }
 
+    /** Các hàng điểm ảnh có màu của chữ "Mới cài" trong dòng của [app], tính từ đỉnh dòng. */
+    private fun labelLines(shot: Bitmap, app: String): List<Int> {
+        val row = compose.onNodeWithText(app).getBoundsInRoot()
+        val top = row.top.toPx().toInt()
+        return (top until row.bottom.toPx().toInt()).filter { y ->
+            (row.left.toPx().toInt() until row.right.toPx().toInt()).any { distance(shot.getPixel(it, y), 0xFFFFD978.toInt()) < 12 }
+        }.map { it - top }
+    }
+
+    @Test
+    fun `app moi cai co chu Moi cai duoi ten, co chu lon van du cho`() {
+        now += 10_000
+        compose.runOnUiThread { catalog.apps.value = Sample.apps(mapOf("Netflix" to now - 1)).onEach { it.icon = null } }
+        start.performClick()
+        val normal = labelLines(capture("22i-moi-cai-1.0"), "Netflix")
+        assertTrue("Có chữ dưới tên", normal.isNotEmpty() && normal.first() > 24.dp())
+        assertTrue("App cũ không có", labelLines(capture("22i-moi-cai-1.0"), "Zalo").isEmpty())
+        val height = compose.onNodeWithText("Netflix").getBoundsInRoot().run { bottom - top }
+        assertEquals("Dòng cao như các dòng khác", compose.onNodeWithText("Zalo").getBoundsInRoot().run { bottom - top }, height)
+        for (scale in listOf(1.3f, 2f)) {
+            compose.runOnUiThread { fontScale = scale }
+            compose.waitForIdle()
+            val large = labelLines(capture("22i-moi-cai-$scale"), "Netflix")
+            assertEquals("Cỡ chữ $scale", normal.run { last() - first() } * scale, (large.last() - large.first()).toFloat(), 4f)
+        }
+        compose.onAllNodesWithText("Mới cài").assertCountEquals(0)
+    }
+
     private fun brightness(color: Int) = Color.red(color) + Color.green(color) + Color.blue(color)
 
     /** Các nhóm không hiện đủ tên. */
