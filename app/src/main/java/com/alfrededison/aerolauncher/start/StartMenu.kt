@@ -69,7 +69,6 @@ import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.model.StartGroup
 import com.alfrededison.aerolauncher.model.StartMenuModel
 import com.alfrededison.aerolauncher.model.StartRow
-import com.alfrededison.aerolauncher.model.label
 import com.alfrededison.aerolauncher.ui.AppIcon
 import com.alfrededison.aerolauncher.ui.Glyph
 import com.alfrededison.aerolauncher.ui.Glyphs
@@ -146,7 +145,7 @@ private fun Apps(model: LauncherModel, menu: StartMenuModel, onHaptic: () -> Uni
         when (shown.face) {
             Face.Browse -> Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).listPane().then(inTurn)) { Browse(model, menu, shown.rows, onHaptic) }
-                Groups(menu, inTurn.padding(start = Tokens.StartMenu.columnGap))
+                Groups(model, menu, inTurn.padding(start = Tokens.StartMenu.columnGap))
             }
             Face.Results -> Box(Modifier.listPane().then(inTurn)) { Results(model, menu, shown.rows, onHaptic) }
             Face.NoMatch -> BasicText(
@@ -279,7 +278,7 @@ private fun AppRow(
             // Lời đọc của tên app đã có ý này, nên không để đọc hai lần
             if (new) BasicText(stringResource(R.string.start_new_label), Modifier.clearAndSetSemantics {}, style = AeroText.newLabel, maxLines = 1)
         }
-        if (searching) BasicText(stringResource(model.categoryOf(app).label), style = AeroText.small)
+        if (searching) BasicText(model.nameOf(model.categoryOf(app)), style = AeroText.small)
     }
 }
 
@@ -294,11 +293,11 @@ private fun highlighted(name: String, matched: List<Int>) = buildAnnotatedString
 }
 
 @Composable
-private fun Groups(menu: StartMenuModel, modifier: Modifier) {
+private fun Groups(model: LauncherModel, menu: StartMenuModel, modifier: Modifier) {
     Column(modifier.width(Tokens.StartMenu.categoryWidth)) {
         for (group in StartGroup.entries) {
             val chosen = group == menu.group
-            val name = stringResource(group.label)
+            val name = model.nameOf(group)
             val hint = menu.hintsNew(group)
             val spoken = if (hint) stringResource(R.string.start_new_in_group, name) else null
             Row(

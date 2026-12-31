@@ -52,6 +52,8 @@ data class Settings(
     val letterOrder: LetterOrder = LetterOrder.Abc,
     /** Làm nổi app mới cài trong menu Start. */
     val highlightNew: Boolean = true,
+    /** Tên người dùng đặt lại. Danh mục không có ở đây thì dùng tên gốc. */
+    val categoryNames: Map<AppCategory, String> = emptyMap(),
     val showLabels: Boolean = true,
     /** Chỉ có tác dụng khi máy đã cho đọc thông báo. */
     val showBadges: Boolean = true,

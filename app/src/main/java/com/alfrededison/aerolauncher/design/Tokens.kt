@@ -455,6 +455,9 @@ object Tokens {
         val rowStart = 8.dp
         val rowEnd = 4.dp
         val buttonPadding = 12.dp
+        val buttonGap = 6.dp
+        val renameGlyph = 16.dp
+        const val MAX_NAME_LENGTH = 18
 
         const val COLUMNS = 4
         val cellHeight = 86.dp

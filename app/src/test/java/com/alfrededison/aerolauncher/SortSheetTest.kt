@@ -4,23 +4,27 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.model.Panel
 import com.alfrededison.aerolauncher.model.SettingsTab
-import com.alfrededison.aerolauncher.model.label
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -166,6 +170,12 @@ class SortSheetTest : AeroScreenBase() {
         capture("23g-man-hinh-nho")
         assertFalse(endsInDots("Giữ một app đã chọn rồi kéo vào nhóm"))
         assertEquals("Tên nhóm hiện đủ", emptyList<String>(), listOf("Chưa rõ", "Công việc", "Tài chính", "Mua sắm", "Công cụ").filter(::endsInDots))
+        compose.onNodeWithText("Bỏ chọn").performClick()
+        tile("Công việc").performClick()
+        capture("23m-man-hinh-nho-xem-nhom")
+        assertFalse(endsInDots("Công việc, ${model.sort.apps.size} app"))
+        tile("Chưa rõ").performClick()
+        compose.onNodeWithText("Be").performTouchInput { click() }
         press(center("Đồng hồ"))
         val tools = center(tile("Công cụ").getBoundsInRoot())
         compose.onRoot().performTouchInput {
@@ -204,6 +214,45 @@ class SortSheetTest : AeroScreenBase() {
         tile("Đi lại").performClick()
         val inTravel = compose.onNodeWithText("Vietmap").fetchSemanticsNode().config[SemanticsActions.CustomActions]
         assertFalse("Không có nhóm đang xem", inTravel.any { it.label == "Chuyển vào Đi lại" })
+    }
+
+    @Test
+    fun `doi ten danh muc`() {
+        openSort()
+        compose.onNodeWithContentDescription("Đổi tên", substring = true).assertDoesNotExist()
+        tile("Công việc").performClick()
+        capture("23i-xem-nhom")
+        compose.onNodeWithContentDescription("Đổi tên Công việc").performClick()
+        val field = compose.onNode(hasSetTextAction())
+        field.assertIsFocused()
+        capture("23j-dang-doi-ten")
+        field.performTextReplacement("Cơ quan")
+        field.performTextReplacement("Dài hơn mười tám chữ cái")
+        field.performImeAction()
+        compose.onNodeWithText("Cơ quan, ", substring = true).assertIsDisplayed()
+        tile("Cơ quan").assertIsDisplayed()
+        capture("23k-da-doi-ten")
+
+        // Đóng bảng giữa chừng thì vẫn lưu
+        compose.onNodeWithContentDescription("Đổi tên Cơ quan").performClick()
+        field.performTextReplacement("Văn phòng")
+        compose.waitForIdle()
+        compose.runOnUiThread { model.closePanel() }
+        compose.waitForIdle()
+        assertEquals("Văn phòng", model.nameOf(AppCategory.Work))
+
+        // Mọi nơi khác cùng theo tên mới
+        compose.runOnUiThread { model.openStart() }
+        tab("Văn phòng").assertIsDisplayed()
+        capture("23l-start-ten-moi")
+        compose.runOnUiThread {
+            model.holdApp(Sample.key("Slack"), Offset(100.dp(), 300.dp()))
+            model.chooseCategory(true)
+        }
+        compose.onNodeWithText("Văn phòng (đang chọn)").assertIsDisplayed()
+        compose.onNodeWithText("Công việc").assertDoesNotExist()
+        compose.runOnUiThread { model.setCategory(Sample.key("Zalo"), AppCategory.Work) }
+        compose.onNodeWithText("Zalo vào nhóm Văn phòng").assertIsDisplayed()
     }
 
     @Test

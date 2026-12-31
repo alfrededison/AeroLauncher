@@ -76,12 +76,16 @@ class StorageTest {
             bestAtBottom = false,
             letterOrder = LetterOrder.Qwerty,
             highlightNew = false,
+            categoryNames = mapOf(AppCategory.Work to "Cơ quan", AppCategory.Tool to "Đồ nghề"),
             showLabels = false,
             showBadges = false,
             historyGrouping = HistoryGrouping.App,
         )
         store.saveSettings(settings)
         assertEquals(settings, store.settings())
+        val renamed = settings.copy(categoryNames = settings.categoryNames - AppCategory.Work)
+        store.saveSettings(renamed)
+        assertEquals("Bỏ tên đã đặt thì không còn sót", renamed, store.settings())
         assertTrue(store.takeFirstRun())
         assertFalse(store.takeFirstRun())
 

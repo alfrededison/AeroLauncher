@@ -17,11 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -32,14 +28,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -51,9 +43,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -64,6 +53,7 @@ import com.alfrededison.aerolauncher.layout.Desktop
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.ui.Glyph
 import com.alfrededison.aerolauncher.ui.Glyphs
+import com.alfrededison.aerolauncher.ui.NameField
 import com.alfrededison.aerolauncher.ui.plate
 import com.alfrededison.aerolauncher.ui.press
 import kotlin.math.roundToInt
@@ -225,7 +215,7 @@ private fun ThumbName(
         .offset { (spot() + Offset(0f, grid.thumb.height + Tokens.Overview.labelGap.toPx())).toIntOffset() }
         .size(with(density) { grid.thumb.width.toDp() }, Tokens.Overview.labelHeight)
     if (editing) {
-        NameField(desktop.name, onDone, place)
+        NameField(desktop.name, Tokens.Desktop.MAX_NAME_LENGTH, AeroText.body.copy(textAlign = TextAlign.Center), onDone, place)
         return
     }
     val rename = stringResource(R.string.overview_rename, desktop.name)
@@ -237,33 +227,6 @@ private fun ThumbName(
             overflow = TextOverflow.Ellipsis,
         )
     }
-}
-
-@Composable
-private fun NameField(name: String, onDone: (String) -> Unit, modifier: Modifier) {
-    var value by remember { mutableStateOf(TextFieldValue(name, TextRange(0, name.length))) }
-    val focus = remember { FocusRequester() }
-    var focused by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    BasicTextField(
-        value,
-        onValueChange = { if (it.text.length <= Tokens.Desktop.MAX_NAME_LENGTH) value = it },
-        modifier = modifier
-            .plate(Tokens.Overview.nameFill, Tokens.Overview.nameRadius)
-            .focusRequester(focus)
-            .onFocusChanged {
-                if (focused && !it.isFocused) onDone(value.text)
-                focused = it.isFocused
-            },
-        textStyle = AeroText.body.copy(textAlign = TextAlign.Center),
-        singleLine = true,
-        cursorBrush = SolidColor(Tokens.Palette.text),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { onDone(value.text) }),
-        decorationBox = { field ->
-            Box(Modifier.padding(horizontal = Tokens.Overview.namePadding), contentAlignment = Alignment.Center) { field() }
-        },
-    )
 }
 
 @Composable

@@ -426,7 +426,23 @@ class LauncherModel(
         val app = app(key) ?: return
         setCategories(mapOf(app.key to category))
         holdMenu = null
-        say(text(R.string.notice_category, app.label, text(category.label)), markOf(app))
+        say(text(R.string.notice_category, app.label, nameOf(category)), markOf(app))
+    }
+
+    fun nameOf(category: AppCategory): String = settings.categoryNames[category] ?: text(category.label)
+
+    fun nameOf(group: StartGroup): String = when (group) {
+        StartGroup.Frequent -> text(R.string.group_frequent)
+        StartGroup.All -> text(R.string.group_all)
+        is StartGroup.Category -> nameOf(group.category)
+    }
+
+    /** Để trống hoặc gõ đúng tên gốc thì bỏ tên đã đặt, để tên lại theo ngôn ngữ của máy. */
+    fun renameCategory(category: AppCategory, name: String) {
+        val clean = name.trim().take(Tokens.SortSheet.MAX_NAME_LENGTH)
+        val names = settings.categoryNames
+        val own = clean.isNotEmpty() && clean != text(category.label)
+        change(settings.copy(categoryNames = if (own) names + (category to clean) else names - category))
     }
 
     /** Mức hay dùng của các app, từ 0 đến 9 như dữ liệu mẫu trong `search/sample-apps.json`. */
@@ -585,6 +601,7 @@ class LauncherModel(
             holdMenu != null -> holdMenu = null
             lift != null -> cancelLift()
             sort.lift != null -> sort.cancelLift()
+            sort.newName != null -> sort.cancelRename()
             panel != null -> closePanel()
             overview -> overview = false
             editing -> stopEditing()

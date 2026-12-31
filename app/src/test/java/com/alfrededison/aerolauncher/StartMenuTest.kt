@@ -308,7 +308,7 @@ class StartMenuTest : AeroScreenBase() {
     private fun brightness(color: Int) = Color.red(color) + Color.green(color) + Color.blue(color)
 
     /** Các nhóm không hiện đủ tên. */
-    private fun cutGroups() = StartGroup.entries.map { compose.activity.getString(it.label) }
+    private fun cutGroups() = StartGroup.entries.map { model.nameOf(it) }
         .filter { textLayout(it).run { hasVisualOverflow || isLineEllipsized(0) } }
 
     @Test

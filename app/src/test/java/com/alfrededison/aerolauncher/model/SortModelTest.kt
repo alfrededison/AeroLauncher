@@ -200,6 +200,59 @@ class SortModelTest {
         assertEquals(setOf(Sample.key("Claude")), sort.lastMove!!.before.keys)
     }
 
+    @Test
+    fun `doi ten nhom dang xem`() {
+        sort.startRename()
+        assertNull("Ô Chưa rõ không đổi tên được", sort.newName)
+
+        sort.tapGroup(AppCategory.Work)
+        sort.startRename()
+        assertEquals("Công việc", sort.newName)
+        sort.typeName("  Cơ quan ")
+        sort.finishRename()
+        assertNull(sort.newName)
+        assertEquals("Cơ quan", model.nameOf(AppCategory.Work))
+
+        for (name in listOf("   ", "Công việc")) {
+            model.renameCategory(AppCategory.Work, "Cơ quan")
+            model.renameCategory(AppCategory.Work, name)
+            assertEquals("Về tên gốc, để tên vẫn theo ngôn ngữ", emptyMap<AppCategory, String>(), model.settings.categoryNames)
+        }
+        assertEquals("Công việc", model.nameOf(AppCategory.Work))
+    }
+
+    @Test
+    fun `lam viec khac thi luu ten dang go, Back thi bo`() {
+        fun rename(name: String) {
+            sort.tapGroup(AppCategory.Tool)
+            sort.startRename()
+            sort.typeName(name)
+        }
+        rename("Một")
+        sort.tapGroup(AppCategory.Work)
+        assertEquals("Lưu cho nhóm cũ", mapOf(AppCategory.Tool to "Một"), model.settings.categoryNames)
+        rename("Hai")
+        sort.toggle(sort.apps.first())
+        assertEquals("Hai", model.nameOf(AppCategory.Tool))
+        sort.toggleAll()
+        rename("Ba")
+        sort.toggleAll()
+        assertEquals("Ba", model.nameOf(AppCategory.Tool))
+        sort.toggleAll()
+
+        drop(sort.apps.first().label, AppCategory.Work)
+        rename("Bốn")
+        sort.undo()
+        assertNull(sort.newName)
+        assertEquals("Bốn", model.nameOf(AppCategory.Tool))
+
+        rename("Năm")
+        model.back()
+        assertNull(sort.newName)
+        assertEquals("Bốn", model.nameOf(AppCategory.Tool))
+        assertEquals("Back chỉ bỏ đổi tên, chưa đóng bảng", Panel.Sort, model.panel)
+    }
+
     private companion object {
         const val TIME = 1_000_000L
     }
