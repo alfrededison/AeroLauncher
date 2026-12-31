@@ -143,7 +143,8 @@ abstract class LauncherDao {
 @Database(
     entities = [DesktopRow::class, ItemRow::class, PinRow::class, StartPinRow::class, UsageRow::class],
     version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    // Bản 2 chưa từng phát hành
+    autoMigrations = [AutoMigration(from = 1, to = 3)],
 )
 abstract class LauncherDatabase : RoomDatabase() {
     abstract fun dao(): LauncherDao

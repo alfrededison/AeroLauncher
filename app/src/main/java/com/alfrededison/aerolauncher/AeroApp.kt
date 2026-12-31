@@ -12,7 +12,6 @@ import com.alfrededison.aerolauncher.widgets.AppWidgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 
 /** Giữ những thứ sống cùng tiến trình. Launcher chỉ có một màn hình nên nối tay là đủ. */
 class AeroApp : Application() {
@@ -24,11 +23,5 @@ class AeroApp : Application() {
     val catalog by lazy { LauncherAppsCatalog(this, scope) }
     val model by lazy {
         LauncherModel(this, catalog, widgets, badges, history, store, scope, Performance(DevicePerf(this)))
-    }
-
-    override fun onCreate() {
-        super.onCreate()
-        // Bản trước ghi hiệu năng trong lúc dùng từng app vào file này. Mục đó đã gỡ, nên xóa những gì còn lại
-        scope.launch(Dispatchers.IO) { deleteDatabase("history.db") }
     }
 }
