@@ -52,6 +52,7 @@ import com.alfrededison.aerolauncher.perf.Limit
 import com.alfrededison.aerolauncher.perf.Network
 import com.alfrededison.aerolauncher.perf.PerfReading
 import com.alfrededison.aerolauncher.perf.PerfSource
+import com.alfrededison.aerolauncher.perf.PowerSource
 import com.alfrededison.aerolauncher.perf.Space
 import com.alfrededison.aerolauncher.widgets.CellMetrics
 import com.alfrededison.aerolauncher.widgets.ResizeLimits
@@ -137,7 +138,7 @@ object Sample {
         heat = Heat(celsius, .54f, limit),
         network = Network(2.3e6f, .7e6f, 3_400_000_000, 600_000_000),
         storage = Space(118_000_000_000, 247_000_000_000),
-        battery = Battery(72, 3.6f, 218.0, charging = false, BatteryHealth.Good),
+        battery = Battery(72, 3.6f, 218.0, PowerSource.Battery, BatteryHealth.Good),
     )
 
     fun shortcut(app: String, id: String) = ShortcutKey(key(app).packageName, id, 0)

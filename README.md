@@ -70,7 +70,7 @@ A desktop-style home screen for Android: icons and widgets across several deskto
 ### Performance widget
 
 - See CPU, GPU, RAM, temperature, network, storage and battery at a glance. Hold an empty spot, add a widget and pick **AeroLauncher** at the top of the list. The larger you make it, the more it shows.
-- Tap a reading for its details, with a chart of the last 60 seconds. Readings your phone does not share are left out.
+- Tap a reading for its details. CPU, GPU, RAM, temperature and network also show a chart of the last 60 seconds. Readings your phone does not share are left out.
 - Colors change as soon as something runs high. A warning sign appears when the CPU or GPU stays busy, RAM is almost full or the phone gets warm.
 - When the phone is busy, the details list the apps you opened last, with a shortcut to App info where you can force stop them. The launcher cannot stop other apps itself.
 

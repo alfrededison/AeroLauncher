@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -29,12 +30,17 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextPainter
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
+import androidx.lifecycle.Lifecycle
 import com.alfrededison.aerolauncher.design.AeroText
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.history.NotificationHistory
@@ -52,6 +58,7 @@ import com.alfrededison.aerolauncher.perf.Metric
 import com.alfrededison.aerolauncher.perf.Network
 import com.alfrededison.aerolauncher.perf.PerfReading
 import com.alfrededison.aerolauncher.perf.Performance
+import com.alfrededison.aerolauncher.perf.PowerSource
 import com.alfrededison.aerolauncher.perf.Space
 import java.util.concurrent.TimeUnit
 import kotlin.math.sin
@@ -61,6 +68,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -188,6 +196,61 @@ class PerformanceScreenTest {
     @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
     fun `dung luong va mang khong bi cat o co co bieu do tren man hinh hep`() = checkNumbers("bieu-do-hep", listOf(widget(1, 0, 0, 3, 7)))
 
+    @Test
+    @Config(sdk = [33])
+    fun `so phan tram khong bi cat`() = checkPercents("rong")
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `so phan tram khong bi cat tren man hinh hep`() = checkPercents("hep")
+
+    /** Các cỡ nhỏ và cỡ biểu đồ 3 cột, khi CPU, GPU đều 100% có hình cảnh báo và máy 1 TB. */
+    private fun checkPercents(file: String) {
+        val small = listOf(widget(1, 0, 0, 4, 2), widget(2, 0, 2, 3, 2), widget(3, 0, 4, 2, 2), widget(4, 2, 4, 2, 3))
+        val chart = listOf(widget(5, 0, 0, 3, 7))
+        show(small + chart.map { it.copy(desktop = 20) }, seconds = 9) {
+            Sample.reading(cpu = 100, gpu = 100, celsius = 44.2f).copy(storage = Space(612_000_000_000, 1_000_000_000_000))
+        }
+        val cut = mutableListOf<String>()
+        // [index] là null thì lấy cái cuối, tức là ở desktop thứ hai
+        fun check(name: String, image: Bitmap, spoken: String, index: Int?, strong: String, style: TextStyle, label: String? = null) {
+            val node = compose.onAllNodesWithContentDescription(spoken).fetchSemanticsNodes().let { it.getOrNull(index ?: it.lastIndex) }
+            if (node == null) {
+                cut += "$name: không có $spoken thứ $index"
+                return
+            }
+            val seen = image.whiteIn(node.boundsInWindow)
+            val letters = whiteOf(strong, style)
+            if (seen < letters * .9) cut += "$name, $spoken thứ $index: thiếu chữ, $seen / $letters"
+            if (label != null && node.size.width < measurer.measure(label, AeroText.tiny).size.width) cut += "$name, $spoken thứ $index: thiếu tên"
+        }
+        val scales = listOf(.85f, 1f, 1.15f, 1.3f, 1.5f)
+        val bars = AeroText.small.copy(color = Tokens.Palette.text, fontWeight = FontWeight.SemiBold)
+        for (scale in scales) {
+            fontScale = scale
+            wait(1)
+            val image = capture("44-$file-nho-$scale")
+            for (index in 0..1) {
+                check("chữ $scale", image, "CPU, 100%, CPU quá tải", index, "100%", AeroText.rowStrong)
+                check("chữ $scale", image, "GPU, 100%, GPU đang bận", index, "100%", AeroText.rowStrong)
+                check("chữ $scale", image, "RAM, 54%", index, "54%", AeroText.rowStrong)
+            }
+            check("chữ $scale", image, "CPU, 100%, CPU quá tải", 2, "CPU100%", bars)
+            check("chữ $scale", image, "GPU, 100%, GPU đang bận", 2, "GPU100%", bars)
+            check("chữ $scale", image, "RAM, 54%", 2, "RAM54%", bars)
+        }
+        compose.runOnUiThread { model.desktop.jump(2, 1) }
+        wait(1)
+        for (scale in scales) {
+            fontScale = scale
+            wait(1)
+            val image = capture("44-$file-bieu-do-$scale")
+            check("biểu đồ, chữ $scale", image, "GPU, 100%, GPU đang bận", null, "100%", AeroText.rowStrong, "GPU")
+            check("biểu đồ, chữ $scale", image, "Pin, 72%", null, "72%", AeroText.rowStrong, "Pin")
+        }
+        assertEquals(emptyList<String>(), cut)
+    }
+
     /** Thử [widgets] với mọi cỡ chữ, lúc máy rảnh và lúc máy 1 TB có mạng rất nhanh, GPU bận hết cỡ. */
     private fun checkNumbers(file: String, widgets: List<DesktopItem>) {
         val idle = Sample.reading()
@@ -253,9 +316,9 @@ class PerformanceScreenTest {
         return first.bottom.coerceAtMost(height.toFloat())
     }
 
-    /** Số điểm trắng của [text] khi vẽ đủ bằng kiểu chữ của giá trị. */
-    private fun whiteOf(text: String): Int {
-        val layout = measurer.measure(text, AeroText.rowStrong)
+    /** Số điểm trắng của [text] khi vẽ đủ bằng [style], mặc định là kiểu chữ của giá trị. */
+    private fun whiteOf(text: String, style: TextStyle = AeroText.rowStrong): Int {
+        val layout = measurer.measure(text, style)
         val image = ImageBitmap(layout.size.width, layout.size.height)
         TextPainter.paint(Canvas(image), layout)
         val pixels = image.asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
@@ -479,6 +542,51 @@ class PerformanceScreenTest {
         compose.onNodeWithContentDescription("Thêm Hiệu năng").performClick()
         assertEquals(Cell(0, 0, 4, 4), model.layout.items.single().cell)
         capture("22b-dang-sap-xep")
+    }
+
+    @Test
+    fun `roi launcher hoac sang desktop khong co widget thi ngung do`() {
+        show(listOf(widget(1, 0, 0, 4, 4)))
+        fun readsIn(seconds: Int): Int {
+            val before = perf.reads
+            wait(seconds)
+            return perf.reads - before
+        }
+        assertTrue("Đang thấy widget thì đo", readsIn(3) > 0)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        assertEquals("Đã rời launcher", 0, readsIn(5))
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        assertTrue("Quay lại thì đo tiếp", readsIn(3) > 0)
+        compose.runOnUiThread { model.desktop.jump(2, 1) }
+        wait(1)
+        assertEquals("Desktop này không có widget", 0, readsIn(5))
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `nhip do va pin dang cam sac`() {
+        var battery = Sample.reading().battery!!
+        show(emptyList()) { Sample.reading().copy(battery = battery) }
+        open(Metric.Battery)
+        compose.onNodeWithText("3,60 V").assertIsDisplayed()
+        battery = battery.copy(volts = null, source = PowerSource.Plugged)
+        wait(2)
+        compose.onNodeWithText("đang cắm sạc, không nạp thêm").assertIsDisplayed()
+        compose.onAllNodesWithText(" V", substring = true).assertCountEquals(0)
+        for (scale in listOf(1f, 1.3f)) {
+            fontScale = scale
+            wait(1)
+            capture("45-nhip-do-hep-$scale")
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText("Đo mỗi").assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertFalse("Chữ $scale: bị cắt", layouts.single().isLineEllipsized(0))
+            assertEquals(1, layouts.single().lineCount)
+            compose.onNodeWithText("10 giây").assertIsDisplayed()
+        }
+        compose.onNodeWithText("10 giây").performClick()
+        open(Metric.Cpu)
+        compose.onNodeWithText("trong khoảng 10 giây", substring = true).assertExists()
     }
 
     private fun Int.dp() = this * 3f

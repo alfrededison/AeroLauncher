@@ -45,18 +45,22 @@ enum class HeatLevel { Normal, Warm, Hot }
 @Immutable
 data class Network(val down: Float?, val up: Float?, val received: Long, val sent: Long)
 
+/** [Plugged] là đang cắm nhưng không nạp, vì đã đầy hoặc máy giới hạn sạc. */
+enum class PowerSource { Battery, Charging, Plugged }
+
 enum class BatteryHealth { Good, Hot, Cold, Poor }
 
 @Immutable
 data class Battery(
     val percent: Int,
-    val volts: Float,
+    /** Null khi máy không cho biết. */
+    val volts: Float?,
     val milliAmps: Double?,
-    val charging: Boolean,
+    val source: PowerSource,
     val health: BatteryHealth?,
 ) {
-    /** Mức đang tiêu thụ. Khi sạc thì dòng điện là dòng nạp, không phải mức dùng. */
-    val watts get() = milliAmps?.takeIf { !charging }?.let { it / 1000 * volts }
+    /** Mức đang tiêu thụ. Khi cắm sạc thì dòng điện không phải mức dùng. */
+    val watts get() = if (milliAmps != null && volts != null && source == PowerSource.Battery) milliAmps / 1000 * volts else null
 }
 
 /** Mọi số của một lần đo. Số nào null là máy không cho đọc, khi đó ẩn hẳn, không hiện 0. */

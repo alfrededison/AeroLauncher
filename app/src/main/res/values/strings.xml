@@ -241,7 +241,7 @@
     <string name="perf_clock_60s">Clock speed, last 60 s</string>
     <string name="perf_clock_average">clock speed, %1$s GHz average</string>
     <string name="perf_state">State</string>
-    <string name="perf_cpu_note">Based on clock speed. Staying above 60% for 5 seconds is busy, above 80% is overloaded.</string>
+    <string name="perf_cpu_note">Based on clock speed. Staying above 60%% for about %1$d seconds is busy, above 80%% is overloaded.</string>
     <string name="perf_cores_small">%1$d small</string>
     <string name="perf_cores_medium">%1$d mid</string>
     <string name="perf_cores_big">%1$d big</string>
@@ -266,6 +266,7 @@
     <string name="perf_storage_note" formatted="false">Below 10% free, phones often get noticeably slower.</string>
     <string name="perf_power">using about %1$s W</string>
     <string name="perf_charging">charging</string>
+    <string name="perf_plugged">plugged in, not charging</string>
     <string name="perf_voltage">Voltage</string>
     <string name="perf_current">Current</string>
     <string name="perf_battery_health">Battery health</string>

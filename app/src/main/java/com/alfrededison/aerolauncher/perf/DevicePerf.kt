@@ -131,10 +131,14 @@ class DevicePerf(
         val current = batteries.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
         return Battery(
             percent = level * 100 / scale,
-            volts = status.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) / 1000f,
+            volts = status.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0).takeIf { it > 0 }?.let { it / 1000f },
             // Máy không cho đọc thì trả về 0 hoặc số nhỏ nhất
             milliAmps = current.takeIf { it != 0L && it != Long.MIN_VALUE && it != Int.MIN_VALUE.toLong() }?.let(::milliAmps),
-            charging = status.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0,
+            source = when {
+                status.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) == 0 -> PowerSource.Battery
+                status.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN) in NOT_CHARGING -> PowerSource.Plugged
+                else -> PowerSource.Charging
+            },
             health = when (status.getIntExtra(BatteryManager.EXTRA_HEALTH, BatteryManager.BATTERY_HEALTH_UNKNOWN)) {
                 BatteryManager.BATTERY_HEALTH_GOOD -> BatteryHealth.Good
                 BatteryManager.BATTERY_HEALTH_OVERHEAT -> BatteryHealth.Hot
@@ -157,6 +161,11 @@ class DevicePerf(
             "sys/kernel/ged/hal/gpu_utilization",
         )
         const val MAX_TRAFFIC_GAP_S = 15
+        val NOT_CHARGING = setOf(
+            BatteryManager.BATTERY_STATUS_FULL,
+            BatteryManager.BATTERY_STATUS_NOT_CHARGING,
+            BatteryManager.BATTERY_STATUS_DISCHARGING,
+        )
     }
 }
 

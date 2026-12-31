@@ -229,7 +229,7 @@
     <string name="perf_clock_60s">Xung nhịp, 60 giây qua</string>
     <string name="perf_clock_average">xung nhịp, trung bình %1$s GHz</string>
     <string name="perf_state">Trạng thái</string>
-    <string name="perf_cpu_note">Tính theo xung nhịp. Giữ từ 60% trong 5 giây là đang bận, từ 80% là quá tải.</string>
+    <string name="perf_cpu_note">Tính theo xung nhịp. Giữ từ 60%% trong khoảng %1$d giây là đang bận, từ 80%% là quá tải.</string>
     <string name="perf_cores_small">%1$d nhỏ</string>
     <string name="perf_cores_medium">%1$d vừa</string>
     <string name="perf_cores_big">%1$d mạnh</string>
@@ -254,6 +254,7 @@
     <string name="perf_storage_note" formatted="false">Dưới 10% trống, máy thường chậm đi rõ.</string>
     <string name="perf_power">đang dùng khoảng %1$s W</string>
     <string name="perf_charging">đang sạc</string>
+    <string name="perf_plugged">đang cắm sạc, không nạp thêm</string>
     <string name="perf_voltage">Điện áp</string>
     <string name="perf_current">Dòng điện</string>
     <string name="perf_battery_health">Tình trạng pin</string>
@@ -261,7 +262,7 @@
     <string name="perf_60s_ago">60 giây trước</string>
     <string name="perf_now">Bây giờ</string>
     <string name="perf_ago">%1$d giây trước: %2$s</string>
-    <string name="perf_rate">Cập nhật mỗi</string>
+    <string name="perf_rate">Đo mỗi</string>
     <string name="perf_seconds">%1$d giây</string>
     <string name="perf_recent_apps">App vừa mở</string>
     <string name="perf_info">Th.tin</string>

@@ -141,7 +141,7 @@ private fun Shelf(
         contentPadding = PaddingValues(Tokens.WidgetSheet.panePadding),
         verticalArrangement = Arrangement.spacedBy(Tokens.WidgetSheet.shelfSpacing),
     ) {
-        items(owner.choices, key = { "${it.provider}/${it.width}x${it.height}" }) { choice ->
+        items(owner.choices, key = { "${it.provider}/${it.label}/${it.width}x${it.height}" }) { choice ->
             Column(verticalArrangement = Arrangement.spacedBy(Tokens.WidgetSheet.previewGap)) {
                 Preview(model, choice, metrics, style, Modifier.align(Alignment.CenterHorizontally))
                 Row(verticalAlignment = Alignment.CenterVertically) {

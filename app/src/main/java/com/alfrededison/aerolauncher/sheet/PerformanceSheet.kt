@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -65,6 +66,7 @@ import com.alfrededison.aerolauncher.perf.PerfPoint
 import com.alfrededison.aerolauncher.perf.PerfReading
 import com.alfrededison.aerolauncher.perf.Performance
 import com.alfrededison.aerolauncher.perf.Plot
+import com.alfrededison.aerolauncher.perf.PowerSource
 import com.alfrededison.aerolauncher.perf.Signal
 import com.alfrededison.aerolauncher.perf.Tone
 import com.alfrededison.aerolauncher.perf.WarningMark
@@ -239,7 +241,7 @@ private class ChartSpec(
 )
 
 @Composable
-private fun detailOf(metric: Metric, performance: Performance, reading: PerfReading, numbers: Numbers): Detail {
+private fun detailOf(metric: Metric, performance: Performance, reading: PerfReading, numbers: Numbers, rate: Int): Detail {
     val signal = signalOf(metric, performance, reading)
     val alert = signal.mark != Tone.Normal
     val normal = listOf(stringResource(R.string.perf_state) to stringResource(R.string.perf_normal))
@@ -257,7 +259,8 @@ private fun detailOf(metric: Metric, performance: Performance, reading: PerfRead
             },
             percents { it.cpu },
             facts = normal,
-            note = stringResource(R.string.perf_cpu_note),
+            // Đo thưa thì phải chờ lần đo sau mới biết là còn bận
+            note = stringResource(R.string.perf_cpu_note, maxOf(Tokens.Performance.HOLD_MS.toInt() / 1000, rate)),
         )
         Metric.Gpu -> Detail(
             "${reading.gpu}",
@@ -376,13 +379,14 @@ private fun batteryDetail(reading: PerfReading, numbers: Numbers): Detail {
     return Detail(
         "${battery.percent}",
         "%",
-        when {
-            battery.charging -> stringResource(R.string.perf_charging)
-            else -> battery.watts?.let { stringResource(R.string.perf_power, numbers.format(it, 1)) }.orEmpty()
+        when (battery.source) {
+            PowerSource.Charging -> stringResource(R.string.perf_charging)
+            PowerSource.Plugged -> stringResource(R.string.perf_plugged)
+            PowerSource.Battery -> battery.watts?.let { stringResource(R.string.perf_power, numbers.format(it, 1)) }.orEmpty()
         },
         bar = battery.percent / 100f,
         facts = listOfNotNull(
-            stringResource(R.string.perf_voltage) to stringResource(R.string.perf_volts, numbers.format(battery.volts, 2)),
+            battery.volts?.let { stringResource(R.string.perf_voltage) to stringResource(R.string.perf_volts, numbers.format(it, 2)) },
             battery.milliAmps?.let {
                 stringResource(R.string.perf_current) to stringResource(R.string.perf_milliamps, numbers.format(it, 0))
             },
@@ -397,7 +401,7 @@ private fun NowPane(model: LauncherModel, metric: Metric, reading: PerfReading, 
     val performance = model.performance
     val mark = signalOf(metric, performance, reading).mark
     val withApps = needsApps(metric, performance, reading)
-    val detail = detailOf(metric, performance, reading, numbers)
+    val detail = detailOf(metric, performance, reading, numbers, model.settings.perfRate)
     Column {
         BasicText(withUnit(detail.number, detail.unit, PerfStyle.unit), style = PerfStyle.big, maxLines = 1)
         if (detail.sub.isNotEmpty()) BasicText(detail.sub, style = PerfStyle.sub)
@@ -654,21 +658,15 @@ private fun RecentApp(model: LauncherModel, app: AppEntry) {
     }
 }
 
+/** Màn hình hẹp hoặc chữ lớn thì các nút xuống dòng dưới. */
 @Composable
 private fun RateRow(model: LauncherModel) {
-    Row(
-        Modifier
-            .padding(start = Tokens.Performance.gapMedium, top = Tokens.Sheet.gap)
-            .height(Tokens.Performance.footer),
-        verticalAlignment = Alignment.CenterVertically,
+    FlowRow(
+        Modifier.fillMaxWidth().padding(start = Tokens.Performance.gapMedium, top = Tokens.Sheet.gap),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(
-            stringResource(R.string.perf_rate),
-            Modifier.weight(1f),
-            style = AeroText.body,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        BasicText(stringResource(R.string.perf_rate), style = AeroText.body)
         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.SettingsSheet.segmentGap)) {
             Tokens.Performance.rates.forEach { rate ->
                 Segment(stringResource(R.string.perf_seconds, rate), chosen = model.settings.perfRate == rate) {

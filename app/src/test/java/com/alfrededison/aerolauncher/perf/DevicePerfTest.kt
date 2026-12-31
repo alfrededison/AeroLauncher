@@ -84,9 +84,30 @@ class DevicePerfTest {
         val reading = read()
         assertEquals(72, reading.battery?.percent)
         assertEquals(3.6f, reading.battery?.volts)
-        assertEquals(false, reading.battery?.charging)
+        assertEquals(PowerSource.Battery, reading.battery?.source)
         assertEquals(BatteryHealth.Good, reading.battery?.health)
         assertEquals(HeatLevel.Hot, reading.heat?.level)
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun `cam sac ma khong nap, may khong bao dien ap`() {
+        fun battery(status: Int): Battery {
+            context.sendStickyBroadcast(
+                Intent(Intent.ACTION_BATTERY_CHANGED)
+                    .putExtra(BatteryManager.EXTRA_LEVEL, 50)
+                    .putExtra(BatteryManager.EXTRA_SCALE, 50)
+                    .putExtra(BatteryManager.EXTRA_PLUGGED, BatteryManager.BATTERY_PLUGGED_AC)
+                    .putExtra(BatteryManager.EXTRA_STATUS, status),
+            )
+            return checkNotNull(read().battery)
+        }
+        assertEquals(PowerSource.Charging, battery(BatteryManager.BATTERY_STATUS_CHARGING).source)
+        assertEquals(PowerSource.Plugged, battery(BatteryManager.BATTERY_STATUS_NOT_CHARGING).source)
+        val full = battery(BatteryManager.BATTERY_STATUS_FULL)
+        assertEquals(PowerSource.Plugged, full.source)
+        assertNull("Không biết điện áp thì ẩn, không ghi 0 V", full.volts)
+        assertNull(full.watts)
     }
 
     @Test
