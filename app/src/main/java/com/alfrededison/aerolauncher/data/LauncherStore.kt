@@ -108,6 +108,8 @@ private object Keys {
     val askedHome = booleanPreferencesKey("asked_home")
     val newAppsSince = longPreferencesKey("new_apps_since")
     val keepHistory = booleanPreferencesKey("keep_history")
+
+    fun categoryName(category: AppCategory) = stringPreferencesKey("category_name_${category.name}")
 }
 
 private fun MutablePreferences.put(settings: Settings) {
@@ -126,6 +128,10 @@ private fun MutablePreferences.put(settings: Settings) {
     this[Keys.bestAtBottom] = settings.bestAtBottom
     this[Keys.letterOrder] = settings.letterOrder.name
     this[Keys.highlightNew] = settings.highlightNew
+    for (category in AppCategory.entries) {
+        val key = Keys.categoryName(category)
+        settings.categoryNames[category]?.let { this[key] = it } ?: remove(key)
+    }
     this[Keys.showLabels] = settings.showLabels
     this[Keys.showBadges] = settings.showBadges
     this[Keys.historyGrouping] = settings.historyGrouping.name
@@ -152,6 +158,9 @@ private fun Preferences.toSettings(): Settings {
         bestAtBottom = this[Keys.bestAtBottom] ?: default.bestAtBottom,
         letterOrder = this[Keys.letterOrder]?.let { enumOrNull(it) } ?: default.letterOrder,
         highlightNew = this[Keys.highlightNew] ?: default.highlightNew,
+        categoryNames = buildMap {
+            for (category in AppCategory.entries) this@toSettings[Keys.categoryName(category)]?.let { put(category, it) }
+        },
         showLabels = this[Keys.showLabels] ?: default.showLabels,
         showBadges = this[Keys.showBadges] ?: default.showBadges,
         historyGrouping = this[Keys.historyGrouping]?.let { enumOrNull(it) } ?: default.historyGrouping,

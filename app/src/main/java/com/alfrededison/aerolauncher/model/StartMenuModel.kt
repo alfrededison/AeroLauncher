@@ -116,6 +116,7 @@ class StartMenuModel(private val launcher: LauncherModel) {
     }
 }
 
+/** Tên gốc. Tên đang dùng thì lấy ở [LauncherModel.nameOf]. */
 val AppCategory.label: Int
     get() = when (this) {
         AppCategory.Contact -> R.string.category_contact
@@ -126,11 +127,4 @@ val AppCategory.label: Int
         AppCategory.Shopping -> R.string.category_shopping
         AppCategory.Photo -> R.string.category_photo
         AppCategory.Tool -> R.string.category_tool
-    }
-
-val StartGroup.label: Int
-    get() = when (this) {
-        StartGroup.Frequent -> R.string.group_frequent
-        StartGroup.All -> R.string.group_all
-        is StartGroup.Category -> category.label
     }

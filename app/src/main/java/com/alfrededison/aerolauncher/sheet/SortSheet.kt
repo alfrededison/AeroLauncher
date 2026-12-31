@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -81,11 +82,10 @@ import com.alfrededison.aerolauncher.design.AeroText
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.model.SortModel
-import com.alfrededison.aerolauncher.model.label
-import com.alfrededison.aerolauncher.model.sortLabel
 import com.alfrededison.aerolauncher.ui.AppIcon
 import com.alfrededison.aerolauncher.ui.Glyph
 import com.alfrededison.aerolauncher.ui.Glyphs
+import com.alfrededison.aerolauncher.ui.NameField
 import com.alfrededison.aerolauncher.ui.PressEnd
 import com.alfrededison.aerolauncher.ui.SheetHeader
 import com.alfrededison.aerolauncher.ui.SmallButton
@@ -136,22 +136,59 @@ fun SortSheet(model: LauncherModel, onHaptic: () -> Unit, modifier: Modifier = M
 
 @Composable
 private fun Status(sort: SortModel) {
+    if (sort.newName != null) {
+        Rename(sort)
+        return
+    }
     val selected = sort.selected.size
     TextRow(
         if (selected > 0) pluralStringResource(R.plurals.sort_selected, selected, selected) else countText(sort, sort.group),
         gap = Tokens.SortSheet.statusGap,
         strong = true,
     ) {
+        val group = sort.group
+        if (selected == 0 && group != null) {
+            val rename = stringResource(R.string.overview_rename, sort.nameOf(group))
+            Box(
+                Modifier
+                    .size(Tokens.SortSheet.rowHeight)
+                    .plate(Tokens.Control.fill, Tokens.Radius.button)
+                    .semantics { contentDescription = rename }
+                    .press(onClick = sort::startRename),
+                contentAlignment = Alignment.Center,
+            ) { Glyph(Glyphs.edit, Tokens.SortSheet.renameGlyph) }
+        }
         if (sort.apps.isNotEmpty()) {
             SmallButton(stringResource(if (selected > 0) R.string.sort_select_none else R.string.sort_select_all), sort::toggleAll)
         }
     }
 }
 
+/** Thế chỗ dòng tên nhóm trong lúc đổi tên. Bảng đóng giữa chừng thì ô chữ mất focus nên vẫn lưu. */
+@Composable
+private fun Rename(sort: SortModel) {
+    val label = stringResource(R.string.overview_rename, nameOf(sort, sort.group))
+    StatusRow(Tokens.SortSheet.statusGap) {
+        NameField(
+            sort.newName.orEmpty(),
+            Tokens.SortSheet.MAX_NAME_LENGTH,
+            AeroText.rowStrong,
+            onDone = { sort.finishRename() },
+            Modifier.weight(1f).height(Tokens.SortSheet.rowHeight).semantics { contentDescription = label },
+            onChange = sort::typeName,
+        )
+        SmallButton(stringResource(R.string.done), sort::finishRename, strong = true)
+    }
+}
+
+/** Tên ô nhóm, null là ô Chưa rõ. */
+@Composable
+private fun nameOf(sort: SortModel, group: AppCategory?) = group?.let(sort::nameOf) ?: stringResource(R.string.sort_unsure)
+
 @Composable
 private fun countText(sort: SortModel, group: AppCategory?): String {
     val count = sort.appsIn(group).size
-    return pluralStringResource(R.plurals.sort_group_count, count, stringResource(group.sortLabel), count)
+    return pluralStringResource(R.plurals.sort_group_count, count, nameOf(sort, group), count)
 }
 
 /** Vừa chuyển xong thì là kết quả kèm nút Hoàn tác, lúc khác là lời nhắc bước tiếp theo. */
@@ -159,7 +196,7 @@ private fun countText(sort: SortModel, group: AppCategory?): String {
 private fun Hint(sort: SortModel) {
     val move = sort.lastMove
     val text = when {
-        move != null -> pluralStringResource(R.plurals.sort_moved, move.before.size, move.before.size, stringResource(move.to.label))
+        move != null -> pluralStringResource(R.plurals.sort_moved, move.before.size, move.before.size, sort.nameOf(move.to))
         sort.apps.isEmpty() -> ""
         sort.lift != null -> stringResource(R.string.sort_hint_drop)
         sort.selected.isNotEmpty() -> stringResource(R.string.sort_hint_drag)
@@ -182,13 +219,7 @@ private fun TextRow(
     spoken: Boolean = false,
     button: @Composable () -> Unit,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(Tokens.SortSheet.rowHeight + gap * 2)
-            .padding(start = Tokens.SortSheet.rowStart, end = Tokens.SortSheet.rowEnd),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    StatusRow(gap) {
         BasicText(
             text,
             Modifier.weight(1f).semantics { if (spoken) liveRegion = LiveRegionMode.Polite },
@@ -200,6 +231,19 @@ private fun TextRow(
     }
 }
 
+@Composable
+private fun StatusRow(gap: Dp, content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(Tokens.SortSheet.rowHeight + gap * 2)
+            .padding(start = Tokens.SortSheet.rowStart, end = Tokens.SortSheet.rowEnd),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.SortSheet.buttonGap),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
 // Lưới app
 
 @Composable
@@ -207,7 +251,7 @@ private fun Apps(sort: SortModel, tiles: Map<AppCategory, LayoutCoordinates>, on
     // Mở từ menu của một app thì cuộn sẵn tới app đó
     val grid = rememberLazyGridState(sort.apps.indexOfFirst(sort::isSelected).coerceAtLeast(0))
     val targets = AppCategory.entries.filter(sort::accepts)
-        .map { it to stringResource(R.string.sort_move_to, stringResource(it.label)) }
+        .map { it to stringResource(R.string.sort_move_to, sort.nameOf(it)) }
     LazyVerticalGrid(
         GridCells.Fixed(Tokens.SortSheet.COLUMNS),
         Modifier.fillMaxSize().sortGestures(sort, grid, tiles, onHaptic),
@@ -460,7 +504,7 @@ private fun Tile(sort: SortModel, group: AppCategory?, modifier: Modifier) {
     ) {
         Row(Modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(Tokens.SortSheet.tileIconGap)) {
             BasicText(
-                stringResource(group.sortLabel),
+                nameOf(sort, group),
                 Modifier.weight(1f),
                 style = AeroText.bodyStrong,
                 maxLines = 1,

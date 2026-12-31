@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import com.alfrededison.aerolauncher.R
 import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.design.Tokens
@@ -32,6 +31,10 @@ class SortModel(private val launcher: LauncherModel) {
     var lastMove by mutableStateOf<SortMove?>(null)
         private set
 
+    /** Tên đang gõ cho nhóm đang xem. Null khi không đổi tên. */
+    var newName by mutableStateOf<String?>(null)
+        private set
+
     /** Chốt mức hay dùng lúc mở bảng, giống menu Start. */
     private var usage by mutableStateOf<Map<AppKey, Double>>(emptyMap())
 
@@ -50,6 +53,8 @@ class SortModel(private val launcher: LauncherModel) {
     fun topApps(group: AppCategory?): List<AppEntry> =
         appsIn(group).sortedByDescending { usage[it.key] ?: 0.0 }.take(Tokens.SortSheet.MAX_TILE_ICONS)
 
+    fun nameOf(category: AppCategory) = launcher.nameOf(category)
+
     fun isSelected(app: AppEntry) = app.key in chosen
 
     fun reset(app: AppEntry? = null) {
@@ -58,9 +63,11 @@ class SortModel(private val launcher: LauncherModel) {
         chosen = setOfNotNull(app?.key)
         lift = null
         lastMove = null
+        newName = null
     }
 
     fun select(app: AppEntry, on: Boolean) {
+        finishRename()
         if (isSelected(app) == on) return
         chosen = if (on) chosen + app.key else chosen - app.key
         lastMove = null
@@ -71,12 +78,14 @@ class SortModel(private val launcher: LauncherModel) {
     /** Đang chọn app thì bỏ chọn, chưa chọn thì chọn hết nhóm đang xem. */
     fun toggleAll() {
         if (lift != null) return
+        finishRename()
         chosen = if (selected.isEmpty()) apps.mapTo(mutableSetOf()) { it.key } else emptySet()
         lastMove = null
     }
 
     /** Đang chọn app thì chạm nhóm chỉ bỏ chọn, để không lỡ tay chuyển nhầm. Muốn chuyển thì phải kéo thả. */
     fun tapGroup(tapped: AppCategory?) {
+        finishRename()
         when {
             lift != null -> Unit
             selected.isNotEmpty() -> chosen = emptySet()
@@ -86,6 +95,26 @@ class SortModel(private val launcher: LauncherModel) {
                 lastMove = null
             }
         }
+    }
+
+    /** Ô Chưa rõ không phải danh mục nên không đổi tên được. */
+    fun startRename() {
+        newName = nameOf(group ?: return)
+    }
+
+    fun typeName(name: String) {
+        if (newName != null) newName = name
+    }
+
+    /** Lưu tên đang gõ. Làm việc khác trong bảng hay đóng bảng cũng là lưu, chỉ nút Back mới bỏ. */
+    fun finishRename() {
+        val name = newName ?: return
+        newName = null
+        group?.let { launcher.renameCategory(it, name) }
+    }
+
+    fun cancelRename() {
+        newName = null
     }
 
     /** Ô Chưa rõ và nhóm đang xem không nhận thả. */
@@ -142,6 +171,3 @@ class SortModel(private val launcher: LauncherModel) {
         val groups: List<AppCategory?> = listOf(null) + AppCategory.entries
     }
 }
-
-/** Tên ô trong bảng sắp xếp. */
-val AppCategory?.sortLabel: Int get() = this?.label ?: R.string.sort_unsure

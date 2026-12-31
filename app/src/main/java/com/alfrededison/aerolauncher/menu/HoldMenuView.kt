@@ -39,7 +39,6 @@ import com.alfrededison.aerolauncher.glass.GlassSurface
 import com.alfrededison.aerolauncher.layout.PinPlace
 import com.alfrededison.aerolauncher.model.HoldMenu
 import com.alfrededison.aerolauncher.model.LauncherModel
-import com.alfrededison.aerolauncher.model.label
 import com.alfrededison.aerolauncher.ui.AppIcon
 import com.alfrededison.aerolauncher.ui.Glyph
 import com.alfrededison.aerolauncher.ui.Glyphs
@@ -71,7 +70,7 @@ fun HoldMenuView(
     }
     val head = when (menu) {
         is HoldMenu.Blank -> null
-        is HoldMenu.App -> model.app(menu.key)?.let { MenuHead(it.icon, it.label, stringResource(model.categoryOf(it).label)) }
+        is HoldMenu.App -> model.app(menu.key)?.let { MenuHead(it.icon, it.label, model.nameOf(model.categoryOf(it))) }
         is HoldMenu.Shortcut ->
             MenuHead(model.iconOf(menu.content), model.labelOf(menu.content), model.app(menu.content.key.owner)?.label)
     }
@@ -205,7 +204,7 @@ private fun categoryRows(model: LauncherModel, menu: HoldMenu.App): List<MenuRow
     val current = model.app(menu.key)?.let(model::categoryOf)
     val back = MenuRow(stringResource(R.string.menu_back), Glyphs.back) { model.chooseCategory(false) }
     return listOf(back) + AppCategory.entries.mapIndexed { index, category ->
-        val name = stringResource(category.label)
+        val name = model.nameOf(category)
         MenuRow(
             if (category == current) stringResource(R.string.menu_category_current, name) else name,
             Glyphs.tag,

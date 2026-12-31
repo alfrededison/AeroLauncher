@@ -36,6 +36,7 @@ A desktop-style home screen for Android: icons and widgets across several deskto
 - Newly installed apps glow and are labeled "New" until you first open them, or for 7 days. A dot marks each category that has one. Turn the setting off and on again to clear them all.
 - Browse frequent apps or go by category. Hold an app to change its category, pin it or add it to the desktop.
 - Sort many apps at once: tap or swipe sideways to select them, then hold and drag the whole stack into a category. Apps the launcher could not place on its own wait in Unsorted. Open it from settings, Search tab.
+- Rename any category: in that same panel, tap the category, then the pencil. Leave the name empty to get the original back.
 
 ### Taskbar
 
