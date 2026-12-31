@@ -1,3 +1,4 @@
+import java.io.IOException
 import java.util.Properties
 
 plugins {
@@ -8,11 +9,33 @@ plugins {
 
 val appVersion = Properties().apply { rootProject.file("version.properties").reader().use(::load) }
 
-// Để trống khi build từ mã nguồn không kèm lịch sử git, ví dụ file ZIP tải từ GitHub
-val commitSha = providers.exec {
-    commandLine("git", "rev-parse", "--short", "HEAD")
-    isIgnoreExitValue = true
-}.standardOutput.asText.get().trim()
+/**
+ * Để trống khi mã nguồn không kèm lịch sử git, ví dụ file ZIP tải từ GitHub, hoặc máy không có git.
+ * Lỗi phải bắt ở trong này: configuration cache vẫn làm hỏng build nếu bắt ở ngoài providers.exec.
+ */
+abstract class CommitSha : ValueSource<String, CommitSha.Parameters> {
+    interface Parameters : ValueSourceParameters {
+        val root: DirectoryProperty
+    }
+
+    override fun obtain(): String {
+        val root = parameters.root.get().asFile
+        // Git dò lên cả thư mục cha, nên có thể lấy nhầm commit của repo khác
+        if (!root.resolve(".git").exists()) return ""
+        return try {
+            val git = ProcessBuilder("git", "rev-parse", "--short", "HEAD")
+                .directory(root)
+                .redirectError(ProcessBuilder.Redirect.DISCARD)
+                .start()
+            val sha = git.inputStream.bufferedReader().readText().trim()
+            if (git.waitFor() == 0) sha else ""
+        } catch (_: IOException) {
+            ""
+        }
+    }
+}
+
+val commitSha = providers.of(CommitSha::class) { parameters.root = rootProject.layout.projectDirectory }.get()
 
 android {
     namespace = "com.alfrededison.aerolauncher"
