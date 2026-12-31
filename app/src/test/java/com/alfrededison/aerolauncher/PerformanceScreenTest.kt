@@ -619,10 +619,10 @@ class PerformanceScreenTest {
     @Test
     fun `bieu do cong suat`() {
         val battery = Sample.reading().battery!!
-        var plugged = false
+        var source = PowerSource.Battery
         show(emptyList()) { Sample.reading() }
         perf.next = {
-            Sample.reading().copy(battery = if (plugged) battery.copy(source = PowerSource.Charging) else battery.copy(milliAmps = wave(it, 700, 250).toDouble()))
+            Sample.reading().copy(battery = battery.copy(source = source, milliAmps = if (source == PowerSource.Charging) 4000.0 else wave(it, 700, 250).toDouble()))
         }
         open(Metric.Battery)
         wait(65)
@@ -637,10 +637,36 @@ class PerformanceScreenTest {
         assertTrue(tip, watts != null && watts in 1.6f..3.5f)
         compose.onRoot().performTouchInput { up() }
         compose.onNodeWithText("Biểu đồ là công suất", substring = true).assertExists()
-        plugged = true
+        assertFalse("Chỉ có mức dùng thì không cần chú thích", compose.onAllNodesWithText("Đang sạc").fetchSemanticsNodes().any())
+
+        source = PowerSource.Charging
+        wait(20)
+        compose.onNodeWithText("đang sạc khoảng 14,4 W").assertIsDisplayed()
+        for (name in listOf("Đang dùng", "Đang sạc")) compose.onNodeWithText(name).assertIsDisplayed()
+        compose.onNodeWithText("Công suất sạc là", substring = true).assertExists()
+        capture("50-cong-suat-sac")
+        val now = compose.onNodeWithText("Bây giờ").fetchSemanticsNode().boundsInRoot
+        compose.onRoot().performTouchInput { down(Offset(now.center.x, now.top - 60.dp())) }
+        compose.waitForIdle()
+        compose.onNodeWithText("+14,4 W", substring = true).assertExists()
+        compose.onRoot().performTouchInput { up() }
+
+        source = PowerSource.Plugged
         wait(2)
+        compose.onNodeWithText("đang cắm sạc, không nạp thêm").assertIsDisplayed()
         compose.onAllNodesWithText("60 giây trước").assertCountEquals(0)
-        compose.onNodeWithText("đang sạc").assertIsDisplayed()
+        source = PowerSource.Battery
+        wait(8)
+        capture("51-cong-suat-sau-sac")
+    }
+
+    @Test
+    fun `widget ghi cong suat sac co dau cong`() {
+        show(listOf(widget(1, 0, 0, 4, 7))) {
+            Sample.reading().copy(battery = Sample.reading().battery!!.copy(source = PowerSource.Charging, milliAmps = 4000.0))
+        }
+        capture("52-widget-sac")
+        compose.onNodeWithContentDescription("Pin, 72%").assertIsDisplayed()
     }
 
     /** Các hàng có nét chấm than của hình cảnh báo. */

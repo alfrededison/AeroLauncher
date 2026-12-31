@@ -677,13 +677,14 @@ private fun PerfScope.Chart() {
     }
 }
 
-/** Pin, kèm số watt nếu [room] đủ chỗ cho cả hai. */
+/** Pin, kèm số watt nếu [room] đủ chỗ cho cả hai. Dấu cộng là đang nạp vào. */
 @Composable
 private fun PerfScope.BatteryFact(modifier: Modifier, room: Dp) {
     val battery = reading.battery ?: return
     val percent = "${battery.percent}%"
-    val watts = battery.watts?.let { stringResource(R.string.perf_watts, numbers.format(it, 1)) }
-        ?.takeIf { widthOf(percent, text.value) + widthOf(" $it", text.aside) <= room }
+    val power = battery.watts?.let { stringResource(R.string.perf_watts, numbers.format(it, 1)) }
+        ?: battery.chargeWatts?.let { stringResource(R.string.perf_watts_in, numbers.format(it, 1)) }
+    val watts = power?.takeIf { widthOf(percent, text.value) + widthOf(" $it", text.aside) <= room }
     Fact(Metric.Battery, percent, modifier, mark = reading.batterySignal.mark, aside = watts)
 }
 

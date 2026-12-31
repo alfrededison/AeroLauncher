@@ -152,7 +152,8 @@ fun PerfBar(share: Float, tone: Tone, height: Dp, modifier: Modifier = Modifier)
 }
 
 /** Một đường trên biểu đồ. Điểm nào [value] trả về null thì bỏ qua. */
-class ChartLine(val value: (PerfPoint) -> Float?, val tone: Tone, val dashed: Boolean = false)
+/** [gaps] là để trống chỗ không có số, không thì nối thẳng qua. */
+class ChartLine(val value: (PerfPoint) -> Float?, val tone: Tone, val dashed: Boolean = false, val gaps: Boolean = false)
 
 /** Một đường đã tính xong chỗ, x và y từ 0 tới 1, y tính từ trên xuống. Null là khoảng trống, không vẽ nối qua. */
 class Plot(val spots: List<Offset?>, val tone: Tone, val dashed: Boolean = false)
@@ -163,15 +164,15 @@ fun ClosedFloatingPointRange<Float>.spot(x: Float, value: Float) =
 
 /**
  * Các đường của 60 giây vừa qua. Mép phải là lần đo mới nhất, nên khi mới đo thì đường mọc dần từ phải sang.
- * Lần nào không đọc được thì bỏ qua và nối thẳng.
+ * Lần nào không đọc được thì bỏ qua và nối thẳng, trừ đường có [ChartLine.gaps].
  */
 fun plotsOf(points: List<PerfPoint>, lines: List<ChartLine>, range: ClosedFloatingPointRange<Float>): List<Plot> {
     val latest = points.lastOrNull()?.at ?: return emptyList()
     return lines.map { line ->
         Plot(
-            points.mapNotNull { point ->
+            points.map { point ->
                 line.value(point)?.let { range.spot(1 - (latest - point.at) / (Tokens.Performance.CHART_SECONDS * 1000f), it) }
-            },
+            }.filter { line.gaps || it != null },
             line.tone,
             line.dashed,
         )
@@ -193,7 +194,7 @@ fun PerfChart(plots: List<Plot>, modifier: Modifier, probe: Offset? = null) {
         if (probe != null) drawLine(Tokens.Performance.probeLine, Offset(dot.x, 0f), Offset(dot.x, size.height), thin)
         val radius = Tokens.Performance.chartDot.toPx() / 2
         drawCircle(Tokens.Performance.chartDotRingColor, radius + Tokens.Performance.chartDotRing.toPx(), dot)
-        drawCircle(main.tone.color, radius, dot)
+        drawCircle((plots.firstOrNull { probe != null && probe in it.spots } ?: main).tone.color, radius, dot)
     }
 }
 

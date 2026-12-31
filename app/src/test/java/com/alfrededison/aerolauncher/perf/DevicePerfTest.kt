@@ -14,6 +14,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** Đọc từ một cây file giả thay cho `/sys` của máy. */
@@ -127,6 +128,21 @@ class DevicePerfTest {
         assertEquals(PowerSource.Plugged, full.source)
         assertNull("Không biết điện áp thì ẩn, không ghi 0 V", full.volts)
         assertNull(full.watts)
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun `da biet may tra uA thi dong rat nho khong bi doc nham thanh mA`() = runBlocking {
+        context.sendStickyBroadcast(
+            Intent(Intent.ACTION_BATTERY_CHANGED).putExtra(BatteryManager.EXTRA_LEVEL, 50).putExtra(BatteryManager.EXTRA_SCALE, 50),
+        )
+        val shadow = shadowOf(context.getSystemService(BatteryManager::class.java))
+        val source = DevicePerf(context, folder.root)
+        fun set(raw: Long) = shadow.setLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW, raw)
+        set(3_000_000)
+        assertEquals(3000.0, source.read(quick = true).battery?.milliAmps)
+        set(8_000)
+        assertEquals(8.0, source.read(quick = true).battery?.milliAmps)
     }
 
     @Test

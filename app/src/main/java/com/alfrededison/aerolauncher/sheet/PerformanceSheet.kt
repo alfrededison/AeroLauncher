@@ -52,6 +52,7 @@ import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.design.AeroText
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.model.LauncherModel
+import com.alfrededison.aerolauncher.perf.Battery
 import com.alfrededison.aerolauncher.perf.ChartLine
 import com.alfrededison.aerolauncher.perf.Core
 import com.alfrededison.aerolauncher.perf.CpuState
@@ -238,6 +239,8 @@ private class ChartSpec(
     val lines: List<ChartLine>,
     val range: ClosedFloatingPointRange<Float>,
     val top: String,
+    /** Tên của từng đường, trống thì không ghi. */
+    val names: List<String> = emptyList(),
     val format: (PerfPoint) -> String,
 )
 
@@ -347,6 +350,7 @@ private fun networkDetail(performance: Performance, reading: PerfReading, number
             listOf(ChartLine({ it.down }, Tone.Normal), ChartLine({ it.up }, Tone.Warning, dashed = true)),
             0f..top * 1e6f,
             speed.format("$top"),
+            listOf(stringResource(R.string.perf_download), stringResource(R.string.perf_upload)),
         ) { "↓ ${numbers.megabytes(it.down)}  ↑ ${speed.format(numbers.megabytes(it.up))}" },
         facts = listOf(
             stringResource(R.string.perf_received) to stringResource(R.string.perf_gb, numbers.gb(network.received, 1)),
@@ -370,23 +374,17 @@ private const val MAX_CHART_TOP = 10_000
 @Composable
 private fun batteryDetail(performance: Performance, reading: PerfReading, numbers: Numbers): Detail {
     val battery = checkNotNull(reading.battery)
-    val watts = stringResource(R.string.perf_watts)
-    val top = chartTop(performance.history.maxOfOrNull { it.watts ?: 0f } ?: 0f)
     return Detail(
         "${battery.percent}",
         "%",
         when (battery.source) {
-            PowerSource.Charging -> stringResource(R.string.perf_charging)
+            PowerSource.Charging ->
+                battery.chargeWatts?.let { stringResource(R.string.perf_charging_power, numbers.format(it, 1)) } ?: stringResource(R.string.perf_charging)
             PowerSource.Plugged -> stringResource(R.string.perf_plugged)
             PowerSource.Battery -> battery.watts?.let { stringResource(R.string.perf_power, numbers.format(it, 1)) }.orEmpty()
         },
         battery.fault?.let { stringResource(it.label) },
-        // Đang cắm sạc hoặc máy không cho đọc thì không biết công suất
-        battery.watts?.let {
-            ChartSpec(listOf(ChartLine({ it.watts }, Tone.Normal)), 0f..top.toFloat(), watts.format("$top")) {
-                watts.format(numbers.format(it.watts ?: 0f, 1))
-            }
-        },
+        powerChart(performance.history, battery, numbers),
         bar = battery.percent / 100f,
         facts = listOfNotNull(
             battery.volts?.let { stringResource(R.string.perf_voltage) to stringResource(R.string.perf_volts, numbers.format(it, 2)) },
@@ -394,8 +392,38 @@ private fun batteryDetail(performance: Performance, reading: PerfReading, number
                 stringResource(R.string.perf_current) to stringResource(R.string.perf_milliamps, numbers.format(it, 0))
             },
         ),
-        note = stringResource(if (battery.watts != null) R.string.perf_power_note else R.string.perf_battery_note),
+        note = stringResource(
+            when {
+                battery.watts != null -> R.string.perf_power_note
+                battery.chargeWatts != null -> R.string.perf_charging_note
+                else -> R.string.perf_battery_note
+            },
+        ),
     )
+}
+
+/** Mức dùng và mức sạc là hai đường, vì cùng một số W mà nghĩa ngược nhau. Null khi lúc này không biết công suất. */
+@Composable
+private fun powerChart(history: List<PerfPoint>, battery: Battery, numbers: Numbers): ChartSpec? {
+    if (battery.watts == null && battery.chargeWatts == null) return null
+    val used = stringResource(R.string.perf_power_used) to ChartLine({ it.watts }, Tone.Normal, gaps = true)
+    val charged = stringResource(R.string.perf_power_charged) to ChartLine({ it.chargeWatts }, Tone.Warning, dashed = true, gaps = true)
+    // Đường của lúc này đứng đầu, vì đường đầu mới có chấm và phần tô
+    val lines = (if (battery.watts != null) listOf(used, charged) else listOf(charged, used))
+        .filter { (_, line) -> history.any { line.value(it) != null } }
+        .ifEmpty { return null }
+    val top = chartTop(history.maxOf { it.watts ?: it.chargeWatts ?: 0f })
+    val watts = stringResource(R.string.perf_watts)
+    val charging = stringResource(R.string.perf_watts_in)
+    return ChartSpec(
+        lines.map { it.second },
+        0f..top.toFloat(),
+        watts.format("$top"),
+        // Chỉ có mức dùng thì dòng chữ phía trên đã nói rồi
+        if (charged in lines) lines.map { it.first } else emptyList(),
+    ) { point ->
+        point.chargeWatts?.let { charging.format(numbers.format(it, 1)) } ?: watts.format(numbers.format(point.watts ?: 0f, 1))
+    }
 }
 
 @Composable
@@ -444,24 +472,23 @@ private fun NowPane(model: LauncherModel, metric: Metric, reading: PerfReading, 
 private fun ChartBox(points: List<PerfPoint>, spec: ChartSpec, height: Dp) {
     val now = stringResource(R.string.perf_now)
     val ago = stringResource(R.string.perf_ago)
-    val main = spec.lines.first()
+    fun valueOf(point: PerfPoint) = spec.lines.firstNotNullOfOrNull { it.value(point) }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.Performance.markGap)) {
         ChartFrame(plotsOf(points, spec.lines, spec.range), spec.top, height, stringResource(R.string.perf_60s_ago), now) { x ->
             // Chỗ ngón tay đứng yên nhưng biểu đồ vẫn trôi khi đang giữ
             val latest = points.lastOrNull() ?: return@ChartFrame null
             val at = latest.at - ((1 - x) * Tokens.Performance.CHART_SECONDS * 1000).toLong()
-            val point = points.filter { main.value(it) != null }.minByOrNull { abs(it.at - at) } ?: return@ChartFrame null
+            val point = points.filter { valueOf(it) != null }.minByOrNull { abs(it.at - at) } ?: return@ChartFrame null
             val seconds = ((latest.at - point.at) / 1000f).roundToInt()
             val value = spec.format(point)
             Probe(
-                spec.range.spot(1 - (latest.at - point.at) / (Tokens.Performance.CHART_SECONDS * 1000f), main.value(point) ?: 0f),
+                spec.range.spot(1 - (latest.at - point.at) / (Tokens.Performance.CHART_SECONDS * 1000f), valueOf(point) ?: 0f),
                 if (seconds == 0) "$now: $value" else ago.format(seconds, value),
             )
         }
-        if (spec.lines.size > 1) {
+        if (spec.names.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Performance.gapLarge)) {
-                Legend(stringResource(R.string.perf_download), spec.lines[0])
-                Legend(stringResource(R.string.perf_upload), spec.lines[1])
+                spec.names.zip(spec.lines).forEach { (name, line) -> Legend(name, line) }
             }
         }
     }

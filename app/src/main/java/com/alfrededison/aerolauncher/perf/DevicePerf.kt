@@ -13,6 +13,7 @@ import android.os.SystemClock
 import com.alfrededison.aerolauncher.design.Tokens
 import java.io.File
 import java.io.IOException
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +54,7 @@ class DevicePerf(
     }
 
     private var throttle: Float? = null
+    private var inMicroAmps = false
     private var throttleAt: Long? = null
     private var lastTraffic: Traffic? = null
 
@@ -124,6 +126,13 @@ class DevicePerf(
         )
     }
 
+    /** Đã gặp số lớn thì biết chắc máy trả µA. Lúc pin gần đầy dòng nạp rất nhỏ, không đoán được từ một số. */
+    private fun current(raw: Long): Double {
+        val amps = milliAmps(raw)
+        if (amps < abs(raw)) inMicroAmps = true
+        return if (inMicroAmps) abs(raw) / 1000.0 else amps
+    }
+
     private fun battery(status: Intent): Battery? {
         val level = status.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
         val scale = status.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
@@ -133,7 +142,7 @@ class DevicePerf(
             percent = level * 100 / scale,
             volts = status.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0).takeIf { it > 0 }?.let { it / 1000f },
             // Máy không cho đọc thì trả về 0 hoặc số nhỏ nhất
-            milliAmps = current.takeIf { it != 0L && it != Long.MIN_VALUE && it != Int.MIN_VALUE.toLong() }?.let(::milliAmps),
+            milliAmps = current.takeIf { it != 0L && it != Long.MIN_VALUE && it != Int.MIN_VALUE.toLong() }?.let(::current),
             source = when {
                 status.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) == 0 -> PowerSource.Battery
                 status.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN) in NOT_CHARGING -> PowerSource.Plugged

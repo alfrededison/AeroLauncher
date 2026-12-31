@@ -132,11 +132,15 @@ class PerformanceTest {
     }
 
     @Test
-    fun `dang sac thi khong tinh muc tieu thu`() {
+    fun `muc dung va muc sac khong lan nhau`() {
         val battery = checkNotNull(Sample.reading().battery)
         assertEquals(.785, checkNotNull(battery.watts), .001)
-        assertEquals(null, battery.copy(source = PowerSource.Charging).watts)
-        assertEquals(null, battery.copy(source = PowerSource.Plugged).watts)
+        assertEquals(null, battery.chargeWatts)
+        val charging = battery.copy(source = PowerSource.Charging, milliAmps = 4000.0)
+        assertEquals(null, charging.watts)
+        assertEquals(14.4, checkNotNull(charging.chargeWatts), .001)
+        val plugged = battery.copy(source = PowerSource.Plugged)
+        assertEquals(listOf(null, null), listOf(plugged.watts, plugged.chargeWatts))
         assertEquals(null, battery.copy(milliAmps = null).watts)
     }
 

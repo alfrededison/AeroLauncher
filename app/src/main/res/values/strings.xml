@@ -266,10 +266,14 @@
     <string name="perf_storage_note" formatted="false">Below 10% free, phones often get noticeably slower.</string>
     <string name="perf_power">using about %1$s W</string>
     <string name="perf_charging">charging</string>
+    <string name="perf_charging_power">charging at about %1$s W</string>
     <string name="perf_plugged">plugged in, not charging</string>
     <string name="perf_voltage">Voltage</string>
     <string name="perf_current">Current</string>
     <string name="perf_battery_note">Some phones report current inaccurately.</string>
+    <string name="perf_charging_note">Charging power is what goes into the battery, not the full output of the charger. Some phones report current inaccurately.</string>
+    <string name="perf_power_used">In use</string>
+    <string name="perf_power_charged">Charging</string>
     <string name="perf_power_note">The chart shows the power used by the whole phone while you are looking at AeroLauncher. Some phones report current inaccurately.</string>
     <string name="perf_60s_ago">60 s ago</string>
     <string name="perf_now">Now</string>
@@ -298,6 +302,7 @@
     <string name="perf_celsius" translatable="false">%1$s °C</string>
     <string name="perf_degrees" translatable="false">%1$s°</string>
     <string name="perf_watts" translatable="false">%1$s W</string>
+    <string name="perf_watts_in" translatable="false">+%1$s W</string>
     <string name="perf_volts" translatable="false">%1$s V</string>
     <string name="perf_milliamps" translatable="false">%1$s mA</string>
     <string name="perf_down" translatable="false">↓ %1$s</string>

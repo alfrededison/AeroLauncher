@@ -64,7 +64,12 @@ data class Battery(
     val fault: BatteryFault?,
 ) {
     /** Mức đang tiêu thụ. Khi cắm sạc thì dòng điện không phải mức dùng. */
-    val watts get() = if (milliAmps != null && volts != null && source == PowerSource.Battery) milliAmps / 1000 * volts else null
+    val watts get() = power.takeIf { source == PowerSource.Battery }
+
+    /** Phần đang nạp vào pin, không tính phần máy dùng thẳng từ củ sạc. */
+    val chargeWatts get() = power.takeIf { source == PowerSource.Charging }
+
+    private val power get() = if (milliAmps != null && volts != null) milliAmps / 1000 * volts else null
 }
 
 /** Mọi số của một lần đo. Số nào null là máy không cho đọc, khi đó ẩn hẳn, không hiện 0. */
@@ -92,6 +97,7 @@ class PerfPoint(val at: Long, private val reading: PerfReading) {
     val down get() = reading.network?.down
     val up get() = reading.network?.up
     val watts get() = reading.battery?.watts?.toFloat()
+    val chargeWatts get() = reading.battery?.chargeWatts?.toFloat()
 }
 
 enum class CpuState { Normal, Busy, Over }
