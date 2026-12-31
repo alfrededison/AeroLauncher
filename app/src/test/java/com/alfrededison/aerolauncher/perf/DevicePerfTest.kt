@@ -63,15 +63,6 @@ class DevicePerfTest {
     }
 
     @Test
-    fun `ghi o nen chi doc CPU va GPU`() {
-        val perf = DevicePerf(context, folder.root)
-        assertEquals(Load(null, null), runBlocking { perf.load() })
-        core(0, "975000\n", "1950000\n")
-        file("sys/kernel/gpu/gpu_busy", "35%\n")
-        assertEquals(Load(50, 35), runBlocking { DevicePerf(context, folder.root).load() })
-    }
-
-    @Test
     fun `khong co file nao thi van co RAM va bo nho`() {
         val reading = read()
         assertNull(reading.cpu)

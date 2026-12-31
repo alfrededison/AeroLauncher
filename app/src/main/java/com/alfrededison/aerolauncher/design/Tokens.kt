@@ -578,7 +578,6 @@ object Tokens {
         val sheetHeight = 540.dp
         val sheetWithApps = 622.dp
         val sheetGpuWithApps = 680.dp
-        val sheetByApp = 622.dp
         val navWidth = 104.dp
         val navRow = 60.dp
         val panePadding = 14.dp
@@ -588,21 +587,12 @@ object Tokens {
         val appRow = 46.dp
         val appIcon = 32.dp
         val footer = 44.dp
-        val historyRow = 50.dp
-        val viewSwitch = 44.dp
 
         val rates = listOf(1, 3, 10)
         const val DEFAULT_RATE = 1
         const val READS = 5
         const val SLOW_EVERY_MS = 10_000L
         const val GAP_RESET_MS = 3000L
-
-        // Lịch sử theo app, xem perf/sessions.js
-        const val SESSION_SAMPLE_MS = 3000L
-        const val MIN_SESSION_MS = 10_000L
-        const val SESSION_POINTS = 60
-        const val KEEP_SESSIONS_MS = 7 * 24 * 3_600_000L
-        const val MAX_SESSIONS = 200
 
         // Ngưỡng báo bận, bật và tắt, tính theo %. Mới dựa trên một máy, xem perf/overload.js
         const val CPU_BUSY_ON = 60
@@ -676,11 +666,6 @@ object Tokens {
         val factRow = 28.dp
         val infoPaddingX = 12.dp
         val infoPaddingY = 6.dp
-        val viewPadding = 9.dp
-        val historyRowOut = 8.dp
-
-        /** Phần bên phải của bảng hẹp hơn mức này thì nút chọn kiểu xem xuống dòng, và bớt chữ phụ. */
-        val roomyPane = 238.dp
 
         /** Ô icon của launcher trong bảng thêm widget. */
         const val TILE_ANGLE = 160f

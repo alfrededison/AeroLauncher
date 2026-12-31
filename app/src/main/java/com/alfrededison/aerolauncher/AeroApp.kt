@@ -8,12 +8,11 @@ import com.alfrededison.aerolauncher.history.NotificationHistory
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.perf.DevicePerf
 import com.alfrededison.aerolauncher.perf.Performance
-import com.alfrededison.aerolauncher.perf.SessionRecorder
-import com.alfrededison.aerolauncher.perf.deviceInUse
 import com.alfrededison.aerolauncher.widgets.AppWidgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /** Giữ những thứ sống cùng tiến trình. Launcher chỉ có một màn hình nên nối tay là đủ. */
 class AeroApp : Application() {
@@ -24,8 +23,12 @@ class AeroApp : Application() {
     val history by lazy { NotificationHistory(this, store, scope) }
     val catalog by lazy { LauncherAppsCatalog(this, scope) }
     val model by lazy {
-        val perf = DevicePerf(this)
-        val recorder = SessionRecorder(perf, deviceInUse(this), scope)
-        LauncherModel(this, catalog, widgets, badges, history, store, scope, Performance(perf), recorder)
+        LauncherModel(this, catalog, widgets, badges, history, store, scope, Performance(DevicePerf(this)))
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Bản trước ghi hiệu năng trong lúc dùng từng app vào file này. Mục đó đã gỡ, nên xóa những gì còn lại
+        scope.launch(Dispatchers.IO) { deleteDatabase("history.db") }
     }
 }

@@ -1,13 +1,10 @@
 package com.alfrededison.aerolauncher.sheet
 
-import android.text.format.DateUtils
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,16 +35,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,7 +50,6 @@ import com.alfrededison.aerolauncher.R
 import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.design.AeroText
 import com.alfrededison.aerolauncher.design.Tokens
-import com.alfrededison.aerolauncher.model.AppSession
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.perf.BatteryHealth
 import com.alfrededison.aerolauncher.perf.ChartLine
@@ -73,7 +65,6 @@ import com.alfrededison.aerolauncher.perf.PerfPoint
 import com.alfrededison.aerolauncher.perf.PerfReading
 import com.alfrededison.aerolauncher.perf.Performance
 import com.alfrededison.aerolauncher.perf.Plot
-import com.alfrededison.aerolauncher.perf.Session
 import com.alfrededison.aerolauncher.perf.Signal
 import com.alfrededison.aerolauncher.perf.Tone
 import com.alfrededison.aerolauncher.perf.WarningMark
@@ -102,7 +93,6 @@ fun performanceSheetHeight(model: LauncherModel): Dp {
     val reading = performance.reading ?: return Tokens.Performance.sheetHeight
     val metric = shownMetric(model, reading)
     return when {
-        model.byApp && metric.hasHistory -> Tokens.Performance.sheetByApp
         !needsApps(metric, performance, reading) -> Tokens.Performance.sheetHeight
         metric == Metric.Gpu -> Tokens.Performance.sheetGpuWithApps
         else -> Tokens.Performance.sheetWithApps
@@ -112,9 +102,6 @@ fun performanceSheetHeight(model: LauncherModel): Dp {
 /** Máy không cho đọc mục đang chọn thì lấy mục đầu tiên đọc được. */
 private fun shownMetric(model: LauncherModel, reading: PerfReading) =
     model.metric.takeIf { it.isIn(reading) } ?: Metric.entries.first { it.isIn(reading) }
-
-/** Các số đo ghi được trong lúc dùng app. */
-private val Metric.hasHistory get() = this == Metric.Cpu || this == Metric.Gpu
 
 private fun needsApps(metric: Metric, performance: Performance, reading: PerfReading) =
     metric in listOf(Metric.Cpu, Metric.Gpu, Metric.Ram) && signalOf(metric, performance, reading).mark != Tone.Normal
@@ -141,7 +128,6 @@ fun PerformanceSheet(model: LauncherModel, modifier: Modifier = Modifier) {
         SheetHeader(stringResource(R.string.perf_title), stringResource(R.string.close), model::closePanel)
         val reading = model.performance.reading
         val metric = reading?.let { shownMetric(model, it) }
-        val byApp = model.byApp && metric?.hasHistory == true
         if (reading == null || metric == null) {
             Spacer(Modifier.weight(1f))
         } else {
@@ -164,7 +150,7 @@ fun PerformanceSheet(model: LauncherModel, modifier: Modifier = Modifier) {
                         ) { model.metric = item }
                     }
                 }
-                key(metric, byApp) {
+                key(metric) {
                     Column(
                         Modifier
                             .weight(1f)
@@ -174,11 +160,11 @@ fun PerformanceSheet(model: LauncherModel, modifier: Modifier = Modifier) {
                             .verticalScroll(rememberScrollState())
                             .padding(Tokens.Performance.panePadding),
                         verticalArrangement = Arrangement.spacedBy(Tokens.Performance.gapMedium),
-                    ) { if (byApp) HistoryPane(model, metric) else NowPane(model, metric, reading, numbers) }
+                    ) { NowPane(model, metric, reading, numbers) }
                 }
             }
         }
-        if (byApp) LogRow(model) else RateRow(model)
+        RateRow(model)
     }
 }
 
@@ -406,65 +392,6 @@ private fun batteryDetail(reading: PerfReading, numbers: Numbers): Detail {
     )
 }
 
-/** Số lớn ở đầu mục. Mục nào có lịch sử thì có thêm chỗ chọn xem lúc này hay theo app. */
-@Composable
-private fun BigNumber(model: LauncherModel, metric: Metric, number: AnnotatedString?) {
-    val text = @Composable { if (number != null) BasicText(number, style = PerfStyle.big, maxLines = 1) else Spacer(Modifier) }
-    if (!metric.hasHistory) return text()
-    BoxWithConstraints {
-        if (isRoomy(maxWidth)) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                text()
-                ViewSwitch(model)
-            }
-        } else {
-            Column {
-                ViewSwitch(model)
-                text()
-            }
-        }
-    }
-}
-
-/**
- * Đủ chỗ cho hai phần nằm cạnh nhau, như trên khung thiết kế. Tính theo cỡ chữ của máy chứ không theo chữ đang hiện,
- * để số từ 9 lên 10 thì mọi thứ không nhảy chỗ.
- */
-@Composable
-private fun isRoomy(width: Dp) = width >= Tokens.Performance.roomyPane * LocalDensity.current.fontScale
-
-@Composable
-private fun ViewSwitch(model: LauncherModel) {
-    val group = stringResource(R.string.perf_view)
-    Row(Modifier.semantics { contentDescription = group }) {
-        ViewChoice(R.string.perf_view_now, chosen = !model.byApp) { model.byApp = false }
-        ViewChoice(R.string.perf_view_apps, chosen = model.byApp) { model.byApp = true }
-    }
-}
-
-@Composable
-private fun ViewChoice(@StringRes label: Int, chosen: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .height(Tokens.Performance.viewSwitch)
-            .semantics { selected = chosen }
-            .press(role = Role.RadioButton, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText(
-            stringResource(label),
-            Modifier
-                .plateIf(chosen, Tokens.Radius.largeButton, Tokens.Control.fillPressed)
-                .padding(horizontal = Tokens.Performance.viewPadding, vertical = Tokens.Performance.infoPaddingY),
-            style = PerfStyle.sub.copy(
-                color = Tokens.Palette.text,
-                fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
-            ),
-            maxLines = 1,
-        )
-    }
-}
-
 @Composable
 private fun NowPane(model: LauncherModel, metric: Metric, reading: PerfReading, numbers: Numbers) {
     val performance = model.performance
@@ -472,7 +399,7 @@ private fun NowPane(model: LauncherModel, metric: Metric, reading: PerfReading, 
     val withApps = needsApps(metric, performance, reading)
     val detail = detailOf(metric, performance, reading, numbers)
     Column {
-        BigNumber(model, metric, withUnit(detail.number, detail.unit, PerfStyle.unit))
+        BasicText(withUnit(detail.number, detail.unit, PerfStyle.unit), style = PerfStyle.big, maxLines = 1)
         if (detail.sub.isNotEmpty()) BasicText(detail.sub, style = PerfStyle.sub)
         if (detail.state != null) {
             Row(
@@ -491,7 +418,7 @@ private fun NowPane(model: LauncherModel, metric: Metric, reading: PerfReading, 
     detail.bar?.let { PerfBar(it, Tone.Normal, Tokens.Performance.barSheet, Modifier.fillMaxWidth()) }
     if (metric == Metric.Gpu) GpuToggle(model)
     if (withApps) {
-        RecentApps(model, metric)
+        RecentApps(model)
     } else {
         if (metric == Metric.Cpu) reading.cpu?.let { Cores(it.clusters) }
         Column {
@@ -602,109 +529,6 @@ private fun ChartFrame(plots: List<Plot>, top: String, height: Dp, from: String,
     }
 }
 
-/** Lần dùng gần nhất của từng app, và biểu đồ của app đang chọn. */
-@Composable
-private fun HistoryPane(model: LauncherModel, metric: Metric) {
-    val uses = model.lastSessions(metric)
-    val chosen = uses.firstOrNull { it.app.key == model.historyApp } ?: uses.firstOrNull()
-    val stats = chosen?.session?.stats(metric)
-    Column {
-        BigNumber(model, metric, stats?.let { withUnit("${it.average}", "%", PerfStyle.unit) })
-        if (stats != null) {
-            val sub = stringResource(R.string.perf_app_sub, chosen.app.label, "${stats.max}%")
-            val partial = stringResource(R.string.perf_log_partial)
-            BasicText(if (chosen.session.partial) "$sub, $partial" else sub, style = PerfStyle.sub)
-        }
-    }
-    if (chosen == null) {
-        BasicText(stringResource(if (model.settings.perfLog) R.string.perf_log_empty else R.string.perf_log_off), style = AeroText.body)
-    } else {
-        key(chosen.app.key) { SessionChart(chosen.session, metric) }
-        Column {
-            BasicText(
-                stringResource(R.string.perf_last_use),
-                Modifier.padding(bottom = Tokens.Performance.barRadius),
-                style = AeroText.bodyStrong,
-            )
-            uses.forEach { use -> key(use.app.key) { UseRow(use, metric, chosen = use == chosen) { model.historyApp = use.app.key } } }
-        }
-    }
-    BasicText(stringResource(R.string.perf_log_note), style = PerfStyle.note)
-}
-
-@Composable
-private fun SessionChart(session: Session, metric: Metric) {
-    val context = LocalContext.current
-    fun clock(at: Long, extra: Int = 0) = DateUtils.formatDateTime(context, at, DateUtils.FORMAT_SHOW_TIME or extra)
-    // Lần dùng của hôm trước thì phải có ngày mới biết là lúc nào
-    val day = if (DateUtils.isToday(session.from)) 0 else DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NUMERIC_DATE or DateUtils.FORMAT_NO_YEAR
-    val afterSeconds = stringResource(R.string.perf_after_seconds)
-    val afterMinutes = stringResource(R.string.perf_after)
-    val curve = session.curve(metric)
-    val end = Tokens.Performance.SESSION_POINTS - 1
-    fun spot(point: Session.Point) = (0f..100f).spot(point.index / end.toFloat(), point.percent.toFloat())
-    ChartFrame(
-        listOf(Plot(curve.map { it?.let(::spot) }, Tone.Normal)),
-        "100%",
-        Tokens.Performance.sheetChartWithApps,
-        clock(session.from, day),
-        clock(session.to),
-    ) { x ->
-        curve.filterNotNull().minByOrNull { abs(it.index - x * end) }?.let { point ->
-            val seconds = (session.to - session.from) * point.index / end / 1000
-            val value = "${point.percent}%"
-            Probe(spot(point), if (seconds < 60) afterSeconds.format(seconds, value) else afterMinutes.format(seconds / 60, value))
-        }
-    }
-}
-
-@Composable
-private fun UseRow(use: AppSession, metric: Metric, chosen: Boolean, onClick: () -> Unit) {
-    val average = use.session.stats(metric)?.average ?: return
-    Row(
-        Modifier
-            .widerBy(Tokens.Performance.historyRowOut)
-            .height(Tokens.Performance.historyRow)
-            .plateIf(chosen, Tokens.Radius.largeButton, Tokens.Control.fillPressed)
-            .semantics { selected = chosen }
-            .press(role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = Tokens.Performance.historyRowOut),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.Performance.barsGap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AppIcon(use.app.icon, Tokens.Performance.appIcon, Tokens.Radius.listIcon)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.Performance.barRadius)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Performance.gap)) {
-                Row(Modifier.weight(1f).alignByBaseline(), horizontalArrangement = Arrangement.spacedBy(Tokens.Performance.gap)) {
-                    BasicText(
-                        use.app.label,
-                        Modifier.weight(1f, fill = false).alignByBaseline(),
-                        style = AeroText.body,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    BasicText(
-                        stringResource(R.string.perf_minutes, use.session.minutes),
-                        Modifier.alignByBaseline(),
-                        style = PerfStyle.tiny,
-                        maxLines = 1,
-                    )
-                }
-                BasicText("$average%", Modifier.alignByBaseline(), style = AeroText.bodyStrong, maxLines = 1)
-            }
-            PerfBar(average / 100f, Tone.Normal, Tokens.Performance.barSmall, Modifier.fillMaxWidth())
-        }
-    }
-}
-
-/** Rộng hơn chỗ được cho [out] ở mỗi bên, để nền khi chọn trùm ra ngoài mà chữ vẫn thẳng hàng. */
-private fun Modifier.widerBy(out: Dp) = layout { measurable, constraints ->
-    val side = out.roundToPx()
-    val width = constraints.maxWidth + side * 2
-    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-    layout(constraints.maxWidth, placeable.height) { placeable.place(-side, 0) }
-}
-
 @Composable
 private fun Legend(name: String, line: ChartLine) {
     Row(
@@ -775,7 +599,7 @@ private fun CoreBar(core: Core, modifier: Modifier) {
  * nên mỗi dòng mở Thông tin app để người dùng bấm Buộc dừng.
  */
 @Composable
-private fun RecentApps(model: LauncherModel, metric: Metric) {
+private fun RecentApps(model: LauncherModel) {
     val apps = model.lastOpened
     Column {
         if (apps.isNotEmpty()) {
@@ -784,10 +608,7 @@ private fun RecentApps(model: LauncherModel, metric: Metric) {
                 Modifier.padding(bottom = Tokens.Performance.barRadius),
                 style = AeroText.bodyStrong,
             )
-            BoxWithConstraints {
-                val roomy = isRoomy(maxWidth)
-                Column { apps.forEach { app -> key(app.key) { RecentApp(model, metric, app, roomy) } } }
-            }
+            apps.forEach { app -> key(app.key) { RecentApp(model, app) } }
             BasicText(
                 stringResource(R.string.perf_info_note),
                 Modifier.padding(top = Tokens.Performance.barRadius, bottom = Tokens.Performance.chartPaddingX),
@@ -808,12 +629,8 @@ private fun RecentApps(model: LauncherModel, metric: Metric) {
 }
 
 @Composable
-private fun RecentApp(model: LauncherModel, metric: Metric, app: AppEntry, roomy: Boolean) {
-    val last = if (metric.hasHistory) model.lastSessions(metric).firstOrNull { it.app.key == app.key }?.session else null
-    val cost = last?.stats(metric)?.let {
-        stringResource(R.string.perf_app_cost, stringResource(metric.label), "${it.average}%", last.minutes)
-    }
-    val info = listOfNotNull("${stringResource(R.string.menu_info)} ${app.label}", cost).joinToString()
+private fun RecentApp(model: LauncherModel, app: AppEntry) {
+    val info = "${stringResource(R.string.menu_info)} ${app.label}"
     Row(
         Modifier
             .fillMaxWidth()
@@ -824,10 +641,7 @@ private fun RecentApp(model: LauncherModel, metric: Metric, app: AppEntry, roomy
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppIcon(app.icon, Tokens.Performance.appIcon, Tokens.Radius.listIcon)
-        Column(Modifier.weight(1f)) {
-            BasicText(app.label, style = AeroText.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (cost != null && roomy) BasicText(cost, style = PerfStyle.tiny, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        BasicText(app.label, Modifier.weight(1f), style = AeroText.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
         BasicText(
             stringResource(R.string.perf_info),
             Modifier
@@ -862,19 +676,5 @@ private fun RateRow(model: LauncherModel) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun LogRow(model: LauncherModel) {
-    val label = stringResource(R.string.perf_log)
-    Row(
-        Modifier
-            .padding(start = Tokens.Performance.gapMedium, top = Tokens.Sheet.gap, end = Tokens.Performance.gap)
-            .height(Tokens.Performance.footer),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BasicText(label, Modifier.weight(1f).clearAndSetSemantics {}, style = AeroText.row, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Switch(model.settings.perfLog, label) { model.change(model.settings.copy(perfLog = it)) }
     }
 }

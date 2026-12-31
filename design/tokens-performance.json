@@ -86,10 +86,7 @@
     "appRowHeight": 46,
     "appIcon": 32,
     "footerHeight": 44,
-    "heightGpuWithApps": 680,
-    "heightByApp": 622,
-    "historyRowHeight": 50,
-    "viewSwitchHeight": 44
+    "heightGpuWithApps": 680
   },
   "sample": {
     "ratesSeconds": [
@@ -122,13 +119,5 @@
     "busyOff": 30,
     "holdMs": 5000,
     "skipAfterResumeMs": 2000
-  },
-  "history": {
-    "sampleSeconds": 3,
-    "minSessionSeconds": 10,
-    "points": 60,
-    "keepDays": 7,
-    "maxSessions": 200,
-    "rows": 5
   }
 }

@@ -27,8 +27,6 @@ class PerformanceTest {
             time += 1000
             return Sample.reading(cpu)
         }
-
-        override suspend fun load() = error("Chỉ dùng khi ghi ở nền")
     }
     private val performance = Performance(source) { time }
 

@@ -1,7 +1,6 @@
 package com.alfrededison.aerolauncher.model
 
 import android.database.sqlite.SQLiteCantOpenDatabaseException
-import android.database.sqlite.SQLiteFullException
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
@@ -17,8 +16,6 @@ import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.data.Backup
 import com.alfrededison.aerolauncher.data.LauncherStore
-import com.alfrededison.aerolauncher.data.SessionDao
-import com.alfrededison.aerolauncher.data.SessionRow
 import com.alfrededison.aerolauncher.data.Settings
 import com.alfrededison.aerolauncher.data.WallpaperChoice
 import com.alfrededison.aerolauncher.desktop.DesktopGeometry
@@ -32,12 +29,8 @@ import com.alfrededison.aerolauncher.layout.ItemContent
 import com.alfrededison.aerolauncher.layout.Layout
 import com.alfrededison.aerolauncher.layout.PinPlace
 import com.alfrededison.aerolauncher.layout.ShortcutKey
-import com.alfrededison.aerolauncher.perf.Load
 import com.alfrededison.aerolauncher.perf.Metric
 import com.alfrededison.aerolauncher.perf.Performance
-import com.alfrededison.aerolauncher.perf.Session
-import com.alfrededison.aerolauncher.perf.SessionRecorder
-import com.alfrededison.aerolauncher.perf.Stats
 import com.alfrededison.aerolauncher.widgets.WidgetRequest
 import com.alfrededison.aerolauncher.widgets.isBuiltIn
 import java.io.File
@@ -47,9 +40,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -80,7 +71,6 @@ class LauncherModelTest {
     private val perf = FakePerf()
     private val performance = Performance(perf)
     private var time = 1_000_000L
-    private val recorder = SessionRecorder(perf, flowOf(true), scope) { time }
     private val geometry = DesktopGeometry(IntSize(412, 869), 42, 0, Density(1f))
 
     @After
@@ -209,7 +199,7 @@ class LauncherModelTest {
             if (saved != null) store.saveLayout(saved)
             store.saveUsages(Sample.usages(time))
         }
-        return LauncherModel(context, catalog, widgets, FakeBadges(), NotificationHistory(history, store, scope) { time }, store, scope, performance, recorder) { time }.also {
+        return LauncherModel(context, catalog, widgets, FakeBadges(), NotificationHistory(history, store, scope) { time }, store, scope, performance) { time }.also {
             if (measure) it.measured(geometry)
             repeat(200) { _ -> if (!it.ready) settle() }
             assertTrue(it.ready)
@@ -956,71 +946,6 @@ class LauncherModelTest {
         model.previewingPerformance = true
         assertTrue(model.showsPerformance)
     }
-
-    @Test
-    fun `chi ghi theo app khi da bat va co widget Hieu nang`() {
-        val model = model()
-        fun use(app: String, seconds: Long, load: Load) {
-            perf.background = { load }
-            model.open(Sample.key(app))
-            model.hidden()
-            repeat(seconds.toInt()) {
-                time += 1000
-                idleMainLooper(1, TimeUnit.SECONDS)
-            }
-            model.shown()
-            settle()
-        }
-        use("CapCut", 30, Load(70, 80))
-        model.change(model.settings.copy(perfLog = true))
-        use("CapCut", 30, Load(70, 80))
-        assertEquals("Mặc định tắt, và chưa có widget thì cũng không ghi", 0, perf.loads)
-
-        model.requestWidget(model.builtInChoices().first())
-        use("CapCut", 30, Load(70, 80))
-        use("Chrome", 30, Load(75, null))
-        use("CapCut", 90, Load(40, 60))
-        use("Zalo", 5, Load(90, 90))
-        assertEquals("Lần gần nhất, cao đứng trước", listOf("Chrome" to 75, "CapCut" to 40), model.last(Metric.Cpu))
-        assertEquals("Không đọc được GPU thì không có trong danh sách", listOf("CapCut" to 60), model.last(Metric.Gpu))
-        assertEquals(2, model.lastSessions(Metric.Gpu).single().session.minutes)
-
-        model.change(model.settings.copy(perfLog = false))
-        val before = perf.loads
-        use("Zalo", 30, Load(90, 90))
-        assertEquals(before, perf.loads)
-        assertEquals("Tắt rồi vẫn xem được lần cũ", 2, model.last(Metric.Cpu).size)
-    }
-
-    @Test
-    fun `chi doc lich su theo app khi mo bang Hieu nang`() {
-        val chrome = Session(Sample.key("Chrome"), time - 60_000, time, Stats(50, 90), null, partial = false, List(60) { 50 }, List(60) { null })
-        runBlocking { store.sessions(listOf(chrome), time) }
-        val model = model()
-        settle()
-        assertEquals("Khởi động thì chưa cần tới", 0, model.last(Metric.Cpu).size)
-        model.openPerformance(Metric.Cpu)
-        settle()
-        assertEquals(listOf("Chrome" to 50), model.last(Metric.Cpu))
-    }
-
-    @Test
-    fun `khong doc ghi duoc lich su theo app thi van mo bang Hieu nang`() {
-        val broken = object : SessionDao() {
-            override suspend fun rows(): List<SessionRow> = throw SQLiteFullException()
-            override suspend fun insert(rows: List<SessionRow>) = throw SQLiteFullException()
-            override suspend fun deleteBefore(oldest: Long) = throw SQLiteFullException()
-            override suspend fun keepNewest(count: Int) = throw SQLiteFullException()
-        }
-        val model = model(store = Sample.store(context, files, broken))
-        model.openPerformance(Metric.Storage)
-        settle()
-        assertEquals(Panel.Performance, model.panel)
-        assertEquals(0, model.last(Metric.Cpu).size)
-        assertTrue("Lỗi này không được làm dừng những việc khác", scope.isActive)
-    }
-
-    private fun LauncherModel.last(metric: Metric) = lastSessions(metric).map { it.app.label to it.session.stats(metric)?.average }
 
     @Test
     fun `app vua mo trong bang Hieu nang`() {

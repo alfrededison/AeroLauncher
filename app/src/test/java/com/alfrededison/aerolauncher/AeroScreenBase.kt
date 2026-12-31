@@ -31,12 +31,10 @@ import com.alfrededison.aerolauncher.history.NotificationHistory
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.model.Panel
 import com.alfrededison.aerolauncher.perf.Performance
-import com.alfrededison.aerolauncher.perf.SessionRecorder
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -69,7 +67,6 @@ abstract class AeroScreenBase {
     private val files = CoroutineScope(Dispatchers.IO)
     private val scope = CoroutineScope(Dispatchers.Main)
     protected lateinit var history: NotificationHistory
-    private val recorder = SessionRecorder(perf, flowOf(true), scope)
     protected lateinit var model: LauncherModel
     protected val start get() = compose.onNodeWithContentDescription("Mở danh sách app")
 
@@ -82,7 +79,7 @@ abstract class AeroScreenBase {
             store.saveUsages(Sample.usages(now))
         }
         history = NotificationHistory(Sample.historyDao(compose.activity), store, scope) { now }
-        model = LauncherModel(compose.activity, catalog, widgets, badges, history, store, scope, performance, recorder) { now }
+        model = LauncherModel(compose.activity, catalog, widgets, badges, history, store, scope, performance) { now }
         compose.setContent {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) { AeroScreen(model, Dispatchers.Unconfined) }

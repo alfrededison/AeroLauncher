@@ -280,9 +280,6 @@ class TokensTest {
             assertDp(it, "appRowHeight", tokens.appRow)
             assertDp(it, "appIcon", tokens.appIcon)
             assertDp(it, "footerHeight", tokens.footer)
-            assertDp(it, "heightByApp", tokens.sheetByApp)
-            assertDp(it, "historyRowHeight", tokens.historyRow)
-            assertDp(it, "viewSwitchHeight", tokens.viewSwitch)
         }
         perf.getJSONObject("sample").let {
             val rates = it.getJSONArray("ratesSeconds")
@@ -291,13 +288,6 @@ class TokensTest {
             it.close("readsPerSecond", tokens.READS)
             assertEquals(it.getLong("thermalEverySeconds") * 1000, tokens.SLOW_EVERY_MS)
             it.close("gapResetMs", tokens.GAP_RESET_MS)
-        }
-        perf.getJSONObject("history").let {
-            assertEquals(it.getLong("sampleSeconds") * 1000, tokens.SESSION_SAMPLE_MS)
-            assertEquals(it.getLong("minSessionSeconds") * 1000, tokens.MIN_SESSION_MS)
-            it.close("points", tokens.SESSION_POINTS)
-            assertEquals(it.getLong("keepDays") * 24 * 3_600_000, tokens.KEEP_SESSIONS_MS)
-            it.close("maxSessions", tokens.MAX_SESSIONS)
         }
         perf.getJSONObject("cpu").let {
             it.close("busyOn", tokens.CPU_BUSY_ON)

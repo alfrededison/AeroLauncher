@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.alfrededison.aerolauncher.design.Tokens
@@ -86,8 +85,6 @@ fun AeroScreen(model: LauncherModel, wallpaperDispatcher: CoroutineDispatcher = 
     BackHandler { model.back() }
     model.desktop.Settle()
     MeasurePerformance(model)
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.hidden() }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.shown() }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current

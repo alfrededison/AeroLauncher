@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Google giới hạn 25 MB cho mỗi app, quá mức là không sao lưu gì cả. Ảnh nền riêng chỉ đi theo khi chuyển máy trực tiếp.
-    history.db là lịch sử dùng app ghi cho widget Hiệu năng, chỉ nằm trên máy này.
+    history.db là lịch sử dùng app mà bản trước ghi cho widget Hiệu năng. Bản này xóa nó lúc khởi động,
+    còn vẫn loại ra ở đây phòng khi máy sao lưu trước lúc đó.
 -->
 <data-extraction-rules>
     <cloud-backup>

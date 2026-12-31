@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -36,7 +35,6 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextPainter
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
-import androidx.lifecycle.Lifecycle
 import com.alfrededison.aerolauncher.design.AeroText
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.history.NotificationHistory
@@ -54,16 +52,12 @@ import com.alfrededison.aerolauncher.perf.Metric
 import com.alfrededison.aerolauncher.perf.Network
 import com.alfrededison.aerolauncher.perf.PerfReading
 import com.alfrededison.aerolauncher.perf.Performance
-import com.alfrededison.aerolauncher.perf.Session
-import com.alfrededison.aerolauncher.perf.SessionRecorder
 import com.alfrededison.aerolauncher.perf.Space
-import com.alfrededison.aerolauncher.perf.Stats
 import java.util.concurrent.TimeUnit
 import kotlin.math.sin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -90,13 +84,9 @@ class PerformanceScreenTest {
     private val performance = Performance(perf)
     private val files = CoroutineScope(Dispatchers.IO)
     private val scope = CoroutineScope(Dispatchers.Main)
-    private val recorder = SessionRecorder(perf, flowOf(true), scope)
     private lateinit var model: LauncherModel
     private var fontScale by mutableFloatStateOf(1f)
     private lateinit var measurer: TextMeasurer
-
-    /** Các lần dùng app đã ghi từ trước. */
-    private var recorded: List<Session> = emptyList()
 
     @After
     fun tearDown() {
@@ -127,10 +117,9 @@ class PerformanceScreenTest {
         runBlocking {
             store.saveLayout(Layout(listOf(Desktop(PAGE, "Máy"), Desktop(20, "Khác")), items, emptyList()))
             store.saveUsages(Sample.usages(now))
-            store.sessions(recorded, now)
         }
         val history = NotificationHistory(Sample.historyDao(compose.activity), store, scope) { now }
-        model = LauncherModel(compose.activity, catalog, FakeWidgets(), FakeBadges(), history, store, scope, performance, recorder) { now }
+        model = LauncherModel(compose.activity, catalog, FakeWidgets(), FakeBadges(), history, store, scope, performance) { now }
         compose.setContent {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
@@ -156,11 +145,6 @@ class PerformanceScreenTest {
 
     private fun open(metric: Metric) {
         compose.runOnUiThread { model.openPerformance(metric) }
-        // Lịch sử đọc ở luồng khác, sau khi bảng mở
-        compose.waitUntil(5_000) {
-            ShadowLooper.idleMainLooper()
-            recorded.isEmpty() || model.lastSessions(Metric.Cpu).isNotEmpty()
-        }
         compose.waitForIdle()
     }
 
@@ -466,96 +450,6 @@ class PerformanceScreenTest {
         open(Metric.Cpu)
         compose.onNodeWithText("Chăm sóc thiết bị").assertDoesNotExist()
         compose.onNodeWithContentDescription("Thông tin app Google Maps").assertIsDisplayed()
-    }
-
-    /** Lần dùng [app] kết thúc cách đây [ago] phút. Số đo lượn quanh [cpu] và [gpu]. */
-    private fun session(app: String, minutes: Int, ago: Int, cpu: Int, gpu: Int, partial: Boolean = false): Session {
-        val end = System.currentTimeMillis() - ago * 60_000L
-        fun points(middle: Int) = List(60) { if (partial && it > 20) null else wave(it, middle, 6) }
-        return Session(
-            Sample.key(app), end - minutes * 60_000L, end, Stats(cpu, cpu + 20), Stats(gpu, gpu + 26), partial, points(cpu), points(gpu),
-        )
-    }
-
-    private val fiveApps
-        get() = listOf(
-            session("CapCut", 21, 60, 72, 68),
-            session("Google Maps", 12, 30, 54, 44),
-            session("Máy ảnh", 2, 90, 60, 39, partial = true),
-            session("Chrome", 8, 40, 44, 16),
-            session("Spotify", 3, 45, 33, 6),
-        )
-
-    @Test
-    fun `xem GPU theo app`() {
-        recorded = fiveApps
-        show(listOf(widget(1, 0, 0, 4, 4)))
-        open(Metric.Gpu)
-        compose.onNodeWithText("Theo app").performClick()
-        capture("34-gpu-theo-app")
-        compose.onNodeWithText("khi dùng CapCut, cao nhất 94%").assertIsDisplayed()
-        compose.onRoot().performTouchInput { down(Offset(300.dp(), 360.dp())) }
-        compose.onNode(hasText(" phút: ", substring = true)).assertIsDisplayed()
-        capture("34c-cham-lich-su")
-        compose.onRoot().performTouchInput { up() }
-        compose.onNodeWithText("Cập nhật mỗi").assertDoesNotExist()
-
-        compose.onNodeWithText("Máy ảnh").performClick()
-        compose.onNodeWithText("khi dùng Máy ảnh, cao nhất 65%, ghi chưa đủ").assertIsDisplayed()
-        capture("34b-ghi-chua-du")
-
-        // Đổi sang CPU thì giữ kiểu xem, còn RAM thì không có lịch sử
-        compose.onNodeWithText("CPU").performClick()
-        compose.onNodeWithText("khi dùng Máy ảnh, cao nhất 80%, ghi chưa đủ").assertIsDisplayed()
-        compose.onNodeWithText("RAM").performClick()
-        compose.onNodeWithText("Theo app").assertDoesNotExist()
-        compose.onNodeWithText("Cập nhật mỗi").assertIsDisplayed()
-    }
-
-    @Test
-    fun `chua ghi lan nao, bat roi mo app thi co`() {
-        show(listOf(widget(1, 0, 0, 4, 4)))
-        open(Metric.Cpu)
-        compose.onNodeWithText("Theo app").performClick()
-        capture("39-theo-app-dang-tat")
-        compose.onNodeWithText("Bật \"Ghi hiệu năng từng app\"", substring = true).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Ghi hiệu năng từng app").assertIsOff().performClick()
-        compose.onNodeWithText("Chưa ghi được lần nào", substring = true).assertIsDisplayed()
-        capture("39b-theo-app-da-bat")
-
-        // Đi qua đúng vòng đời của Activity như khi mở app thật
-        compose.runOnUiThread { model.open(Sample.key("Chrome")) }
-        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
-        ShadowLooper.idleMainLooper(40, TimeUnit.SECONDS)
-        assertTrue("Đọc mỗi 3 giây: ${perf.loads}", perf.loads in 13..14)
-        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-        compose.waitUntil(5_000) {
-            ShadowLooper.idleMainLooper()
-            model.lastSessions(Metric.Cpu).isNotEmpty()
-        }
-        wait(2)
-        open(Metric.Cpu)
-        compose.onNodeWithText("Theo app").performClick()
-        compose.onNodeWithText("khi dùng Chrome, cao nhất 60%").assertIsDisplayed()
-        capture("41-lan-dung-ngan")
-        compose.onRoot().performTouchInput { down(Offset(250.dp(), 355.dp())) }
-        compose.onNode(hasText("giây: 60%", substring = true)).assertIsDisplayed().assert(hasText("sau 0", substring = true).not())
-        capture("41b-cham-lan-dung-ngan")
-        compose.onRoot().performTouchInput { up() }
-    }
-
-    @Test
-    @Config(qualifiers = "vi-w360dp-h740dp-480dpi")
-    fun `theo app tren man hinh hep`() {
-        recorded = fiveApps
-        show(listOf(widget(1, 0, 0, 4, 4)), seconds = 8) { Sample.reading(cpu = 66) }
-        open(Metric.Cpu)
-        capture("40-bay-gio-hep")
-        // Đang bận thì app vừa mở có kèm mức của lần dùng gần nhất
-        compose.onNodeWithContentDescription("Thông tin app Google Maps, CPU 54%, 12 phút").assertExists()
-        compose.onNodeWithText("Theo app").performClick()
-        capture("40b-theo-app-hep")
-        compose.onNodeWithText("khi dùng CapCut, cao nhất 92%").assertIsDisplayed()
     }
 
     @Test

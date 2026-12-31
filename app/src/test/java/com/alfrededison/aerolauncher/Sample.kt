@@ -34,8 +34,6 @@ import com.alfrededison.aerolauncher.data.AppUsage
 import com.alfrededison.aerolauncher.data.IconStyle
 import com.alfrededison.aerolauncher.data.LauncherDatabase
 import com.alfrededison.aerolauncher.data.LauncherStore
-import com.alfrededison.aerolauncher.data.SessionDao
-import com.alfrededison.aerolauncher.data.SessionDatabase
 import com.alfrededison.aerolauncher.design.AeroText
 import com.alfrededison.aerolauncher.history.HistoryDatabase
 import com.alfrededison.aerolauncher.layout.AppKey
@@ -51,7 +49,6 @@ import com.alfrededison.aerolauncher.perf.Core
 import com.alfrededison.aerolauncher.perf.Cpu
 import com.alfrededison.aerolauncher.perf.Heat
 import com.alfrededison.aerolauncher.perf.Limit
-import com.alfrededison.aerolauncher.perf.Load
 import com.alfrededison.aerolauncher.perf.Network
 import com.alfrededison.aerolauncher.perf.PerfReading
 import com.alfrededison.aerolauncher.perf.PerfSource
@@ -146,23 +143,17 @@ object Sample {
     fun shortcut(app: String, id: String) = ShortcutKey(key(app).packageName, id, 0)
 
     /** Lưu trong bộ nhớ, mỗi lần gọi là một máy mới. */
-    fun store(context: Context, scope: CoroutineScope, sessions: SessionDao = sessionDao(context)) = LauncherStore(
+    fun store(context: Context, scope: CoroutineScope) = LauncherStore(
         Room.inMemoryDatabaseBuilder(context, LauncherDatabase::class.java)
             .setQueryCoroutineContext(Dispatchers.IO)
             .allowMainThreadQueries()
             .build()
             .dao(),
-        sessions,
         PreferenceDataStoreFactory.create(scope = scope) {
             File.createTempFile("settings", ".preferences_pb", context.cacheDir).apply { delete() }
         },
     )
 
-    private fun sessionDao(context: Context) = Room.inMemoryDatabaseBuilder(context, SessionDatabase::class.java)
-        .setQueryCoroutineContext(Dispatchers.IO)
-        .allowMainThreadQueries()
-        .build()
-        .dao()
 
     fun historyDao(context: Context) = Room.inMemoryDatabaseBuilder(context, HistoryDatabase::class.java)
         .setQueryCoroutineContext(Dispatchers.IO)
@@ -316,11 +307,4 @@ class FakePerf : PerfSource {
         private set
 
     override suspend fun read(quick: Boolean) = next(reads++)
-
-    /** Số đo trong lúc ở app khác, lần thứ mấy tính từ 0. */
-    var background: (Int) -> Load = { Load(60, 70) }
-    var loads = 0
-        private set
-
-    override suspend fun load() = background(loads++)
 }

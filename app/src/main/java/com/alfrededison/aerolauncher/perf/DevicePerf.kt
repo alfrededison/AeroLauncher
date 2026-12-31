@@ -23,9 +23,6 @@ import kotlinx.coroutines.withContext
 interface PerfSource {
     /** [quick] thì đọc CPU và GPU một lần cho nhanh, còn không thì lấy trung bình nhiều lần, mất gần một giây. */
     suspend fun read(quick: Boolean): PerfReading
-
-    /** Chỉ CPU và GPU, để ghi lúc ở nền cho đỡ tốn pin. */
-    suspend fun load(): Load
 }
 
 /** Đọc số đo từ các file của kernel và API của Android, không cần quyền nào. [root] và [traffic] chỉ đổi khi test. */
@@ -73,10 +70,6 @@ class DevicePerf(
             storage = StatFs(Environment.getDataDirectory().path).let { Space(it.totalBytes - it.availableBytes, it.totalBytes) },
             battery = power?.let(::battery),
         )
-    }
-
-    override suspend fun load(): Load = withContext(background) {
-        processors(Tokens.Performance.READS).let { (cpu, gpu) -> Load(cpu?.percent, gpu) }
     }
 
     /** CPU và GPU, trung bình của nhiều lần đọc. */

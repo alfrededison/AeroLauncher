@@ -62,6 +62,4 @@ data class Settings(
     val perfRate: Int = Tokens.Performance.DEFAULT_RATE,
     /** Hiện GPU trên mọi widget Hiệu năng. Máy không cho đọc GPU thì không có tác dụng. */
     val perfGpu: Boolean = true,
-    /** Ghi hiệu năng trong lúc dùng app khác. Tốn thêm pin nên người dùng phải tự bật. */
-    val perfLog: Boolean = false,
 )

@@ -8,7 +8,6 @@ import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.layout.AppKey
 import com.alfrededison.aerolauncher.layout.DesktopItem
 import com.alfrededison.aerolauncher.layout.ItemContent
-import com.alfrededison.aerolauncher.perf.Session
 
 /** Bảng đang mở phía trên taskbar. Mỗi lúc chỉ có một. */
 sealed interface Panel {
@@ -97,6 +96,3 @@ class Notice(
     val removed: List<DesktopItem> = emptyList(),
     val onExpire: () -> Unit = {},
 )
-
-/** Một lần dùng [app] đã ghi. */
-class AppSession(val app: AppEntry, val session: Session)

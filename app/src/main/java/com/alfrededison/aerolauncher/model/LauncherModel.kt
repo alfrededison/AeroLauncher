@@ -57,8 +57,6 @@ import com.alfrededison.aerolauncher.layout.place
 import com.alfrededison.aerolauncher.wallpaper.OwnWallpaper
 import com.alfrededison.aerolauncher.perf.Metric
 import com.alfrededison.aerolauncher.perf.Performance
-import com.alfrededison.aerolauncher.perf.Session
-import com.alfrededison.aerolauncher.perf.SessionRecorder
 import com.alfrededison.aerolauncher.widgets.WidgetChoice
 import com.alfrededison.aerolauncher.widgets.WidgetRequest
 import com.alfrededison.aerolauncher.widgets.Widgets
@@ -114,7 +112,6 @@ class LauncherModel(
     private val store: LauncherStore,
     private val scope: CoroutineScope,
     val performance: Performance,
-    private val recorder: SessionRecorder,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     /** Widget của các app và widget dựng sẵn. */
@@ -144,15 +141,6 @@ class LauncherModel(
 
     /** Mục đang xem trong bảng Hiệu năng. */
     var metric by mutableStateOf(Metric.Cpu)
-
-    /** Bảng Hiệu năng đang xem lịch sử theo app thay vì lúc này. Chỉ CPU và GPU có. */
-    var byApp by mutableStateOf(false)
-
-    /** App đang xem lịch sử. Null thì xem app đứng đầu. */
-    var historyApp by mutableStateOf<AppKey?>(null)
-
-    /** Các lần dùng app đã ghi, mới nhất đứng đầu. */
-    private var sessions by mutableStateOf<List<Session>>(emptyList())
 
     /** Bảng thêm widget đang hiện bản xem trước của widget Hiệu năng. */
     var previewingPerformance by mutableStateOf(false)
@@ -239,14 +227,6 @@ class LauncherModel(
             .distinct()
             .take(Tokens.Performance.RECENT_APPS)
     }
-
-    private val lastSessions by derivedStateOf {
-        sessions.mapNotNull { session -> app(session.app)?.let { AppSession(it, session) } }.distinctBy { it.app.key }
-    }
-
-    /** Lần dùng gần nhất của từng app, số đo [metric] cao đứng trước. */
-    fun lastSessions(metric: Metric): List<AppSession> =
-        lastSessions.filter { it.session.stats(metric) != null }.sortedByDescending { it.session.stats(metric)?.average }
 
     /** Có số đo nào đang hiện không. Không có thì ngừng đo để đỡ tốn pin. */
     val showsPerformance: Boolean by derivedStateOf {
@@ -546,30 +526,7 @@ class LauncherModel(
         }
     }
 
-    /** Launcher vừa khuất hẳn. Vừa mở một app thì bắt đầu ghi, nếu người dùng đã bật. */
-    fun hidden() {
-        if (settings.perfLog && layout.items.any { it.widget?.provider?.isBuiltIn == true }) recorder.start()
-    }
-
-    /** Launcher vừa hiện lại. */
-    fun shown() {
-        val added = recorder.finish()
-        if (added.isNotEmpty()) updateSessions(added)
-    }
-
-    /** Máy hết chỗ hay file hỏng thì bỏ qua, vì đây chỉ là số liệu xem thêm, không đáng làm sập launcher. */
-    private fun updateSessions(added: List<Session>) {
-        scope.launch {
-            try {
-                sessions = store.sessions(added, now())
-            } catch (e: SQLException) {
-                Log.w("AeroPerf", "Không đọc ghi được lịch sử hiệu năng", e)
-            }
-        }
-    }
-
     private fun opened(key: AppKey) {
-        if (key.packageName != context.packageName) recorder.opened(key)
         saveUsages(listOf((usages[key] ?: AppUsage(key)).opened(now())))
         panel = null
         holdMenu = null
@@ -622,11 +579,7 @@ class LauncherModel(
         overview = false
         stopEditing()
         metric = at
-        byApp = false
-        historyApp = null
         panel = Panel.Performance
-        // Chỉ bảng này cần lịch sử, nên không đọc lúc khởi động
-        updateSessions(emptyList())
     }
 
     val hasDeviceCare get() = catalog.hasDeviceCare
