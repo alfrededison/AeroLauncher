@@ -34,6 +34,7 @@ object AeroText {
     val note = small.copy(lineHeight = Tokens.Type.noteLine)
     val tiny = style(Tokens.Type.label).copy(color = Tokens.Palette.textSecondary)
     val keyLabel = style(Tokens.Type.label, FontWeight.Medium)
+    val newLabel = keyLabel.copy(color = Tokens.NewApp.label)
 
     /** Tên dưới icon trong bảng sắp xếp danh mục. */
     val cell = style(Tokens.Type.small).copy(lineHeight = Tokens.Type.labelLine)

@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alfrededison.aerolauncher.data.LetterOrder
 import com.alfrededison.aerolauncher.layout.PinPlace
@@ -249,6 +250,59 @@ class StartMenuTest : AeroScreenBase() {
         switch.performClick()
         start.performClick()
         compose.onNodeWithContentDescription("Tài liệu, mới cài").assertDoesNotExist()
+    }
+
+    /** Các hàng điểm ảnh có màu của chữ "Mới cài" trong dòng của [app], tính từ đỉnh dòng. */
+    private fun labelLines(shot: Bitmap, app: String): List<Int> {
+        val row = compose.onNodeWithText(app).getBoundsInRoot()
+        val top = row.top.toPx().toInt()
+        return (top until row.bottom.toPx().toInt()).filter { y ->
+            (row.left.toPx().toInt() until row.right.toPx().toInt()).any { distance(shot.getPixel(it, y), 0xFFFFD978.toInt()) < 12 }
+        }.map { it - top }
+    }
+
+    @Test
+    fun `app moi cai co chu Moi cai duoi ten, co chu lon van du cho`() {
+        now += 10_000
+        compose.runOnUiThread { catalog.apps.value = Sample.apps(mapOf("Netflix" to now - 1)).onEach { it.icon = null } }
+        start.performClick()
+        val normal = labelLines(capture("22i-moi-cai-1.0"), "Netflix")
+        assertTrue("Có chữ dưới tên", normal.isNotEmpty() && normal.first() > 24.dp())
+        assertTrue("App cũ không có", labelLines(capture("22i-moi-cai-1.0"), "Zalo").isEmpty())
+        val height = compose.onNodeWithText("Netflix").getBoundsInRoot().run { bottom - top }
+        assertEquals("Dòng cao như các dòng khác", compose.onNodeWithText("Zalo").getBoundsInRoot().run { bottom - top }, height)
+        for (scale in listOf(1.3f, 2f)) {
+            compose.runOnUiThread { fontScale = scale }
+            compose.waitForIdle()
+            val large = labelLines(capture("22i-moi-cai-$scale"), "Netflix")
+            assertEquals("Cỡ chữ $scale", normal.run { last() - first() } * scale, (large.last() - large.first()).toFloat(), 4f)
+        }
+        compose.onAllNodesWithText("Mới cài").assertCountEquals(0)
+    }
+
+    @Test
+    fun `ten app moi cai in dam trong danh sach, khi tim thi khong`() {
+        now += 10_000
+        compose.runOnUiThread { catalog.apps.value = Sample.apps(mapOf("Techcombank" to now - 1)) }
+        start.performClick()
+        fun weight(app: String) = textLayout(app).layoutInput.style.fontWeight
+        assertEquals(FontWeight.SemiBold, weight("Techcombank"))
+        assertEquals(FontWeight.Normal, weight("Zalo"))
+        compose.runOnUiThread { model.start.type("tech") }
+        compose.waitForIdle()
+        assertEquals("Để chữ khớp nổi hơn phần còn lại", FontWeight.Normal, weight("Techcombank"))
+    }
+
+    @Test
+    fun `khi tim van co chu Moi cai`() {
+        now += 10_000
+        compose.runOnUiThread { catalog.apps.value = Sample.apps(mapOf("Shopee" to now - 1)).onEach { it.icon = null } }
+        start.performClick()
+        compose.runOnUiThread { model.start.type("s") }
+        compose.waitForIdle()
+        val shot = capture("22j-tim-moi-cai")
+        assertTrue("App mới có chữ dưới tên", labelLines(shot, "Shopee").isNotEmpty())
+        assertTrue("App cũ không có", labelLines(shot, "Spotify").isEmpty())
     }
 
     private fun brightness(color: Int) = Color.red(color) + Color.green(color) + Color.blue(color)

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,6 +50,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -249,7 +251,8 @@ private fun AppRow(
     Row(
         modifier
             .fillMaxWidth()
-            .height(if (row.best) Tokens.StartMenu.bestRowHeight else Tokens.StartMenu.rowHeight)
+            // Cỡ chữ rất lớn thì dòng có thêm chữ "Mới cài" phải cao lên mới đủ chỗ
+            .heightIn(min = if (row.best) Tokens.StartMenu.bestRowHeight else Tokens.StartMenu.rowHeight)
             .plateIf(row.best, Tokens.Radius.button, Tokens.StartMenu.rowBest)
             .semantics(mergeDescendants = true) {}
             .tapOrHold(
@@ -264,13 +267,18 @@ private fun AppRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppIcon(app.icon, Tokens.StartMenu.listIcon, Tokens.Radius.listIcon, badge = model.badge(app.key), glowing = new)
-        BasicText(
-            highlighted(app.label, row.matched),
-            Modifier.weight(1f).spokenAs(spoken),
-            style = AeroText.row,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Column(Modifier.weight(1f)) {
+            BasicText(
+                highlighted(app.label, row.matched),
+                Modifier.spokenAs(spoken),
+                // Khi tìm thì chỉ in đậm các chữ khớp, để chúng nổi như ở mọi dòng khác
+                style = if (new && !searching) AeroText.rowStrong else AeroText.row,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            // Lời đọc của tên app đã có ý này, nên không để đọc hai lần
+            if (new) BasicText(stringResource(R.string.start_new_label), Modifier.clearAndSetSemantics {}, style = AeroText.newLabel, maxLines = 1)
+        }
         if (searching) BasicText(stringResource(model.categoryOf(app).label), style = AeroText.small)
     }
 }
