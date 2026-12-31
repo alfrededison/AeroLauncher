@@ -161,6 +161,7 @@ class SortModel(private val launcher: LauncherModel) {
 
     /** App đã được đổi danh mục ở chỗ khác sau lần chuyển này thì để yên. */
     fun undo() {
+        finishRename()
         val move = lastMove ?: return
         lastMove = null
         launcher.setCategories(move.before.filterKeys { launcher.chosenCategory(it) == move.to })

@@ -240,10 +240,16 @@ class SortModelTest {
         assertEquals("Ba", model.nameOf(AppCategory.Tool))
         sort.toggleAll()
 
+        drop(sort.apps.first().label, AppCategory.Work)
         rename("Bốn")
+        sort.undo()
+        assertNull(sort.newName)
+        assertEquals("Bốn", model.nameOf(AppCategory.Tool))
+
+        rename("Năm")
         model.back()
         assertNull(sort.newName)
-        assertEquals("Ba", model.nameOf(AppCategory.Tool))
+        assertEquals("Bốn", model.nameOf(AppCategory.Tool))
         assertEquals("Back chỉ bỏ đổi tên, chưa đóng bảng", Panel.Sort, model.panel)
     }
 
