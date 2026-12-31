@@ -279,7 +279,6 @@ class TokensTest {
             it.close("bigNumber", tokens.bigNumber.value)
             assertDp(it, "appRowHeight", tokens.appRow)
             assertDp(it, "appIcon", tokens.appIcon)
-            assertDp(it, "footerHeight", tokens.footer)
         }
         perf.getJSONObject("sample").let {
             val rates = it.getJSONArray("ratesSeconds")

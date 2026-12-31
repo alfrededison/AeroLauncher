@@ -128,7 +128,7 @@ class PerformanceTest {
         assertEquals("9,9", vi.megabytes(9.94e6f))
         assertEquals("Từ 10 MB/s thì bỏ số lẻ cho gọn", "10", vi.megabytes(9.96e6f))
         assertEquals("112", vi.megabytes(112.4e6f))
-        assertEquals(listOf(1, 1, 2, 5, 10, 200), listOf(0f, 1e6f, 1.2e6f, 2.4e6f, 6e6f, 120e6f).map(::chartTop))
+        assertEquals(listOf(1, 1, 2, 5, 10, 200), listOf(0f, 1f, 1.2f, 2.4f, 6f, 120f).map(::chartTop))
     }
 
     @Test
@@ -136,6 +136,7 @@ class PerformanceTest {
         val battery = checkNotNull(Sample.reading().battery)
         assertEquals(.785, checkNotNull(battery.watts), .001)
         assertEquals(null, battery.copy(source = PowerSource.Charging).watts)
+        assertEquals(null, battery.copy(source = PowerSource.Plugged).watts)
         assertEquals(null, battery.copy(milliAmps = null).watts)
     }
 

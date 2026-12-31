@@ -270,6 +270,7 @@
     <string name="perf_voltage">Voltage</string>
     <string name="perf_current">Current</string>
     <string name="perf_battery_note">Some phones report current inaccurately.</string>
+    <string name="perf_power_note">The chart shows the power used by the whole phone while you are looking at AeroLauncher. Some phones report current inaccurately.</string>
     <string name="perf_60s_ago">60 s ago</string>
     <string name="perf_now">Now</string>
     <string name="perf_ago">%1$d s ago: %2$s</string>

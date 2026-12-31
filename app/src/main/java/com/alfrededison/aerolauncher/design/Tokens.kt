@@ -586,7 +586,6 @@ object Tokens {
         val bigNumber = 40.sp
         val appRow = 46.dp
         val appIcon = 32.dp
-        val footer = 44.dp
 
         val rates = listOf(1, 3, 10)
         const val DEFAULT_RATE = 1

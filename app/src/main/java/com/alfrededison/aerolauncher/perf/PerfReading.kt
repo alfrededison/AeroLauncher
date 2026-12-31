@@ -91,6 +91,7 @@ class PerfPoint(val at: Long, private val reading: PerfReading) {
     val celsius get() = reading.heat?.celsius
     val down get() = reading.network?.down
     val up get() = reading.network?.up
+    val watts get() = reading.battery?.watts?.toFloat()
 }
 
 enum class CpuState { Normal, Busy, Over }

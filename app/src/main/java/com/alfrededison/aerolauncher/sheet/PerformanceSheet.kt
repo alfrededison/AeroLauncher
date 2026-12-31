@@ -301,7 +301,7 @@ private fun detailOf(metric: Metric, performance: Performance, reading: PerfRead
             ),
             note = stringResource(R.string.perf_storage_note),
         )
-        Metric.Battery -> batteryDetail(reading, numbers)
+        Metric.Battery -> batteryDetail(performance, reading, numbers)
     }
 }
 
@@ -337,7 +337,7 @@ private fun heatDetail(performance: Performance, reading: PerfReading, numbers: 
 @Composable
 private fun networkDetail(performance: Performance, reading: PerfReading, numbers: Numbers): Detail {
     val network = checkNotNull(reading.network)
-    val top = chartTop(performance.history.maxOfOrNull { maxOf(it.down ?: 0f, it.up ?: 0f) } ?: 0f)
+    val top = chartTop((performance.history.maxOfOrNull { maxOf(it.down ?: 0f, it.up ?: 0f) } ?: 0f) / 1e6f)
     val speed = stringResource(R.string.perf_mbs)
     return Detail(
         numbers.megabytes(network.down),
@@ -356,11 +356,11 @@ private fun networkDetail(performance: Performance, reading: PerfReading, number
     )
 }
 
-/** Mức cao nhất của biểu đồ mạng, MB/s: số tròn 1, 2, 5, 10... vừa đủ chứa [bytes]. */
-internal fun chartTop(bytes: Float): Int {
+/** Mức cao nhất của biểu đồ mạng và công suất: số tròn 1, 2, 5, 10... vừa đủ chứa [most]. */
+internal fun chartTop(most: Float): Int {
     var step = 1
     while (true) {
-        for (top in listOf(step, step * 2, step * 5)) if (bytes <= top * 1e6f || top >= MAX_CHART_TOP) return top
+        for (top in listOf(step, step * 2, step * 5)) if (most <= top || top >= MAX_CHART_TOP) return top
         step *= 10
     }
 }
@@ -368,8 +368,10 @@ internal fun chartTop(bytes: Float): Int {
 private const val MAX_CHART_TOP = 10_000
 
 @Composable
-private fun batteryDetail(reading: PerfReading, numbers: Numbers): Detail {
+private fun batteryDetail(performance: Performance, reading: PerfReading, numbers: Numbers): Detail {
     val battery = checkNotNull(reading.battery)
+    val watts = stringResource(R.string.perf_watts)
+    val top = chartTop(performance.history.maxOfOrNull { it.watts ?: 0f } ?: 0f)
     return Detail(
         "${battery.percent}",
         "%",
@@ -379,6 +381,12 @@ private fun batteryDetail(reading: PerfReading, numbers: Numbers): Detail {
             PowerSource.Battery -> battery.watts?.let { stringResource(R.string.perf_power, numbers.format(it, 1)) }.orEmpty()
         },
         battery.fault?.let { stringResource(it.label) },
+        // Đang cắm sạc hoặc máy không cho đọc thì không biết công suất
+        battery.watts?.let {
+            ChartSpec(listOf(ChartLine({ it.watts }, Tone.Normal)), 0f..top.toFloat(), watts.format("$top")) {
+                watts.format(numbers.format(it.watts ?: 0f, 1))
+            }
+        },
         bar = battery.percent / 100f,
         facts = listOfNotNull(
             battery.volts?.let { stringResource(R.string.perf_voltage) to stringResource(R.string.perf_volts, numbers.format(it, 2)) },
@@ -386,7 +394,7 @@ private fun batteryDetail(reading: PerfReading, numbers: Numbers): Detail {
                 stringResource(R.string.perf_current) to stringResource(R.string.perf_milliamps, numbers.format(it, 0))
             },
         ),
-        note = stringResource(R.string.perf_battery_note),
+        note = stringResource(if (battery.watts != null) R.string.perf_power_note else R.string.perf_battery_note),
     )
 }
 

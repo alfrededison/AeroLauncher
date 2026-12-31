@@ -122,6 +122,7 @@ class DevicePerfTest {
         }
         assertEquals(PowerSource.Charging, battery(BatteryManager.BATTERY_STATUS_CHARGING).source)
         assertEquals(PowerSource.Plugged, battery(BatteryManager.BATTERY_STATUS_NOT_CHARGING).source)
+        assertEquals(PowerSource.Plugged, battery(BatteryManager.BATTERY_STATUS_DISCHARGING).source)
         val full = battery(BatteryManager.BATTERY_STATUS_FULL)
         assertEquals(PowerSource.Plugged, full.source)
         assertNull("Không biết điện áp thì ẩn, không ghi 0 V", full.volts)

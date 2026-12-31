@@ -258,6 +258,7 @@
     <string name="perf_voltage">Điện áp</string>
     <string name="perf_current">Dòng điện</string>
     <string name="perf_battery_note">Một số máy báo dòng điện không chính xác.</string>
+    <string name="perf_power_note">Biểu đồ là công suất của cả máy trong lúc bạn xem AeroLauncher. Một số máy báo dòng điện không chính xác.</string>
     <string name="perf_60s_ago">60 giây trước</string>
     <string name="perf_now">Bây giờ</string>
     <string name="perf_ago">%1$d giây trước: %2$s</string>

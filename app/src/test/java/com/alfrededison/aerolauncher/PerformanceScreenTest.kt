@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -575,7 +576,8 @@ class PerformanceScreenTest {
             val rams = compose.onAllNodesWithContentDescription("RAM, 93%, Sắp thiếu RAM").fetchSemanticsNodes().map { it.boundsInWindow }
             assertEquals("Chữ $scale", 3, rams.size)
             for ((index, dial) in (dials.take(2) + rams).withIndex()) {
-                val marks = image.marksIn(dial)
+                // Tên dài được lấn ra ngoài đồng hồ một chút
+                val marks = image.marksIn(dial.inflate(Tokens.Performance.gap.value.toInt().dp()))
                 assertTrue("Chữ $scale, đồng hồ $index: không có hình cảnh báo", marks.isNotEmpty())
                 // Vành luôn nằm sát mép trên và rộng bằng .93 đồng hồ
                 val arcBottom = dial.top + dial.width * DIAL_ARC_BOTTOM
@@ -584,6 +586,61 @@ class PerformanceScreenTest {
             assertEquals("Chữ $scale: đồng hồ CPU cỡ nhỏ có hình cảnh báo", 0, image.marksIn(dials[2]).size)
             assertTrue("Chữ $scale: dòng dưới thiếu hình cảnh báo", image.marksIn(dials[3]).isNotEmpty())
         }
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "en-w360dp-h740dp-480dpi")
+    fun `ten canh bao tieng Anh hien du o co chu thuong`() {
+        show(listOf(widget(1, 0, 0, 4, 4), widget(2, 0, 4, 3, 4)), seconds = 9) { Sample.reading(cpu = 98, ramUsed = 11.0) }
+        val image = capture("48-canh-bao-en")
+        val dials = compose.onAllNodesWithContentDescription("CPU, 98%, CPU overloaded").fetchSemanticsNodes().map { it.boundsInWindow }
+        assertEquals(2, dials.size)
+        val letters = whiteOf("CPU overloaded", AeroText.small.copy(color = Tokens.Palette.text, fontWeight = FontWeight.Medium))
+        for ((index, dial) in dials.withIndex()) {
+            val below = Rect(dial.left - 8.dp(), dial.top + dial.width * DIAL_ARC_BOTTOM, dial.right + 8.dp(), dial.bottom)
+            // Tên thu nhỏ tới .8 nên số điểm trắng giảm theo, còn "CPU" thì chỉ được khoảng một phần tư
+            val seen = image.whiteIn(below)
+            assertTrue("Đồng hồ $index chỉ có $seen / $letters", seen > letters * .5)
+        }
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `khong co mang thi pin van con tren widget bieu do hep`() {
+        // Bộ nhớ dài tới mức pin phải lên hàng của mạng
+        show(listOf(widget(1, 0, 0, 3, 7))) { Sample.reading().copy(network = null, storage = Space(1_612_000_000_000, 2_000_000_000_000)) }
+        for (scale in listOf(1f, 1.15f, 1.3f, 1.5f)) {
+            fontScale = scale
+            wait(1)
+            compose.onAllNodesWithContentDescription("Pin, 72%").assertCountEquals(1)
+        }
+    }
+
+    @Test
+    fun `bieu do cong suat`() {
+        val battery = Sample.reading().battery!!
+        var plugged = false
+        show(emptyList()) { Sample.reading() }
+        perf.next = {
+            Sample.reading().copy(battery = if (plugged) battery.copy(source = PowerSource.Charging) else battery.copy(milliAmps = wave(it, 700, 250).toDouble()))
+        }
+        open(Metric.Battery)
+        wait(65)
+        capture("49-cong-suat")
+        val axis = compose.onNodeWithText("60 giây trước").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        compose.onRoot().performTouchInput { down(Offset(axis.left + 60.dp(), axis.top - 60.dp())) }
+        compose.waitForIdle()
+        capture("49b-cong-suat-do")
+        // Từ 450 tới 950 mA, 3,6 V
+        val tip = compose.onNodeWithText("giây trước: ", substring = true).fetchSemanticsNode().config[SemanticsProperties.Text].single().text
+        val watts = Regex("(\\d+,\\d) W$").find(tip)?.groupValues?.get(1)?.replace(',', '.')?.toFloat()
+        assertTrue(tip, watts != null && watts in 1.6f..3.5f)
+        compose.onRoot().performTouchInput { up() }
+        compose.onNodeWithText("Biểu đồ là công suất", substring = true).assertExists()
+        plugged = true
+        wait(2)
+        compose.onAllNodesWithText("60 giây trước").assertCountEquals(0)
+        compose.onNodeWithText("đang sạc").assertIsDisplayed()
     }
 
     /** Các hàng có nét chấm than của hình cảnh báo. */

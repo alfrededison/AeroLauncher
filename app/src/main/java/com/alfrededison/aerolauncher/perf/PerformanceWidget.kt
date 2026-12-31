@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -374,10 +376,13 @@ private fun PerfScope.GaugeButton(metric: Metric, percent: Int, signal: Signal, 
     val alert = mark != Tone.Normal
     val base = if (long) text.dialName else text.dialNameSmall
     val room = if (alert) size - Tokens.Performance.markGap - Tokens.Performance.markSmall else size * DIAL_NAME_ROOM
+    // Nằm dưới vành thì tên dài được lấn sang khoảng trống hai bên, vì tên của đồng hồ bên cạnh ngắn
+    val wide = if (alert) room + Tokens.Performance.gap * 2 else room
     // Tên dài mà phải thu quá nhỏ mới vừa thì dùng tên ngắn, hình cảnh báo vẫn còn
     val short = stringResource(metric.label)
-    val shown = if (room / widthOf(name, base) >= MIN_NAME_SCALE) name else short
-    val scale = (room / widthOf(shown, base)).coerceAtMost(1f)
+    val whole = wide / widthOf(name, base)
+    val shown = if (whole >= MIN_NAME_SCALE) name else short
+    val scale = (if (shown == name) whole else room / widthOf(short, base)).coerceAtMost(1f)
     Box(Modifier.opens(metric)) {
         Dial(percent, signal.color, size, style, sign, below = alert) { place ->
             Name(
@@ -385,7 +390,7 @@ private fun PerfScope.GaugeButton(metric: Metric, percent: Int, signal: Signal, 
                 mark,
                 if (scale < 1f) base.copy(fontSize = base.fontSize * scale, lineHeight = base.lineHeight * scale) else base,
                 when {
-                    alert -> place
+                    alert -> place.width(size).wrapContentWidth().requiredWidthIn(max = size + Tokens.Performance.gap * 2)
                     long -> place.padding(bottom = Tokens.Performance.dialLabelBottom)
                     else -> place.padding(bottom = Tokens.Performance.gapSmall)
                 },
@@ -631,7 +636,7 @@ private fun PerfScope.Chart() {
     // Nhiệt độ ngắn nên nhường chỗ được cho mạng. Vẫn không đủ thì bỏ mạng
     val heat = widthOf(Metric.Heat, stringResource(R.string.perf_celsius, SAMPLE_HEAT))
     val beforeNetwork = width - networkWidth()
-    val network = beforeNetwork >= heat
+    val network = reading.network != null && beforeNetwork >= heat
     val beforeGpu = width - widthOf(Metric.Gpu, SAMPLE_PERCENT)
     // Pin không đủ chỗ cạnh dung lượng thì lên cạnh nhiệt độ, nếu chỗ đó không có mạng
     val beforeBattery = width - widthOf(Metric.Battery, SAMPLE_PERCENT)
