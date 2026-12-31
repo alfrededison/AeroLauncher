@@ -46,6 +46,15 @@ class Signal(val color: Tone, val mark: Tone = color) {
 val Performance.cpuSignal get() = Signal(busyTone(cpuHigh), busyTone(cpuState != CpuState.Normal))
 val Performance.gpuSignal get() = Signal(busyTone(gpuHigh), busyTone(gpuBusy))
 val PerfReading.ramSignal get() = Signal(busyTone(lowRam))
+val PerfReading.batterySignal get() = Signal(busyTone(battery?.fault != null))
+
+@get:StringRes
+val BatteryFault.label
+    get() = when (this) {
+        BatteryFault.Hot -> R.string.perf_battery_hot
+        BatteryFault.Cold -> R.string.perf_battery_cold
+        BatteryFault.Broken -> R.string.perf_battery_broken
+    }
 
 fun busyTone(busy: Boolean) = if (busy) Tone.Warning else Tone.Normal
 

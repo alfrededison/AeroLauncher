@@ -139,14 +139,13 @@ class DevicePerf(
                 status.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN) in NOT_CHARGING -> PowerSource.Plugged
                 else -> PowerSource.Charging
             },
-            health = when (status.getIntExtra(BatteryManager.EXTRA_HEALTH, BatteryManager.BATTERY_HEALTH_UNKNOWN)) {
-                BatteryManager.BATTERY_HEALTH_GOOD -> BatteryHealth.Good
-                BatteryManager.BATTERY_HEALTH_OVERHEAT -> BatteryHealth.Hot
-                BatteryManager.BATTERY_HEALTH_COLD -> BatteryHealth.Cold
+            fault = when (status.getIntExtra(BatteryManager.EXTRA_HEALTH, BatteryManager.BATTERY_HEALTH_UNKNOWN)) {
+                BatteryManager.BATTERY_HEALTH_OVERHEAT -> BatteryFault.Hot
+                BatteryManager.BATTERY_HEALTH_COLD -> BatteryFault.Cold
                 BatteryManager.BATTERY_HEALTH_DEAD,
                 BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE,
                 BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE,
-                -> BatteryHealth.Poor
+                -> BatteryFault.Broken
                 else -> null
             },
         )

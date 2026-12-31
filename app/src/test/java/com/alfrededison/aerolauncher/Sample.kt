@@ -44,7 +44,6 @@ import com.alfrededison.aerolauncher.layout.ItemContent
 import com.alfrededison.aerolauncher.layout.Layout
 import com.alfrededison.aerolauncher.layout.ShortcutKey
 import com.alfrededison.aerolauncher.perf.Battery
-import com.alfrededison.aerolauncher.perf.BatteryHealth
 import com.alfrededison.aerolauncher.perf.Core
 import com.alfrededison.aerolauncher.perf.Cpu
 import com.alfrededison.aerolauncher.perf.Heat
@@ -138,7 +137,7 @@ object Sample {
         heat = Heat(celsius, .54f, limit),
         network = Network(2.3e6f, .7e6f, 3_400_000_000, 600_000_000),
         storage = Space(118_000_000_000, 247_000_000_000),
-        battery = Battery(72, 3.6f, 218.0, PowerSource.Battery, BatteryHealth.Good),
+        battery = Battery(72, 3.6f, 218.0, PowerSource.Battery, fault = null),
     )
 
     fun shortcut(app: String, id: String) = ShortcutKey(key(app).packageName, id, 0)

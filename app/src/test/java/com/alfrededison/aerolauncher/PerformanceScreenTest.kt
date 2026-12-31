@@ -52,7 +52,9 @@ import com.alfrededison.aerolauncher.layout.ItemContent
 import com.alfrededison.aerolauncher.layout.Layout
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.model.Panel
+import com.alfrededison.aerolauncher.perf.BatteryFault
 import com.alfrededison.aerolauncher.perf.CpuState
+import com.alfrededison.aerolauncher.perf.DIAL_ARC_BOTTOM
 import com.alfrededison.aerolauncher.perf.Limit
 import com.alfrededison.aerolauncher.perf.Metric
 import com.alfrededison.aerolauncher.perf.Network
@@ -542,6 +544,54 @@ class PerformanceScreenTest {
         compose.onNodeWithContentDescription("Thêm Hiệu năng").performClick()
         assertEquals(Cell(0, 0, 4, 4), model.layout.items.single().cell)
         capture("22b-dang-sap-xep")
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `pin chi hien canh bao khi co su co`() {
+        var battery = Sample.reading().battery!!
+        show(listOf(widget(1, 0, 0, 3, 7))) { Sample.reading().copy(battery = battery) }
+        open(Metric.Battery)
+        for (word in listOf("Tình trạng", "Tốt")) compose.onAllNodesWithText(word, substring = true).assertCountEquals(0)
+        battery = battery.copy(fault = BatteryFault.Broken)
+        wait(2)
+        capture("46-pin-su-co")
+        compose.onNodeWithText("Nên kiểm tra pin").assertIsDisplayed()
+        compose.runOnUiThread { model.closePanel() }
+        compose.waitForIdle()
+        capture("46b-pin-su-co-widget")
+        compose.onNodeWithContentDescription("Pin, 72%, Nên kiểm tra pin").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `canh bao khong de len vanh dong ho`() {
+        show(listOf(widget(1, 0, 0, 4, 4), widget(2, 0, 4, 3, 4), widget(3, 0, 8, 2, 3)), seconds = 9) { Sample.reading(cpu = 98, ramUsed = 11.0) }
+        for (scale in listOf(1f, 1.15f, 1.3f, 1.5f)) {
+            fontScale = scale
+            wait(1)
+            val image = capture("47-canh-bao-dong-ho-$scale")
+            val dials = compose.onAllNodesWithContentDescription("CPU, 98%, CPU quá tải").fetchSemanticsNodes().map { it.boundsInWindow }
+            val rams = compose.onAllNodesWithContentDescription("RAM, 93%, Sắp thiếu RAM").fetchSemanticsNodes().map { it.boundsInWindow }
+            assertEquals("Chữ $scale", 3, rams.size)
+            for ((index, dial) in (dials.take(2) + rams).withIndex()) {
+                val marks = image.marksIn(dial)
+                assertTrue("Chữ $scale, đồng hồ $index: không có hình cảnh báo", marks.isNotEmpty())
+                // Vành luôn nằm sát mép trên và rộng bằng .93 đồng hồ
+                val arcBottom = dial.top + dial.width * DIAL_ARC_BOTTOM
+                assertTrue("Chữ $scale, đồng hồ $index: hình cảnh báo đè vành", marks.min() >= arcBottom - 1)
+            }
+            assertEquals("Chữ $scale: đồng hồ CPU cỡ nhỏ có hình cảnh báo", 0, image.marksIn(dials[2]).size)
+            assertTrue("Chữ $scale: dòng dưới thiếu hình cảnh báo", image.marksIn(dials[3]).isNotEmpty())
+        }
+    }
+
+    /** Các hàng có nét chấm than của hình cảnh báo. */
+    private fun Bitmap.marksIn(place: Rect): List<Int> {
+        val color = Tokens.Performance.iconMark.toArgb()
+        return (place.top.toInt() until place.bottom.toInt()).filter { y ->
+            (place.left.toInt() until place.right.toInt()).any { x -> getPixel(x, y) == color }
+        }
     }
 
     @Test

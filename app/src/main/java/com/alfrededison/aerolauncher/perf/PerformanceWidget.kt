@@ -115,12 +115,14 @@ private class PerfText(private val density: Density) {
         shadow = shadow,
     )
     val note = name.copy(lineHeight = Tokens.Performance.shortLine)
+    val dialNameSmall = name.copy(color = Tokens.Palette.text, fontWeight = FontWeight.Medium)
     val value = AeroText.rowStrong.copy(lineHeight = Tokens.Performance.valueLine, shadow = shadow)
     val aside = AeroText.small.copy(color = Tokens.Palette.text, fontWeight = FontWeight.Normal, shadow = shadow)
     val row = AeroText.row.copy(lineHeight = Tokens.Performance.valueLine, shadow = shadow)
     val line = AeroText.small.copy(color = Tokens.Palette.text, shadow = shadow)
     val lineStrong = line.copy(fontWeight = FontWeight.SemiBold)
     val barName = line.copy(fontWeight = FontWeight.Medium)
+    val dialName = barName.copy(lineHeight = Tokens.Performance.labelLine)
     val big = AeroText.row.copy(
         fontSize = Tokens.Performance.bigNumber,
         lineHeight = Tokens.Performance.bigNumber,
@@ -190,7 +192,11 @@ private class PerfScope(
                 stringResource(R.string.perf_mbs, numbers.megabytes(reading.network?.up)),
             )
             Metric.Storage -> listOf(name, storage())
-            Metric.Battery -> listOfNotNull(name, reading.battery?.let { "${it.percent}%" })
+            Metric.Battery -> listOfNotNull(
+                name,
+                reading.battery?.let { "${it.percent}%" },
+                reading.battery?.fault?.let { stringResource(it.label) },
+            )
         }.joinToString()
     }
 
@@ -363,18 +369,35 @@ private fun PerfScope.Dials(size: Dp, number: Dp, designed: Dp, long: Boolean) {
 private fun PerfScope.GaugeButton(metric: Metric, percent: Int, signal: Signal, size: Dp, number: Dp, name: String, long: Boolean) {
     val style = remember(text, number) { text.dialNumber(number) }
     val sign = remember(text, number) { text.dialSign(number) }
+    // Cỡ nhỏ báo CPU bận ở dòng dưới, nên đồng hồ CPU không cần thêm hình
+    val mark = if (long || metric != Metric.Cpu) signal.mark else Tone.Normal
+    val alert = mark != Tone.Normal
+    val base = if (long) text.dialName else text.dialNameSmall
+    val room = if (alert) size - Tokens.Performance.markGap - Tokens.Performance.markSmall else size * DIAL_NAME_ROOM
+    // Tên dài mà phải thu quá nhỏ mới vừa thì dùng tên ngắn, hình cảnh báo vẫn còn
+    val short = stringResource(metric.label)
+    val shown = if (room / widthOf(name, base) >= MIN_NAME_SCALE) name else short
+    val scale = (room / widthOf(shown, base)).coerceAtMost(1f)
     Box(Modifier.opens(metric)) {
-        Dial(percent, signal.color, size, style, sign) { place ->
+        Dial(percent, signal.color, size, style, sign, below = alert) { place ->
             Name(
-                name,
-                signal.mark,
-                if (long) text.barName.copy(lineHeight = Tokens.Performance.labelLine) else text.name.copy(color = Tokens.Palette.text, fontWeight = FontWeight.Medium),
-                place.padding(bottom = if (long) Tokens.Performance.dialLabelBottom else Tokens.Performance.gapSmall),
+                shown,
+                mark,
+                if (scale < 1f) base.copy(fontSize = base.fontSize * scale, lineHeight = base.lineHeight * scale) else base,
+                when {
+                    alert -> place
+                    long -> place.padding(bottom = Tokens.Performance.dialLabelBottom)
+                    else -> place.padding(bottom = Tokens.Performance.gapSmall)
+                },
                 markFirst = true,
             )
         }
     }
 }
+
+/** Bề rộng dành cho tên trong chỗ hở của vành, so với cỡ đồng hồ. */
+private const val DIAL_NAME_ROOM = .42f
+private const val MIN_NAME_SCALE = .8f
 
 @Composable
 private fun PerfScope.Small() {
@@ -402,7 +425,7 @@ private fun PerfScope.BottomLine() {
     val warning = performance.cpuState.warning
     val heat = reading.heat
     when {
-        warning != null -> BottomNote(Metric.Cpu, Tone.Normal, stringResource(warning))
+        warning != null -> BottomNote(Metric.Cpu, cpuSignal.mark, stringResource(warning))
         gpu != null && performance.gpuBusy -> BottomNote(Metric.Gpu, gpuSignal.mark, stringResource(R.string.perf_gpu_busy))
         heat != null -> BottomNote(
             Metric.Heat,
@@ -421,7 +444,7 @@ private fun PerfScope.BottomNote(metric: Metric, tone: Tone, strong: String, res
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (tone != Tone.Normal) WarningMark(tone, Tokens.Performance.markMedium)
-        BasicText(strong, style = text.lineStrong, maxLines = 1)
+        BasicText(strong, Modifier.weight(1f, fill = false), style = text.lineStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
         // Không đủ chỗ thì bỏ hẳn, để GPU 35% không thành GPU 3
         if (rest != null && fits(tone, strong, rest)) BasicText(rest, style = text.line, maxLines = 1)
     }
@@ -440,7 +463,9 @@ private fun PerfScope.Tall() {
     // Cỡ chữ của máy lớn thì hai dòng số cao lên, đồng hồ nhường chỗ
     val lines = with(LocalDensity.current) { Tokens.Performance.labelLine.toDp() + Tokens.Performance.valueLine.toDp() * 2 }
     val high = size.height - Tokens.Performance.panePadding - Tokens.Performance.gapMedium - lines - Tokens.Performance.gapSmall * 5
-    val room = min(wide, high)
+    // Dưới vành phải đủ chỗ cho tên có cảnh báo, tính sẵn để đồng hồ không đổi cỡ khi máy bận
+    val caption = with(LocalDensity.current) { Tokens.Performance.labelLine.toDp() }
+    val room = min(min(wide, high), (high - caption) / DIAL_ARC_BOTTOM)
     val width = size.width - (Tokens.Performance.widgetSide + Tokens.Performance.barSmall) * 2
     // Chữ của máy lớn quá thì ba số dính nhau, bỏ mạng
     val columns = listOfNotNull(
@@ -609,7 +634,7 @@ private fun PerfScope.Chart() {
     val network = beforeNetwork >= heat
     val beforeGpu = width - widthOf(Metric.Gpu, SAMPLE_PERCENT)
     // Pin không đủ chỗ cạnh dung lượng thì lên cạnh nhiệt độ, nếu chỗ đó không có mạng
-    val beforeBattery = width - max(widthOf(stringResource(R.string.perf_battery), text.name), widthOf(SAMPLE_PERCENT, text.value))
+    val beforeBattery = width - widthOf(Metric.Battery, SAMPLE_PERCENT)
     val batteryBelow = first <= beforeBattery
     Column(
         Modifier.requiredSize(size).padding(
@@ -654,7 +679,7 @@ private fun PerfScope.BatteryFact(modifier: Modifier, room: Dp) {
     val percent = "${battery.percent}%"
     val watts = battery.watts?.let { stringResource(R.string.perf_watts, numbers.format(it, 1)) }
         ?.takeIf { widthOf(percent, text.value) + widthOf(" $it", text.aside) <= room }
-    Fact(Metric.Battery, percent, modifier, aside = watts)
+    Fact(Metric.Battery, percent, modifier, mark = reading.batterySignal.mark, aside = watts)
 }
 
 @Composable

@@ -85,8 +85,26 @@ class DevicePerfTest {
         assertEquals(72, reading.battery?.percent)
         assertEquals(3.6f, reading.battery?.volts)
         assertEquals(PowerSource.Battery, reading.battery?.source)
-        assertEquals(BatteryHealth.Good, reading.battery?.health)
+        assertNull("Không có sự cố thì không nói gì về pin", reading.battery?.fault)
         assertEquals(HeatLevel.Hot, reading.heat?.level)
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun `su co pin`() {
+        fun fault(health: Int): BatteryFault? {
+            context.sendStickyBroadcast(
+                Intent(Intent.ACTION_BATTERY_CHANGED)
+                    .putExtra(BatteryManager.EXTRA_LEVEL, 50)
+                    .putExtra(BatteryManager.EXTRA_SCALE, 50)
+                    .putExtra(BatteryManager.EXTRA_HEALTH, health),
+            )
+            return checkNotNull(read().battery).fault
+        }
+        assertEquals(BatteryFault.Hot, fault(BatteryManager.BATTERY_HEALTH_OVERHEAT))
+        assertEquals(BatteryFault.Cold, fault(BatteryManager.BATTERY_HEALTH_COLD))
+        assertEquals(BatteryFault.Broken, fault(BatteryManager.BATTERY_HEALTH_DEAD))
+        assertNull(fault(BatteryManager.BATTERY_HEALTH_UNKNOWN))
     }
 
     @Test

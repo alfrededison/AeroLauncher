@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -58,9 +59,31 @@ fun WarningMark(tone: Tone, size: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** Đồng hồ tròn hở dưới. Cỡ chữ theo cỡ đồng hồ, không theo cỡ chữ của máy, vì chỗ bên trong có hạn. */
+/** Mép dưới của vành đồng hồ, so với cỡ đồng hồ. Tên có cảnh báo dài hơn chỗ hở nên phải nằm từ đây trở xuống. */
+const val DIAL_ARC_BOTTOM = .85f
+
+/**
+ * Đồng hồ tròn hở dưới. Cỡ chữ theo cỡ đồng hồ, không theo cỡ chữ của máy, vì chỗ bên trong có hạn.
+ * [below] thì [caption] nằm hẳn dưới vành, không thì nằm trong chỗ hở.
+ */
 @Composable
-fun Dial(percent: Int, tone: Tone, size: Dp, number: TextStyle, sign: TextStyle, caption: @Composable (Modifier) -> Unit) {
+fun Dial(
+    percent: Int,
+    tone: Tone,
+    size: Dp,
+    number: TextStyle,
+    sign: TextStyle,
+    below: Boolean,
+    caption: @Composable (Modifier) -> Unit,
+) {
+    Box(contentAlignment = Alignment.TopCenter) {
+        DialFace(percent, tone, size, number, sign)
+        caption(if (below) Modifier.padding(top = size * DIAL_ARC_BOTTOM) else Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+@Composable
+private fun DialFace(percent: Int, tone: Tone, size: Dp, number: TextStyle, sign: TextStyle) {
     Box(
         Modifier.size(size).drawBehind {
             arc(Tokens.Performance.DIAL_SWEEP, Tokens.Performance.track)
@@ -74,7 +97,6 @@ fun Dial(percent: Int, tone: Tone, size: Dp, number: TextStyle, sign: TextStyle,
             style = number,
             maxLines = 1,
         )
-        caption(Modifier.align(Alignment.BottomCenter))
     }
 }
 

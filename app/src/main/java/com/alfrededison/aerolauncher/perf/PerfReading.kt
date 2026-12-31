@@ -48,7 +48,11 @@ data class Network(val down: Float?, val up: Float?, val received: Long, val sen
 /** [Plugged] là đang cắm nhưng không nạp, vì đã đầy hoặc máy giới hạn sạc. */
 enum class PowerSource { Battery, Charging, Plugged }
 
-enum class BatteryHealth { Good, Hot, Cold, Poor }
+/**
+ * Sự cố pin mà Android báo. Không có sự cố không có nghĩa là pin còn bền: Android không cho app biết
+ * độ chai, nên không được hiện là pin tốt.
+ */
+enum class BatteryFault { Hot, Cold, Broken }
 
 @Immutable
 data class Battery(
@@ -57,7 +61,7 @@ data class Battery(
     val volts: Float?,
     val milliAmps: Double?,
     val source: PowerSource,
-    val health: BatteryHealth?,
+    val fault: BatteryFault?,
 ) {
     /** Mức đang tiêu thụ. Khi cắm sạc thì dòng điện không phải mức dùng. */
     val watts get() = if (milliAmps != null && volts != null && source == PowerSource.Battery) milliAmps / 1000 * volts else null

@@ -269,7 +269,6 @@
     <string name="perf_plugged">plugged in, not charging</string>
     <string name="perf_voltage">Voltage</string>
     <string name="perf_current">Current</string>
-    <string name="perf_battery_health">Battery health</string>
     <string name="perf_battery_note">Some phones report current inaccurately.</string>
     <string name="perf_60s_ago">60 s ago</string>
     <string name="perf_now">Now</string>
@@ -287,10 +286,9 @@
     <string name="perf_gpu_note">On the desktop, GPU use is usually near 0. Staying busy here means an app is working in the background.</string>
     <string name="perf_gpu_show">Show on widget</string>
     <string name="perf_storage_used_of">used of %1$s GB</string>
-    <string name="perf_health_good">Good</string>
-    <string name="perf_health_hot">Too hot</string>
-    <string name="perf_health_cold">Too cold</string>
-    <string name="perf_health_poor">Needs a check</string>
+    <string name="perf_battery_hot">Battery too hot</string>
+    <string name="perf_battery_cold">Battery too cold</string>
+    <string name="perf_battery_broken">Have the battery checked</string>
     <string name="perf_metrics">Readings</string>
     <string name="perf_alert">Needs attention</string>
     <string name="perf_gb" translatable="false">%1$s GB</string>

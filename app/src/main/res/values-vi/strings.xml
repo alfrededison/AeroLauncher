@@ -257,7 +257,6 @@
     <string name="perf_plugged">đang cắm sạc, không nạp thêm</string>
     <string name="perf_voltage">Điện áp</string>
     <string name="perf_current">Dòng điện</string>
-    <string name="perf_battery_health">Tình trạng pin</string>
     <string name="perf_battery_note">Một số máy báo dòng điện không chính xác.</string>
     <string name="perf_60s_ago">60 giây trước</string>
     <string name="perf_now">Bây giờ</string>
@@ -275,10 +274,9 @@
     <string name="perf_gpu_note">Ở desktop, GPU thường gần 0%. Bận lâu lúc này nghĩa là có app đang chạy ngầm.</string>
     <string name="perf_gpu_show">Hiện trên widget</string>
     <string name="perf_storage_used_of">đã dùng trong %1$s GB</string>
-    <string name="perf_health_good">Tốt</string>
-    <string name="perf_health_hot">Quá nóng</string>
-    <string name="perf_health_cold">Quá lạnh</string>
-    <string name="perf_health_poor">Nên kiểm tra</string>
+    <string name="perf_battery_hot">Pin quá nóng</string>
+    <string name="perf_battery_cold">Pin quá lạnh</string>
+    <string name="perf_battery_broken">Nên kiểm tra pin</string>
     <string name="perf_metrics">Số đo</string>
     <string name="perf_alert">Cần chú ý</string>
 </resources>

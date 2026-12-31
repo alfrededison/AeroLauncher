@@ -52,7 +52,6 @@ import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.design.AeroText
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.model.LauncherModel
-import com.alfrededison.aerolauncher.perf.BatteryHealth
 import com.alfrededison.aerolauncher.perf.ChartLine
 import com.alfrededison.aerolauncher.perf.Core
 import com.alfrededison.aerolauncher.perf.CpuState
@@ -70,6 +69,7 @@ import com.alfrededison.aerolauncher.perf.PowerSource
 import com.alfrededison.aerolauncher.perf.Signal
 import com.alfrededison.aerolauncher.perf.Tone
 import com.alfrededison.aerolauncher.perf.WarningMark
+import com.alfrededison.aerolauncher.perf.batterySignal
 import com.alfrededison.aerolauncher.perf.cpuSignal
 import com.alfrededison.aerolauncher.perf.gpuSignal
 import com.alfrededison.aerolauncher.perf.label
@@ -113,7 +113,8 @@ private fun signalOf(metric: Metric, performance: Performance, reading: PerfRead
     Metric.Gpu -> performance.gpuSignal
     Metric.Ram -> reading.ramSignal
     Metric.Heat -> reading.heat?.let { Signal(it.level.tone) } ?: Signal.None
-    Metric.Network, Metric.Storage, Metric.Battery -> Signal.None
+    Metric.Battery -> reading.batterySignal
+    Metric.Network, Metric.Storage -> Signal.None
 }
 
 /** Bảng Hiệu năng: cột trái là các số đo, bên phải là chi tiết của số đang chọn. */
@@ -369,13 +370,6 @@ private const val MAX_CHART_TOP = 10_000
 @Composable
 private fun batteryDetail(reading: PerfReading, numbers: Numbers): Detail {
     val battery = checkNotNull(reading.battery)
-    val health = when (battery.health) {
-        BatteryHealth.Good -> R.string.perf_health_good
-        BatteryHealth.Hot -> R.string.perf_health_hot
-        BatteryHealth.Cold -> R.string.perf_health_cold
-        BatteryHealth.Poor -> R.string.perf_health_poor
-        null -> null
-    }
     return Detail(
         "${battery.percent}",
         "%",
@@ -384,13 +378,13 @@ private fun batteryDetail(reading: PerfReading, numbers: Numbers): Detail {
             PowerSource.Plugged -> stringResource(R.string.perf_plugged)
             PowerSource.Battery -> battery.watts?.let { stringResource(R.string.perf_power, numbers.format(it, 1)) }.orEmpty()
         },
+        battery.fault?.let { stringResource(it.label) },
         bar = battery.percent / 100f,
         facts = listOfNotNull(
             battery.volts?.let { stringResource(R.string.perf_voltage) to stringResource(R.string.perf_volts, numbers.format(it, 2)) },
             battery.milliAmps?.let {
                 stringResource(R.string.perf_current) to stringResource(R.string.perf_milliamps, numbers.format(it, 0))
             },
-            health?.let { stringResource(R.string.perf_battery_health) to stringResource(it) },
         ),
         note = stringResource(R.string.perf_battery_note),
     )
