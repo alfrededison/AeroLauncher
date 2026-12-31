@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import com.alfrededison.aerolauncher.BuildConfig
 import com.alfrededison.aerolauncher.R
 import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.data.IconStyle
@@ -510,7 +511,11 @@ private fun DesktopTab(model: LauncherModel) {
         // Nhiều trình quản lý file không nhận ra .json, nên cho chọn mọi loại rồi tự kiểm tra
         BarButton({ open.launch(arrayOf("*/*")) }) { BasicText(stringResource(R.string.desktop_restore), style = AeroText.button) }
     }
+    SectionTitle(R.string.desktop_version)
+    BasicText(versionText(BuildConfig.VERSION_NAME, BuildConfig.COMMIT_SHA), style = AeroText.row)
 }
+
+internal fun versionText(version: String, commit: String) = if (commit.isEmpty()) version else "$version ($commit)"
 
 private const val BACKUP_TYPE = "application/json"
 private const val BACKUP_NAME = "aerolauncher.json"

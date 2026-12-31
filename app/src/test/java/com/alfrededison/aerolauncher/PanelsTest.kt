@@ -31,6 +31,7 @@ import com.alfrededison.aerolauncher.model.Edge
 import com.alfrededison.aerolauncher.model.LauncherActions
 import com.alfrededison.aerolauncher.model.Panel
 import com.alfrededison.aerolauncher.model.label
+import com.alfrededison.aerolauncher.sheet.versionText
 import com.alfrededison.aerolauncher.widgets.WidgetRequest
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -77,12 +78,19 @@ class PanelsTest : AeroScreenBase() {
         assertTrue(model.settings.autoOpen)
 
         tab("Desktop").performClick()
+        compose.onNodeWithText(versionText(BuildConfig.VERSION_NAME, BuildConfig.COMMIT_SHA)).assertIsDisplayed()
         capture("17-cai-dat-desktop")
         compose.onNodeWithContentDescription("Hiện tên dưới icon").performClick()
         assertFalse(model.settings.showLabels)
         compose.onNodeWithContentDescription("Đóng").performClick()
         assertNull(model.panel)
         capture("08-taskbar-lon")
+    }
+
+    @Test
+    fun `phien ban kem ma commit`() {
+        assertEquals("1.4.1 (708d3e6)", versionText("1.4.1", "708d3e6"))
+        assertEquals("Build không có git thì chỉ hiện version", "1.4.1", versionText("1.4.1", ""))
     }
 
     @Test
