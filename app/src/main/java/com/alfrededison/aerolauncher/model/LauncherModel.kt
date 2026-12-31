@@ -22,6 +22,7 @@ import com.alfrededison.aerolauncher.apps.AppCatalog
 import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.apps.AppShortcut
 import com.alfrededison.aerolauncher.apps.PinnedShortcut
+import com.alfrededison.aerolauncher.apps.ShortcutTrouble
 import com.alfrededison.aerolauncher.apps.isNewApp
 import com.alfrededison.aerolauncher.badges.BadgeOwner
 import com.alfrededison.aerolauncher.badges.Badges
@@ -411,7 +412,12 @@ class LauncherModel(
                 if (catalog.launch(AppShortcut(content.key.owner, content.key.id, label), source)) {
                     app(content.key.owner)?.let { opened(it.key) }
                 } else {
-                    say(text(R.string.notice_cannot_open, label), markOf(content))
+                    val message = when (catalog.troubleWith(content.key)) {
+                        ShortcutTrouble.Gone -> R.string.notice_shortcut_gone
+                        ShortcutTrouble.Disabled -> R.string.notice_shortcut_disabled
+                        null -> R.string.notice_cannot_open
+                    }
+                    say(text(message, label), markOf(content))
                 }
             }
             is ItemContent.Widget -> Unit

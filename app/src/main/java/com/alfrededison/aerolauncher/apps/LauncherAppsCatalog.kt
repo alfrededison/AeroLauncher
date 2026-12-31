@@ -298,6 +298,17 @@ class LauncherAppsCatalog(
         launcherApps.startShortcut(shortcut.key.packageName, shortcut.id, source, null, user)
     }
 
+    override fun troubleWith(shortcut: ShortcutKey): ShortcutTrouble? {
+        val user = shortcut.owner.userHandle() ?: return null
+        val info = (pinnedInfos(shortcut.packageName, user) ?: return null).find { it.id == shortcut.id }
+        Log.w(TAG, "Lối tắt $shortcut: còn ghim=${info != null}, bật=${info?.isEnabled}, lý do tắt=${info?.disabledReason}")
+        return when {
+            info == null -> ShortcutTrouble.Gone
+            !info.isEnabled -> ShortcutTrouble.Disabled
+            else -> null
+        }
+    }
+
     private inline fun attempt(key: AppKey, action: (UserHandle) -> Unit): Boolean {
         val user = key.userHandle() ?: return false
         return try {

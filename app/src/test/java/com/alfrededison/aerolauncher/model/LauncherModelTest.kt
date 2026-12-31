@@ -243,6 +243,25 @@ class LauncherModelTest {
     }
 
     @Test
+    fun `loi tat khong mo duoc thi noi ro vi sao`() {
+        val model = model()
+        val key = Sample.shortcut("Chrome", "passwords")
+        assertTrue(model.addShortcut(key, "Mật khẩu"))
+        settle()
+        val item = model.layout.items.first { it.shortcut != null }
+        catalog.launchWorks = false
+
+        catalog.disabledShortcuts += key
+        model.open(item)
+        assertEquals("Lối tắt passwords đã bị tắt", model.notice!!.text)
+
+        catalog.pinnedShortcuts.value = emptyMap()
+        settle()
+        model.open(item)
+        assertEquals("Lối tắt Mật khẩu đã mất, hãy thêm lại", model.notice!!.text)
+    }
+
+    @Test
     fun `them loi tat khi chua do man hinh`() {
         val model = model(measure = false)
         assertTrue(model.addShortcut(Sample.shortcut("Chrome", "passwords"), "Mật khẩu"))

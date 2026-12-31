@@ -178,6 +178,8 @@
     <string name="notice_desktop_removed">Đã xóa desktop %1$s</string>
     <string name="notice_cannot_open">Không mở được %1$s</string>
     <string name="notice_shortcut_failed">Không thêm được lối tắt này</string>
+    <string name="notice_shortcut_gone">Lối tắt %1$s đã mất, hãy thêm lại</string>
+    <string name="notice_shortcut_disabled">Lối tắt %1$s đã bị tắt</string>
     <string name="notice_widget_failed">Không thêm được widget này</string>
     <string name="notice_widget_configure_failed">Không mở được phần chỉnh sửa của widget này</string>
     <string name="notice_widget_gone">App của widget này không còn trên máy</string>
