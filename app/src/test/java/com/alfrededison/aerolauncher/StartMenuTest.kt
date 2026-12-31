@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alfrededison.aerolauncher.data.LetterOrder
 import com.alfrededison.aerolauncher.layout.PinPlace
@@ -277,6 +278,28 @@ class StartMenuTest : AeroScreenBase() {
             assertEquals("Cỡ chữ $scale", normal.run { last() - first() } * scale, (large.last() - large.first()).toFloat(), 4f)
         }
         compose.onAllNodesWithText("Mới cài").assertCountEquals(0)
+    }
+
+    @Test
+    fun `ten app moi cai in dam, app cu thi khong`() {
+        now += 10_000
+        compose.runOnUiThread { catalog.apps.value = Sample.apps(mapOf("Techcombank" to now - 1)) }
+        start.performClick()
+        fun weight(app: String) = textLayout(app).layoutInput.style.fontWeight
+        assertEquals(FontWeight.SemiBold, weight("Techcombank"))
+        assertEquals(FontWeight.Normal, weight("Zalo"))
+    }
+
+    @Test
+    fun `khi tim van co chu Moi cai`() {
+        now += 10_000
+        compose.runOnUiThread { catalog.apps.value = Sample.apps(mapOf("Shopee" to now - 1)).onEach { it.icon = null } }
+        start.performClick()
+        compose.runOnUiThread { model.start.type("s") }
+        compose.waitForIdle()
+        val shot = capture("22j-tim-moi-cai")
+        assertTrue("App mới có chữ dưới tên", labelLines(shot, "Shopee").isNotEmpty())
+        assertTrue("App cũ không có", labelLines(shot, "Spotify").isEmpty())
     }
 
     private fun brightness(color: Int) = Color.red(color) + Color.green(color) + Color.blue(color)
