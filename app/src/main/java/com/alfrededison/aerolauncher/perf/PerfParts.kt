@@ -46,6 +46,7 @@ fun rememberNumbers(): Numbers {
 
 private val triangle = PathParser().parsePathString("M12 3.5l9.5 17h-19z").toPath()
 private val mark = PathParser().parsePathString("M12 9.5v5M12 17.6h.01").toPath()
+private val bolt = PathParser().parsePathString("M13.5 2.5L5.5 13.5h5L10 21.5l8.5-11.5h-5.5z").toPath()
 
 /** Hình tam giác cảnh báo. Chỉ để nhìn, lời cảnh báo nằm trong tên của nút bao ngoài. */
 @Composable
@@ -55,6 +56,17 @@ fun WarningMark(tone: Tone, size: Dp, modifier: Modifier = Modifier) {
             drawPath(triangle, tone.color, style = Fill)
             drawPath(triangle, tone.color, style = Stroke(2f, join = StrokeJoin.Round))
             drawPath(mark, Tokens.Performance.iconMark, style = Stroke(2.2f, cap = StrokeCap.Round))
+        }
+    }
+}
+
+/** Tia sét, báo đang sạc. Cùng màu với đường sạc trên biểu đồ. Lời báo cũng nằm trong tên của nút bao ngoài. */
+@Composable
+fun ChargeMark(size: Dp, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(size)) {
+        scale(this.size.width / Glyphs.VIEWPORT, pivot = Offset.Zero) {
+            drawPath(bolt, Tone.Warning.color, style = Fill)
+            drawPath(bolt, Tone.Warning.color, style = Stroke(1.5f, join = StrokeJoin.Round))
         }
     }
 }

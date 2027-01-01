@@ -678,22 +678,53 @@ class PerformanceScreenTest {
     }
 
     @Test
-    fun `widget ghi cong suat sac co dau cong`() {
+    fun `widget co tia set truoc cong suat sac`() {
         var source = PowerSource.Plugged
         show(listOf(widget(1, 0, 0, 4, 7))) {
             Sample.reading().copy(battery = Sample.reading().battery!!.copy(source = source, milliAmps = 4000.0))
         }
-        fun white(name: String) = capture(name).whiteIn(compose.onNodeWithContentDescription("Pin, 72%").fetchSemanticsNode().boundsInWindow)
-        val style = AeroText.small.copy(color = Tokens.Palette.text)
-        val without = white("52-widget-khong-sac")
+        /** Số điểm trắng của chữ và các cột có màu tia sét trong ô pin. */
+        fun look(name: String, spoken: String): Pair<Int, List<Int>> {
+            val image = capture(name)
+            val place = compose.onNodeWithContentDescription(spoken).fetchSemanticsNode().boundsInWindow
+            val color = Tone.Warning.color.toArgb()
+            val columns = (place.left.toInt() until place.right.toInt()).filter { x ->
+                (place.top.toInt() until place.bottom.toInt()).any { y -> image.getPixel(x, y) == color }
+            }
+            return image.whiteIn(place) to columns
+        }
+        val letters = whiteOf("14,4 W", AeroText.small.copy(color = Tokens.Palette.text))
+        val (plugged, none) = look("52-widget-khong-sac", "Pin, 72%")
+        assertEquals("Cắm mà không nạp thì không có tia sét", emptyList<Int>(), none)
         source = PowerSource.Battery
         wait(2)
-        val used = white("52-widget-dang-dung")
-        assertTrue("Thiếu số W: thêm ${used - without} điểm trắng", used - without > whiteOf("14,4 W", style) * .9)
+        val (used, still) = look("52-widget-dang-dung", "Pin, 72%")
+        assertTrue("Thiếu số W", used - plugged > letters * .9)
+        assertEquals("Đang dùng pin thì không có tia sét", emptyList<Int>(), still)
         source = PowerSource.Charging
         wait(2)
-        val charged = white("52-widget-sac")
-        assertTrue("Thiếu dấu cộng: thêm ${charged - used} điểm trắng", charged - used > whiteOf("+", style) * .5)
+        val (charged, bolt) = look("52-widget-sac", "Pin, 72%, đang sạc khoảng 14,4 W")
+        assertTrue("Thiếu số W", charged - plugged > letters * .9)
+        assertTrue("Thiếu tia sét", bolt.size > 5.dp())
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `tia set khong lam cat so tren widget hep`() {
+        show(listOf(widget(1, 0, 0, 3, 7), widget(2, 0, 7, 3, 4))) {
+            Sample.reading().copy(battery = Sample.reading().battery!!.copy(source = PowerSource.Charging, milliAmps = 4000.0))
+        }
+        for (scale in listOf(.85f, 1f, 1.15f, 1.3f, 1.5f)) {
+            fontScale = scale
+            wait(1)
+            val image = capture("53-widget-sac-hep-$scale")
+            val node = compose.onNodeWithContentDescription("Pin, 72%, đang sạc khoảng 14,4 W").fetchSemanticsNode().boundsInWindow
+            val seen = image.whiteIn(node)
+            val percent = whiteOf("72%")
+            val both = percent + whiteOf("14,4 W", AeroText.small.copy(color = Tokens.Palette.text))
+            // Hoặc đủ cả số W, hoặc bỏ hẳn
+            assertTrue("Chữ $scale: $seen / $percent / $both", seen > both * .9 || (seen > percent * .9 && seen < percent * 1.1))
+        }
     }
 
     /** Các hàng có nét chấm than của hình cảnh báo. */

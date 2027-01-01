@@ -641,6 +641,7 @@ object Tokens {
         val markMedium = 15.dp
         val markLarge = 17.dp
         val markGap = 5.dp
+        val chargeGap = 4.dp
         val chartPaddingX = 10.dp
         val chartPaddingY = 8.dp
         val chartSheetTop = 24.dp

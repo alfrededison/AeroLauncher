@@ -197,6 +197,7 @@ private class PerfScope(
             Metric.Battery -> listOfNotNull(
                 name,
                 reading.battery?.let { "${it.percent}%" },
+                reading.battery?.chargeWatts?.let { stringResource(R.string.perf_charging_power, numbers.format(it, 1)) },
                 reading.battery?.fault?.let { stringResource(it.label) },
             )
         }.joinToString()
@@ -293,6 +294,8 @@ private fun PerfScope.Fact(
     name: String = stringResource(metric.label),
     mark: Tone = Tone.Normal,
     aside: String? = null,
+    /** Có tia sét trước [aside]. */
+    charging: Boolean = false,
     extra: @Composable ColumnScope.() -> Unit = {},
 ) {
     Column(modifier.opens(metric), verticalArrangement = Arrangement.spacedBy(Tokens.Performance.gapSmall)) {
@@ -301,8 +304,14 @@ private fun PerfScope.Fact(
             // Lỡ thiếu chỗ thì phải thấy là bị cắt, để 100% không thành 10
             BasicText(value, Modifier.alignByBaseline(), style = text.value, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (aside != null) {
+                if (charging) {
+                    ChargeMark(
+                        Tokens.Performance.markSmall,
+                        Modifier.padding(start = Tokens.Performance.chargeGap).align(Alignment.CenterVertically),
+                    )
+                }
                 BasicText(
-                    " $aside",
+                    if (charging) aside else " $aside",
                     Modifier.weight(1f, fill = false).alignByBaseline(),
                     style = text.aside,
                     maxLines = 1,
@@ -677,15 +686,16 @@ private fun PerfScope.Chart() {
     }
 }
 
-/** Pin, kèm số watt nếu [room] đủ chỗ cho cả hai. Dấu cộng là đang nạp vào. */
+/** Pin, kèm số watt nếu [room] đủ chỗ cho cả hai. Có tia sét là đang nạp vào. */
 @Composable
 private fun PerfScope.BatteryFact(modifier: Modifier, room: Dp) {
     val battery = reading.battery ?: return
     val percent = "${battery.percent}%"
-    val power = battery.watts?.let { stringResource(R.string.perf_watts, numbers.format(it, 1)) }
-        ?: battery.chargeWatts?.let { stringResource(R.string.perf_watts_in, numbers.format(it, 1)) }
-    val watts = power?.takeIf { widthOf(percent, text.value) + widthOf(" $it", text.aside) <= room }
-    Fact(Metric.Battery, percent, modifier, mark = reading.batterySignal.mark, aside = watts)
+    val charging = battery.chargeWatts != null
+    val bolt = if (charging) Tokens.Performance.chargeGap + Tokens.Performance.markSmall else 0.dp
+    val watts = (battery.watts ?: battery.chargeWatts)?.let { stringResource(R.string.perf_watts, numbers.format(it, 1)) }
+        ?.takeIf { widthOf(percent, text.value) + bolt + widthOf(" $it", text.aside) <= room }
+    Fact(Metric.Battery, percent, modifier, mark = reading.batterySignal.mark, aside = watts, charging = charging)
 }
 
 @Composable
