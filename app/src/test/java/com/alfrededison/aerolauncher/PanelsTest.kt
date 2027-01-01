@@ -460,6 +460,8 @@ class PanelsTest : AeroScreenBase() {
             model.openDesktop(2)
             model.openWidgets()
         }
+        compose.onNodeWithText("Hiệu năng").assertIsDisplayed()
+        compose.onNodeWithText("Thời tiết").performClick()
         compose.onNodeWithText("3 × 1 ô").assertIsDisplayed()
         capture("11-them-widget")
         compose.onNodeWithText("Lịch").performClick()

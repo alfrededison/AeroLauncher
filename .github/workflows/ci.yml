@@ -13,8 +13,10 @@ on:
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'design/tokens.json'
+      - 'design/tokens-performance.json'
       - 'search/**'
       - 'layout/**'
+      - 'perf/**'
       - '.github/workflows/ci.yml'
   # Chạy tay từ tab Actions
   workflow_dispatch:
@@ -38,6 +40,7 @@ jobs:
         run: |
           node search/search.test.js
           node layout/arrange.test.js
+          node perf/overload.test.js
 
       - uses: actions/setup-java@v6
         with:

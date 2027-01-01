@@ -16,12 +16,16 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
+import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.glass.GlassStyle
 import com.alfrededison.aerolauncher.layout.Layout
 import kotlinx.coroutines.flow.first
 
 /** Nơi lưu xuống máy: bố cục và lịch sử mở app bằng Room, cài đặt bằng DataStore. */
-class LauncherStore(private val dao: LauncherDao, private val preferences: DataStore<Preferences>) {
+class LauncherStore(
+    private val dao: LauncherDao,
+    private val preferences: DataStore<Preferences>,
+) {
 
     constructor(context: Context) : this(
         Room.databaseBuilder(context, LauncherDatabase::class.java, "launcher.db").build().dao(),
@@ -105,6 +109,8 @@ private object Keys {
     val showLabels = booleanPreferencesKey("show_labels")
     val showBadges = booleanPreferencesKey("show_badges")
     val historyGrouping = stringPreferencesKey("history_grouping")
+    val perfRate = intPreferencesKey("perf_rate")
+    val perfGpu = booleanPreferencesKey("perf_gpu")
     val askedHome = booleanPreferencesKey("asked_home")
     val newAppsSince = longPreferencesKey("new_apps_since")
     val keepHistory = booleanPreferencesKey("keep_history")
@@ -135,6 +141,8 @@ private fun MutablePreferences.put(settings: Settings) {
     this[Keys.showLabels] = settings.showLabels
     this[Keys.showBadges] = settings.showBadges
     this[Keys.historyGrouping] = settings.historyGrouping.name
+    this[Keys.perfRate] = settings.perfRate
+    this[Keys.perfGpu] = settings.perfGpu
 }
 
 private fun Preferences.toSettings(): Settings {
@@ -164,6 +172,8 @@ private fun Preferences.toSettings(): Settings {
         showLabels = this[Keys.showLabels] ?: default.showLabels,
         showBadges = this[Keys.showBadges] ?: default.showBadges,
         historyGrouping = this[Keys.historyGrouping]?.let { enumOrNull(it) } ?: default.historyGrouping,
+        perfRate = this[Keys.perfRate]?.takeIf { it in Tokens.Performance.rates } ?: default.perfRate,
+        perfGpu = this[Keys.perfGpu] ?: default.perfGpu,
     )
 }
 

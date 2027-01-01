@@ -433,6 +433,8 @@ class StartMenuTest : AeroScreenBase() {
         compose.onNodeWithText("1 app selected").assertIsDisplayed()
         capture("21b-en-sap-xep")
         compose.runOnUiThread { model.openWidgets() }
+        compose.onNodeWithText("Performance").assertIsDisplayed()
+        compose.onNodeWithText("Thời tiết").performClick()
         compose.onNodeWithText("3 × 1 cells").assertIsDisplayed()
     }
 

@@ -217,4 +217,95 @@
     <string name="notice_backup_failed">Could not save the backup</string>
     <string name="notice_restored">Layout restored</string>
     <string name="notice_restore_failed">This file is not a layout backup</string>
+
+    <!-- Widget và bảng Hiệu năng -->
+    <string name="perf_title">Performance</string>
+    <string name="perf_compact">Performance, compact</string>
+    <string name="perf_chart">Performance with chart</string>
+    <string name="perf_cpu">CPU</string>
+    <string name="perf_ram">RAM</string>
+    <string name="perf_heat">Heat</string>
+    <string name="perf_network">Network</string>
+    <string name="perf_network_unit">Network, MB/s</string>
+    <string name="perf_storage">Storage</string>
+    <string name="perf_battery">Battery</string>
+    <string name="perf_cpu_busy">CPU busy</string>
+    <string name="perf_cpu_over">CPU overloaded</string>
+    <string name="perf_busy">Busy</string>
+    <string name="perf_over">Overloaded</string>
+    <string name="perf_normal">Normal</string>
+    <string name="perf_warm">Warm</string>
+    <string name="perf_hot">Hot</string>
+    <string name="perf_hot_long">Hot, slowing down</string>
+    <string name="perf_ram_low">RAM almost full</string>
+    <string name="perf_clock_60s">Clock speed, last 60 s</string>
+    <string name="perf_clock_average">clock speed, %1$s GHz average</string>
+    <string name="perf_state">State</string>
+    <string name="perf_cpu_note">Based on clock speed. Staying above 60%% for about %1$d seconds is busy, above 80%% is overloaded.</string>
+    <string name="perf_cores_small">%1$d small</string>
+    <string name="perf_cores_medium">%1$d mid</string>
+    <string name="perf_cores_big">%1$d big</string>
+    <string name="perf_used_of">used of %1$s GB</string>
+    <string name="perf_free">Free</string>
+    <string name="perf_low_mark">Warns below</string>
+    <string name="perf_ram_note">Android keeps apps in RAM so they reopen fast. High use does not always mean a slow phone.</string>
+    <string name="perf_battery_heat">battery temperature</string>
+    <string name="perf_throttle">Compared with throttling</string>
+    <string name="perf_limits">Phone state</string>
+    <string name="perf_limit_none">Not limited</string>
+    <string name="perf_limit_light">Slightly limited</string>
+    <string name="perf_limit_strong">Heavily limited</string>
+    <string name="perf_heat_note">The phone slows itself down when it gets too hot.</string>
+    <string name="perf_heat_note_hot">The phone is slowing down to cool off. Close the game or stop charging for a while.</string>
+    <string name="perf_net_sub">download, %1$s MB/s upload</string>
+    <string name="perf_download">Download</string>
+    <string name="perf_upload">Upload</string>
+    <string name="perf_received">Received since restart</string>
+    <string name="perf_sent">Sent since restart</string>
+    <string name="perf_net_note">All apps together, Wi-Fi and mobile data.</string>
+    <string name="perf_storage_note" formatted="false">Below 10% free, phones often get noticeably slower.</string>
+    <string name="perf_power">using about %1$s W</string>
+    <string name="perf_charging">charging</string>
+    <string name="perf_charging_power">charging at about %1$s W</string>
+    <string name="perf_plugged">plugged in, not charging</string>
+    <string name="perf_voltage">Voltage</string>
+    <string name="perf_current">Current</string>
+    <string name="perf_battery_note">Some phones report current inaccurately.</string>
+    <string name="perf_charging_note">Charging power is what goes into the battery, not the full output of the charger. Some phones report current inaccurately.</string>
+    <string name="perf_power_used">In use</string>
+    <string name="perf_power_charged">Charging</string>
+    <string name="perf_power_both_note">“In use” is the whole phone. “Charging” is what goes into the battery, not the full output of the charger. Some phones report current inaccurately.</string>
+    <string name="perf_power_note">The chart shows the power used by the whole phone while you are looking at AeroLauncher. Some phones report current inaccurately.</string>
+    <string name="perf_60s_ago">60 s ago</string>
+    <string name="perf_now">Now</string>
+    <string name="perf_ago">%1$d s ago: %2$s</string>
+    <string name="perf_rate">Update every</string>
+    <string name="perf_seconds">%1$d s</string>
+    <string name="perf_recent_apps">Recently opened</string>
+    <string name="perf_info">Info</string>
+    <string name="perf_info_note">AeroLauncher can’t stop other apps. Tap one, then Force stop in App info.</string>
+    <string name="perf_device_care">Device care</string>
+    <string name="perf_gpu">GPU</string>
+    <string name="perf_gpu_busy">GPU busy</string>
+    <string name="perf_gpu_odd">Unusually busy</string>
+    <string name="perf_gpu_sub">time GPU is busy</string>
+    <string name="perf_gpu_note">On the desktop, GPU use is usually near 0. Staying busy here means an app is working in the background.</string>
+    <string name="perf_gpu_show">Show on widget</string>
+    <string name="perf_storage_used_of">used of %1$s GB</string>
+    <string name="perf_battery_hot">Battery too hot</string>
+    <string name="perf_battery_cold">Battery too cold</string>
+    <string name="perf_battery_broken">Have the battery checked</string>
+    <string name="perf_metrics">Readings</string>
+    <string name="perf_alert">Needs attention</string>
+    <string name="perf_gb" translatable="false">%1$s GB</string>
+    <string name="perf_gb_of" translatable="false">%1$s / %2$s GB</string>
+    <string name="perf_mbs" translatable="false">%1$s MB/s</string>
+    <string name="perf_celsius" translatable="false">%1$s °C</string>
+    <string name="perf_degrees" translatable="false">%1$s°</string>
+    <string name="perf_watts" translatable="false">%1$s W</string>
+    <string name="perf_watts_in" translatable="false">+%1$s W</string>
+    <string name="perf_volts" translatable="false">%1$s V</string>
+    <string name="perf_milliamps" translatable="false">%1$s mA</string>
+    <string name="perf_down" translatable="false">↓ %1$s</string>
+    <string name="perf_speeds" translatable="false">↓ %1$s  ↑ %2$s</string>
 </resources>

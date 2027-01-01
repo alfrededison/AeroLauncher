@@ -63,6 +63,11 @@ interface AppCatalog {
 
     fun openInfo(key: AppKey)
 
+    /** Máy có app Chăm sóc thiết bị của Samsung không. */
+    val hasDeviceCare: Boolean
+
+    fun openDeviceCare()
+
     /** Rỗng khi launcher chưa được đặt làm mặc định, vì hệ thống chưa cho đọc. */
     suspend fun shortcuts(key: AppKey): List<AppShortcut>
 

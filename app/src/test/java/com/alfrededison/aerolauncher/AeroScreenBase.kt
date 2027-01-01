@@ -1,9 +1,5 @@
 package com.alfrededison.aerolauncher
 
-import android.graphics.Bitmap
-import android.os.Handler
-import android.os.Looper
-import android.view.PixelCopy
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -34,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.alfrededison.aerolauncher.history.NotificationHistory
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.model.Panel
+import com.alfrededison.aerolauncher.perf.Performance
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +59,8 @@ abstract class AeroScreenBase {
 
     protected val catalog = FakeCatalog()
     protected val widgets = FakeWidgets()
+    private val perf = FakePerf()
+    private val performance = Performance(perf)
     protected val badges = FakeBadges()
     protected var now = 0L
     protected var fontScale by mutableFloatStateOf(1f)
@@ -80,7 +79,7 @@ abstract class AeroScreenBase {
             store.saveUsages(Sample.usages(now))
         }
         history = NotificationHistory(Sample.historyDao(compose.activity), store, scope) { now }
-        model = LauncherModel(compose.activity, catalog, widgets, badges, history, store, scope) { now }
+        model = LauncherModel(compose.activity, catalog, widgets, badges, history, store, scope, performance) { now }
         compose.setContent {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) { AeroScreen(model, Dispatchers.Unconfined) }
@@ -182,23 +181,7 @@ abstract class AeroScreenBase {
         start.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, if (open) "Đang mở" else "Đang đóng"))
     }
 
-    protected fun capture(name: String): Bitmap {
-        compose.waitForIdle()
-        val view = compose.activity.window.decorView
-        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-        var result = -1
-        compose.runOnUiThread {
-            PixelCopy.request(compose.activity.window, bitmap, { result = it }, Handler(Looper.getMainLooper()))
-        }
-        compose.waitForIdle()
-        ShadowLooper.idleMainLooper()
-        assertEquals(PixelCopy.SUCCESS, result)
-        val directory = File("build/screenshots").apply { mkdirs() }
-        File(directory, "$name-api${android.os.Build.VERSION.SDK_INT}.png").outputStream().use {
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-        }
-        return bitmap
-    }
+    protected fun capture(name: String) = compose.capture(name)
 
     private companion object {
         const val DENSITY = 3f

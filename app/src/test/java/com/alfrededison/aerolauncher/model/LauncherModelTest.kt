@@ -9,14 +9,17 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import com.alfrededison.aerolauncher.FakeBadges
 import com.alfrededison.aerolauncher.FakeCatalog
+import com.alfrededison.aerolauncher.FakePerf
 import com.alfrededison.aerolauncher.FakeWidgets
 import com.alfrededison.aerolauncher.Sample
 import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.data.Backup
+import com.alfrededison.aerolauncher.data.LauncherStore
 import com.alfrededison.aerolauncher.data.Settings
 import com.alfrededison.aerolauncher.data.WallpaperChoice
 import com.alfrededison.aerolauncher.desktop.DesktopGeometry
+import com.alfrededison.aerolauncher.desktop.isWidgetReady
 import com.alfrededison.aerolauncher.history.HistoryDao
 import com.alfrededison.aerolauncher.history.NoteRow
 import com.alfrededison.aerolauncher.history.NotificationHistory
@@ -26,7 +29,10 @@ import com.alfrededison.aerolauncher.layout.ItemContent
 import com.alfrededison.aerolauncher.layout.Layout
 import com.alfrededison.aerolauncher.layout.PinPlace
 import com.alfrededison.aerolauncher.layout.ShortcutKey
+import com.alfrededison.aerolauncher.perf.Metric
+import com.alfrededison.aerolauncher.perf.Performance
 import com.alfrededison.aerolauncher.widgets.WidgetRequest
+import com.alfrededison.aerolauncher.widgets.isBuiltIn
 import java.io.File
 import java.time.Duration
 import java.util.concurrent.TimeUnit
@@ -62,6 +68,8 @@ class LauncherModelTest {
     private val store = Sample.store(context, files)
     private val catalog = FakeCatalog()
     private val widgets = FakeWidgets()
+    private val perf = FakePerf()
+    private val performance = Performance(perf)
     private var time = 1_000_000L
     private val geometry = DesktopGeometry(IntSize(412, 869), 42, 0, Density(1f))
 
@@ -185,12 +193,13 @@ class LauncherModelTest {
         saved: Layout? = Sample.layout,
         measure: Boolean = true,
         history: HistoryDao = Sample.historyDao(context),
+        store: LauncherStore = this.store,
     ): LauncherModel {
         runBlocking {
             if (saved != null) store.saveLayout(saved)
             store.saveUsages(Sample.usages(time))
         }
-        return LauncherModel(context, catalog, widgets, FakeBadges(), NotificationHistory(history, store, scope) { time }, store, scope) { time }.also {
+        return LauncherModel(context, catalog, widgets, FakeBadges(), NotificationHistory(history, store, scope) { time }, store, scope, performance) { time }.also {
             if (measure) it.measured(geometry)
             repeat(200) { _ -> if (!it.ready) settle() }
             assertTrue(it.ready)
@@ -880,6 +889,68 @@ class LauncherModelTest {
         assertEquals(78, model.layout.items.first { it.id == added.id }.widget?.appWidgetId)
         model.widgetBound(WidgetRequest(kind.key, 2, 3, itemId = 12345), 79)
         assertEquals("Ô đã bị gỡ trong lúc chờ", listOf(79), widgets.deleted)
+    }
+
+    /** Bảng thêm widget để launcher đứng đầu, rồi mới tới các app. */
+    private fun LauncherModel.builtInChoices() = runBlocking { widgets.owners(geometry.metrics) }.first().choices
+
+    @Test
+    fun `them widget Hieu nang khong qua buoc gan cua Android`() {
+        val model = model()
+        val choices = model.builtInChoices()
+        assertEquals(listOf(4 to 4, 2 to 3, 4 to 8), choices.map { it.width to it.height })
+        choices.forEach(model::requestWidget)
+        val added = model.layout.items.filter { it.widget?.provider?.isBuiltIn == true }
+        assertEquals(3, added.size)
+        assertTrue(added.all { it.widget?.appWidgetId == null && model.isWidgetReady(it) })
+        assertEquals("Hiệu năng", model.labelOf(added.first()))
+        assertTrue("Thêm xong thì vào chế độ sắp xếp", model.editing)
+
+        val small = added.first { it.cell.width == 2 }
+        model.desktop.jump(model.layout.desktops.size, model.layout.desktops.indexOfFirst { it.id == small.desktop })
+        model.resize(small, Edge.Bottom, columns = 0, halfRows = -5)
+        model.finishResize()
+        assertEquals("Nhỏ nhất là 2 cột, 2 nửa hàng", 2, model.layout.items.first { it.id == small.id }.cell.height)
+
+        model.remove(small.id)
+        waitMs(10_000)
+        assertTrue("Không có id nào để trả lại cho Android", widgets.deleted.isEmpty())
+    }
+
+    @Test
+    fun `khoi phuc va doc lai widget Hieu nang`() {
+        val model = model()
+        model.requestWidget(model.builtInChoices().first())
+        val item = model.layout.items.first { it.widget?.provider?.isBuiltIn == true }
+        val copy = model.backup()
+        model.remove(item.id)
+        model.restore(copy)
+        assertEquals(item, model.layout.items.first { it.id == item.id })
+        assertTrue(model.isWidgetReady(item))
+        waitMs(500)
+        assertEquals(item, runBlocking { store.layout() }!!.items.first { it.id == item.id })
+    }
+
+    @Test
+    fun `chi do khi co so dang hien`() {
+        val model = model()
+        assertFalse(model.showsPerformance)
+        model.requestWidget(model.builtInChoices().first())
+        assertTrue(model.showsPerformance)
+        model.desktop.jump(model.layout.desktops.size, 0)
+        assertFalse("Widget ở desktop khác", model.showsPerformance)
+        model.openPerformance(Metric.Ram)
+        assertTrue(model.showsPerformance)
+        model.closePanel()
+        assertFalse(model.showsPerformance)
+        model.previewingPerformance = true
+        assertTrue(model.showsPerformance)
+    }
+
+    @Test
+    fun `app vua mo trong bang Hieu nang`() {
+        // Chrome ghim trên taskbar vẫn có mặt, khác với phần vừa mở của taskbar
+        assertEquals(listOf("Google Maps", "Chrome", "Spotify"), model().lastOpened.map { it.label })
     }
 
     @Test

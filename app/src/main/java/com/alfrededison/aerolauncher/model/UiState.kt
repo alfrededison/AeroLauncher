@@ -21,6 +21,9 @@ sealed interface Panel {
 
     /** Lịch sử thông báo. Chỉ mở sau khi người dùng mở khóa. */
     data object History : Panel
+
+    /** Chi tiết từng số đo, xem [LauncherModel.metric]. */
+    data object Performance : Panel
 }
 
 enum class SettingsTab { Look, Taskbar, Search, Desktop }

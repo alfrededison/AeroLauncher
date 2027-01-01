@@ -80,6 +80,8 @@ class StorageTest {
             showLabels = false,
             showBadges = false,
             historyGrouping = HistoryGrouping.App,
+            perfRate = 3,
+            perfGpu = false,
         )
         store.saveSettings(settings)
         assertEquals(settings, store.settings())

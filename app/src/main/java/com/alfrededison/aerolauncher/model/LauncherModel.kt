@@ -55,9 +55,13 @@ import com.alfrededison.aerolauncher.layout.fitTo
 import com.alfrededison.aerolauncher.layout.frame
 import com.alfrededison.aerolauncher.layout.place
 import com.alfrededison.aerolauncher.wallpaper.OwnWallpaper
+import com.alfrededison.aerolauncher.perf.Metric
+import com.alfrededison.aerolauncher.perf.Performance
 import com.alfrededison.aerolauncher.widgets.WidgetChoice
 import com.alfrededison.aerolauncher.widgets.WidgetRequest
 import com.alfrededison.aerolauncher.widgets.Widgets
+import com.alfrededison.aerolauncher.widgets.WidgetsWithBuiltIn
+import com.alfrededison.aerolauncher.widgets.isBuiltIn
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -102,13 +106,16 @@ interface LauncherActions {
 class LauncherModel(
     private val context: Context,
     private val catalog: AppCatalog,
-    val widgets: Widgets,
+    appWidgets: Widgets,
     private val badges: Badges,
     val noteHistory: NotificationHistory,
     private val store: LauncherStore,
     private val scope: CoroutineScope,
+    val performance: Performance,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
+    /** Widget của các app và widget dựng sẵn. */
+    val widgets: Widgets = WidgetsWithBuiltIn(context, appWidgets)
     var actions: LauncherActions? = null
 
     var settings by mutableStateOf(Settings())
@@ -131,6 +138,13 @@ class LauncherModel(
     var panel by mutableStateOf<Panel?>(null)
         private set
     var settingsTab by mutableStateOf(SettingsTab.Look)
+
+    /** Mục đang xem trong bảng Hiệu năng. */
+    var metric by mutableStateOf(Metric.Cpu)
+
+    /** Bảng thêm widget đang hiện bản xem trước của widget Hiệu năng. */
+    var previewingPerformance by mutableStateOf(false)
+
     var overview by mutableStateOf(false)
         private set
     var editing by mutableStateOf(false)
@@ -203,6 +217,21 @@ class LauncherModel(
         if (!settings.highlightNew) return@derivedStateOf emptyList()
         apps.filter { isNewApp(it.firstInstallTime, packagesOpened[it.key.owner] ?: 0, newAppsSince, newAppsAt) }
             .sortedByDescending { it.firstInstallTime }
+    }
+
+    /** Các app vừa mở từ launcher để dừng bớt, gồm cả app ghim. */
+    val lastOpened: List<AppEntry> by derivedStateOf {
+        usages.values.filter { it.lastOpened > 0 && it.key.packageName != context.packageName }
+            .sortedByDescending { it.lastOpened }
+            .mapNotNull { app(it.key) }
+            .distinct()
+            .take(Tokens.Performance.RECENT_APPS)
+    }
+
+    /** Có số đo nào đang hiện không. Không có thì ngừng đo để đỡ tốn pin. */
+    val showsPerformance: Boolean by derivedStateOf {
+        val seen = if (overview) layout.items else layout.itemsOn(currentDesktop.id)
+        panel == Panel.Performance || previewingPerformance || seen.any { it.widget?.provider?.isBuiltIn == true }
     }
 
     /** Chưa đọc xong cài đặt thì chưa nạp hình nền, để không nháy qua hình mặc định. */
@@ -545,6 +574,18 @@ class LauncherModel(
         panel = Panel.Sort
     }
 
+    fun openPerformance(at: Metric) {
+        holdMenu = null
+        overview = false
+        stopEditing()
+        metric = at
+        panel = Panel.Performance
+    }
+
+    val hasDeviceCare get() = catalog.hasDeviceCare
+
+    fun openDeviceCare() = catalog.openDeviceCare()
+
     fun closePanel() {
         panel = null
         start.reset()
@@ -772,6 +813,10 @@ class LauncherModel(
     }
 
     fun requestWidget(choice: WidgetChoice) {
+        if (choice.provider.isBuiltIn) {
+            add(Cell(0, 0, choice.width, choice.height), ItemContent.Widget(choice.provider, null), choice.label)
+            return
+        }
         actions?.bindWidget(WidgetRequest(choice.provider, choice.width, choice.height, itemId = null))
     }
 
