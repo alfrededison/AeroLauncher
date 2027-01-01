@@ -717,6 +717,48 @@ class PerformanceScreenTest {
     @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
     fun `dong pin duoi hai dong ho tren man hinh hep`() = checkBatteryRow("hep")
 
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `pin 100 phan tram khong bi cat khi chu rat to`() = checkFullBattery("360", 2f)
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w320dp-h740dp-480dpi")
+    fun `pin 100 phan tram khong bi cat tren man hinh rat hep`() = checkFullBattery("320", 1.5f)
+
+    private fun checkFullBattery(file: String, scale: Float) {
+        fontScale = scale
+        val battery = Sample.reading().battery!!.copy(percent = 100, source = PowerSource.Plugged)
+        var reading = Sample.reading().copy(battery = battery)
+        show(listOf(widget(1, 0, 0, 4, 4))) { reading }
+        for ((fault, spoken) in listOf(null to "Pin, 100%", BatteryFault.Hot to "Pin, 100%, Pin quá nóng")) {
+            reading = reading.copy(battery = battery.copy(fault = fault))
+            wait(2)
+            val image = capture("55-pin-day-$file-$fault")
+            val place = compose.onNodeWithContentDescription(spoken).fetchSemanticsNode().boundsInWindow
+            val seen = image.whiteIn(place)
+            assertTrue("$fault: $seen / ${whiteOf("100%")}", seen > whiteOf("100%") * .9)
+        }
+    }
+
+    @Test
+    @Config(sdk = [33])
+    fun `sac tren 100 W van du chu W`() {
+        // Từ 100 W, số rộng hơn hẳn số mẫu
+        val battery = Sample.reading().battery!!.copy(source = PowerSource.Charging, milliAmps = 41_333.0)
+        show(listOf(widget(1, 0, 0, 4, 4))) { Sample.reading().copy(battery = battery) }
+        for (scale in listOf(1f, 1.15f, 1.3f)) {
+            fontScale = scale
+            wait(1)
+            val image = capture("56-sac-100-w-$scale")
+            val place = compose.onNodeWithContentDescription("Pin, 72%, đang sạc khoảng 148,8 W").fetchSemanticsNode().boundsInWindow
+            val percent = whiteOf("72%")
+            val both = percent + whiteOf("148,8 W", AeroText.small.copy(color = Tokens.Palette.text))
+            val seen = image.whiteIn(place)
+            // Hoặc đủ cả số W, hoặc bỏ hẳn
+            assertTrue("Chữ $scale: $seen / $percent / $both", seen > both * .95 || (scale > 1f && seen < percent * 1.1))
+        }
+    }
+
     /** Dòng pin nằm gọn trong widget 4 cột, phần trăm luôn đủ chữ, số W thì đủ hoặc bỏ hẳn. */
     private fun checkBatteryRow(file: String) {
         val idle = Sample.reading()

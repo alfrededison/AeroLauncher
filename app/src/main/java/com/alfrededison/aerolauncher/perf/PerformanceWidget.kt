@@ -613,7 +613,7 @@ private fun PerfScope.Wide() {
     }
 }
 
-/** Pin trên một dòng rộng [width]. Chật thì bỏ số watt, rồi tới thanh, còn phần trăm thì luôn hiện đủ. */
+/** Pin trên một dòng rộng [width]. Chật thì bỏ số watt, rồi tới thanh, rồi cắt bớt tên, còn phần trăm luôn hiện đủ. */
 @Composable
 private fun PerfScope.BatteryRow(width: Dp) {
     val battery = reading.battery ?: return
@@ -622,29 +622,28 @@ private fun PerfScope.BatteryRow(width: Dp) {
     val name = stringResource(R.string.perf_battery)
     val mark = if (signal.mark != Tone.Normal) Tokens.Performance.markGap + Tokens.Performance.markSmall else 0.dp
     val least = widthOf(name, text.name) + mark + gap + widthOf(SAMPLE_PERCENT, text.value)
-    val power = battery.watts ?: battery.chargeWatts
-    // Theo số mẫu để thanh không dài ngắn liên tục khi số watt đổi
+    // Chỗ còn lại sau khi có thanh ngắn nhất
+    val spare = width - least - gap - Tokens.Performance.gapLarge
+    val power = (battery.watts ?: battery.chargeWatts)?.let { stringResource(R.string.perf_watts, numbers.format(it, 1)) }
+    // Theo số mẫu để thanh không dài ngắn liên tục khi số watt đổi. Từ 100 W thì số dài hơn mẫu
     val bolt = if (battery.chargeWatts != null) Tokens.Performance.markSmall else 0.dp
-    val powerWidth = Tokens.Performance.chargeGap + bolt + widthOf(stringResource(R.string.perf_watts, SAMPLE_HEAT), text.aside)
-    val bar = gap + Tokens.Performance.gapLarge
-    val showPower = power != null && least + bar + powerWidth <= width
+    val sample = widthOf(stringResource(R.string.perf_watts, SAMPLE_HEAT), text.aside)
+    val powerWidth = Tokens.Performance.chargeGap + bolt + if (power != null) max(sample, widthOf(power, text.aside)) else sample
     Row(Modifier.width(width).opens(Metric.Battery), verticalAlignment = Alignment.CenterVertically) {
-        Name(name, signal.mark, text.name)
-        if (least + bar <= width) {
+        Name(name, signal.mark, text.name, if (spare >= 0.dp) Modifier else Modifier.weight(1f))
+        if (spare >= 0.dp) {
             PerfBar(
                 battery.percent / 100f,
                 signal.color,
                 Tokens.Performance.barSmall,
                 Modifier.padding(horizontal = gap).weight(1f),
             )
-        } else {
-            Spacer(Modifier.weight(1f))
         }
         BasicText("${battery.percent}%", style = text.value, maxLines = 1)
-        if (power != null && showPower) {
+        if (power != null && powerWidth <= spare) {
             Row(Modifier.width(powerWidth), Arrangement.End, Alignment.CenterVertically) {
                 if (battery.chargeWatts != null) ChargeMark(Tokens.Performance.markSmall)
-                BasicText(stringResource(R.string.perf_watts, numbers.format(power, 1)), style = text.aside, maxLines = 1)
+                BasicText(power, style = text.aside, maxLines = 1)
             }
         }
     }
