@@ -742,6 +742,58 @@ class PerformanceScreenTest {
 
     @Test
     @Config(sdk = [33])
+    fun `chu to gap doi thi bo bot chu khong cat`() = checkDoubleText("rong")
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `chu to gap doi thi bo bot chu khong cat tren man hinh hep`() = checkDoubleText("hep")
+
+    private fun checkDoubleText(file: String) {
+        show(listOf(widget(1, 0, 0, 4, 4), widget(2, 0, 4, 3, 4), widget(3, 0, 8, 2, 2)) + widget(4, 0, 0, 4, 7).copy(desktop = 20), seconds = 20) {
+            Sample.reading(gpu = 12)
+        }
+        // Chỉ các ô đang thấy, vì desktop bên cạnh cũng được vẽ sẵn
+        fun nodes(spoken: String) = compose.onAllNodesWithContentDescription(spoken).fetchSemanticsNodes().map { it.boundsInWindow }.filter { it.width > 0 }
+        val ring = Tokens.Performance.chartDotRingColor.toArgb()
+        fun Bitmap.hasChart(place: Rect) = (place.top.toInt() until place.bottom.toInt()).any { y ->
+            (place.left.toInt() until place.right.toInt()).any { x -> getPixel(x, y) == ring }
+        }
+
+        fontScale = 1.5f
+        wait(1)
+        capture("57-$file-dong-ho-1.5")
+        assertEquals("Cỡ 1.5 chưa phải bỏ gì", 3, nodes("GPU, 12%").size)
+        assertEquals(2, nodes("Bộ nhớ, 118 / 247 GB").size)
+        fontScale = 2f
+        wait(1)
+        capture("57-$file-dong-ho-2.0")
+        val (wideCpu, tallCpu, barsCpu) = nodes("CPU, 44%")
+        assertEquals("Cỡ 2x2 bỏ GPU", 2, nodes("GPU, 12%").size)
+        val barsRam = nodes("RAM, 54%")[2]
+        assertTrue("Cỡ 2x2 bị cắt", barsRam.height >= barsCpu.height && barsRam.bottom <= barsCpu.top + 104.dp())
+        assertTrue("Đồng hồ cỡ 3x4 nhỏ quá: ${tallCpu.width}", tallCpu.width >= Tokens.Performance.dialMin.value.toInt().dp())
+        val storage = nodes("Bộ nhớ, 118 / 247 GB").single()
+        val heat = nodes("Nhiệt, 26,5 °C, Bình thường").first()
+        // Cột bên phải nằm giữa widget cao 4 nửa hàng, nên trên và dưới còn trống bằng nhau
+        val free = 4 * 52.dp() - (storage.bottom - heat.top)
+        assertTrue("Cột bên phải cỡ 4x4 chạm mép: $free", free >= 16.dp())
+        assertTrue(wideCpu.bottom < storage.bottom)
+
+        compose.runOnUiThread { model.desktop.jump(2, 1) }
+        fontScale = 1.5f
+        wait(1)
+        assertTrue("Cỡ 1.5 còn biểu đồ", capture("57-$file-bieu-do-1.5").hasChart(nodes("CPU, 44%").last()))
+        fontScale = 2f
+        wait(1)
+        val image = capture("57-$file-bieu-do-2.0")
+        assertFalse("Biểu đồ bị ép dẹt", image.hasChart(nodes("CPU, 44%").last()))
+        val ram = image.whiteIn(nodes("RAM, 54%").last())
+        val whole = listOf("6,4 / 11,8 GB", "6,4 GB").map { whiteOf(it) }
+        assertTrue("RAM bị cắt: $ram / $whole", whole.any { ram > it * .95 && ram < it * 1.05 })
+    }
+
+    @Test
+    @Config(sdk = [33])
     fun `sac tren 100 W van du chu W`() {
         // Từ 100 W, số rộng hơn hẳn số mẫu
         val battery = Sample.reading().battery!!.copy(source = PowerSource.Charging, milliAmps = 41_333.0)

@@ -556,6 +556,7 @@ object Tokens {
         val dialSmall = 80.dp
         val dialTall = 96.dp
         val dialWide = 112.dp
+        val dialMin = 56.dp
         val dialSmallNumber = 22.dp
         val dialTallNumber = 26.dp
         val dialWideNumber = 30.dp
@@ -573,6 +574,7 @@ object Tokens {
         val chartDotRing = 2.dp
         val chartDotRingColor = Color(0xFF16274A)
         val chartRadius = 6.dp
+        val chartMin = 32.dp
         val chartDash = listOf(5.dp, 4.dp)
 
         val sheetHeight = 540.dp
