@@ -824,6 +824,46 @@ class PerformanceScreenTest {
     }
 
     @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `may 1 TB van con ten CPU va RAM, co chu khong doi`() {
+        val terabyte = Space(612_000_000_000, 1_000_000_000_000)
+        for ((storage, text) in listOf(Sample.reading().storage to "118 GB", terabyte to "612 GB")) {
+            var reading = Sample.reading(cpu = 9).copy(storage = storage)
+            if (storage == terabyte) perf.next = { reading } else show(listOf(widget(1, 0, 0, 4, 4))) { reading }
+            fontScale = 2f
+            val names = listOf(9 to 6.4, 98 to 11.0, 100 to 11.8).map { (cpu, ram) ->
+                reading = Sample.reading(cpu = cpu, ramUsed = ram).copy(storage = storage)
+                wait(9)
+                val image = capture("60-ten-${storage.total / 1_000_000_000}-$cpu")
+                val disk = compose.onNodeWithContentDescription("Bộ nhớ, ", substring = true).fetchSemanticsNode().boundsInWindow
+                val value = whiteOf(text)
+                assertTrue("Dung lượng", image.whiteIn(disk).let { it > value * .95 && it < value * 1.05 })
+                listOf("CPU, " to "$cpu%", "RAM, " to "${reading.ram.percent}%").map { (metric, percent) ->
+                    val row = compose.onNodeWithContentDescription(metric, substring = true).fetchSemanticsNode().boundsInWindow
+                    val seen = image.whiteIn(row)
+                    assertTrue("$percent: $seen", seen > whiteOf(percent) * .95)
+                    image.nameIn(row)
+                }
+            }
+            // Chữ CPU và RAM cao bằng nhau, và không đổi khi số đổi hay có cảnh báo
+            val heights = names.flatten().map { it.height }
+            assertTrue("Cỡ tên đổi: $heights", heights.max() - heights.min() <= 2f)
+            assertTrue("Tên nhỏ quá: $heights", heights.min() > 14.dp())
+            for (at in 0..1) assertTrue("Tên bị cắt: $names", names.map { it[at].width }.let { it.max() - it.min() <= 2f && it.min() > 20.dp() })
+        }
+    }
+
+    /** Khung của chữ sáng đầu tiên trong [row], tới khoảng trống rộng 5 dp. */
+    private fun Bitmap.nameIn(row: Rect): Rect {
+        fun bright(x: Int, y: Int) = getPixel(x, y).let { Color.red(it) > 205 && Color.green(it) > 205 && Color.blue(it) > 215 }
+        val lines = row.top.toInt() until row.bottom.toInt()
+        val columns = (row.left.toInt() until row.right.toInt()).filter { x -> lines.any { bright(x, it) } }
+        val end = columns.zipWithNext().firstOrNull { (a, b) -> b - a > 5.dp() }?.first ?: columns.last()
+        val tall = lines.filter { y -> (columns.first()..end).any { bright(it, y) } }
+        return Rect(columns.first().toFloat(), tall.first().toFloat(), end + 1f, tall.last() + 1f)
+    }
+
+    @Test
     @Config(sdk = [33])
     fun `tong RAM va muc nhiet hien du hoac an han`() = checkAsides("rong")
 

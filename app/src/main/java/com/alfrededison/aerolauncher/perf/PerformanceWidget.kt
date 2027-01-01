@@ -208,6 +208,9 @@ private class PerfScope(
     fun storage() = stringResource(R.string.perf_gb_of, numbers.gb(reading.storage.used, 0), numbers.gb(reading.storage.total, 0))
 
     @Composable
+    fun storageUsed() = stringResource(R.string.perf_gb, numbers.gb(reading.storage.used, 0))
+
+    @Composable
     fun Modifier.opens(metric: Metric): Modifier {
         val spoken = spoken(metric)
         val open by rememberUpdatedState(onOpen)
@@ -597,6 +600,8 @@ private fun PerfScope.Wide() {
     val high = size.height - Tokens.Performance.gapMedium * 3 - lines
     val room = min((size.width - sides - facts) / 2, high / DIAL_ARC_BOTTOM)
     val dial = min(Tokens.Performance.dialWide, room)
+    // Đồng hồ nhỏ tới mức khó đọc thì thay bằng chữ
+    val rows = if (dial < Tokens.Performance.dialMin) textRows(dial * 2 + Tokens.Performance.gap, size.width - sides + Tokens.Performance.gap, network) else null
     Row(
         Modifier.requiredSize(size).padding(start = Tokens.Performance.dialsSide, end = Tokens.Performance.widgetSide),
         horizontalArrangement = Arrangement.spacedBy(Tokens.Performance.gapLarge),
@@ -606,17 +611,15 @@ private fun PerfScope.Wide() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Tokens.Performance.gapMedium),
         ) {
-            val width = dial * 2 + Tokens.Performance.gap
-            if (dial >= Tokens.Performance.dialMin) {
+            if (rows == null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Performance.gap)) {
                     Dials(dial, Tokens.Performance.dialWideNumber, Tokens.Performance.dialWide, long = true)
                 }
-                BatteryRow(width - Tokens.Performance.barSmall * 2)
+                BatteryRow(dial * 2 + Tokens.Performance.gap - Tokens.Performance.barSmall * 2)
             } else {
-                // Đồng hồ nhỏ tới mức khó đọc thì thay bằng chữ
-                reading.cpu?.let { ShareRow(Metric.Cpu, it.percent, cpuSignal, width) }
-                ShareRow(Metric.Ram, reading.ram.percent, ramSignal, width)
-                BatteryRow(width)
+                reading.cpu?.let { ShareRow(Metric.Cpu, it.percent, cpuSignal, rows.width, rows.scale) }
+                ShareRow(Metric.Ram, reading.ram.percent, ramSignal, rows.width, rows.scale)
+                reading.battery?.let { ShareRow(Metric.Battery, it.percent, reading.batterySignal, rows.width, rows.batteryScale) }
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
@@ -624,8 +627,8 @@ private fun PerfScope.Wide() {
                 HeatFact(heat) { if (note) BasicText(stringResource(heat.level.label), style = text.note, maxLines = 1) }
             }
             if (network) reading.network?.let { NetworkFact(it) }
-            gpu?.let { GpuRow(it, bars) }
-            Fact(Metric.Storage, storage(), Modifier.fillMaxWidth()) {
+            gpu?.let { GpuRow(it, bars, rows?.gpuScale ?: 1f) }
+            Fact(Metric.Storage, if (rows?.total == false) storageUsed() else storage(), Modifier.fillMaxWidth()) {
                 if (bars) {
                     PerfBar(
                         reading.storage.share,
@@ -639,20 +642,51 @@ private fun PerfScope.Wide() {
     }
 }
 
-/** Tên và phần trăm trên một dòng rộng [width]. Chật thì thu nhỏ tên, còn phần trăm và hình cảnh báo luôn hiện đủ. */
+/**
+ * Ba dòng chữ thay cho đồng hồ, rộng [width]. CPU và RAM chung cỡ chữ [scale], GPU ở cột bên kia theo [gpuScale].
+ * [total] là dung lượng còn ghi cả tổng.
+ */
+private class TextRows(val width: Dp, val scale: Float, val batteryScale: Float, val gpuScale: Float, val total: Boolean)
+
+/** [width] là chỗ khi dung lượng ghi cả tổng, [all] là chỗ cho cả hai cột. Tên phải thu nhỏ nhiều thì dung lượng bỏ tổng để nhường. */
 @Composable
-private fun PerfScope.ShareRow(metric: Metric, percent: Int, signal: Signal, width: Dp) {
-    val name = stringResource(metric.label)
-    val mark = if (signal.mark != Tone.Normal) Tokens.Performance.markGap + Tokens.Performance.markSmall else 0.dp
-    val room = width - mark - Tokens.Performance.markGap - widthOf("$percent%", text.value)
-    val scale = (room / widthOf(name, text.name)).coerceIn(MIN_ROW_NAME_SCALE, 1f)
+private fun PerfScope.textRows(width: Dp, all: Dp, network: Boolean): TextRows {
+    val names = max(widthOf(stringResource(R.string.perf_cpu), text.name), widthOf(stringResource(R.string.perf_ram), text.name))
+    val battery = widthOf(stringResource(R.string.perf_battery), text.name)
+    val graphics = widthOf(stringResource(R.string.perf_gpu), text.name)
+    val percent = Tokens.Performance.markGap + widthOf(SAMPLE_PERCENT, text.value)
+    // Chừa sẵn chỗ cho hình cảnh báo, để tên không đổi cỡ khi máy bận
+    val mark = Tokens.Performance.markGap + Tokens.Performance.markSmall
+    val batteryMark = if (reading.batterySignal.mark != Tone.Normal) mark else 0.dp
+    fun rows(width: Dp, total: Boolean): TextRows {
+        val scale = ((width - percent - mark) / names).coerceAtMost(1f)
+        val batteryScale = ((width - percent - batteryMark) / battery).coerceAtMost(scale)
+        return TextRows(width, scale, batteryScale, (all - width - percent - mark) / graphics, total)
+    }
+
+    val whole = rows(width, total = true)
+    if ((if (reading.battery != null) whole.batteryScale else whole.scale) >= MIN_NAME_SCALE) return whole
+    val facts = listOfNotNull(
+        widthOf(storageUsed(), text.value),
+        networkWidth().takeIf { network },
+        reading.heat?.let { widthOf(Metric.Heat, stringResource(R.string.perf_celsius, SAMPLE_HEAT)) },
+        // GPU thu nhỏ tên được, nên không lấy quá nửa chỗ của CPU và RAM
+        gpu?.let { min(graphics + mark + percent, all / 2) },
+    ).max() + Tokens.Performance.gapSmall
+    val need = percent + max(names + mark, if (reading.battery != null) battery + batteryMark else 0.dp)
+    return rows(max(width, min(all - facts, need)), total = false)
+}
+
+/** Tên và phần trăm trên một dòng rộng [width]. Tên thu nhỏ theo [scale]. */
+@Composable
+private fun PerfScope.ShareRow(metric: Metric, percent: Int, signal: Signal, width: Dp, scale: Float) {
     Row(Modifier.width(width).opens(metric), verticalAlignment = Alignment.CenterVertically) {
-        Name(name, signal.mark, if (scale < 1f) text.name.copy(fontSize = text.name.fontSize * scale) else text.name, Modifier.weight(1f))
+        Name(stringResource(metric.label), signal.mark, text.name.scaled(scale), Modifier.weight(1f))
         BasicText("$percent%", style = text.value, maxLines = 1)
     }
 }
 
-private const val MIN_ROW_NAME_SCALE = .5f
+private fun TextStyle.scaled(scale: Float) = copy(fontSize = fontSize * scale.coerceIn(.5f, 1f))
 
 /** Pin trên một dòng rộng [width]. Chật thì bỏ số watt, rồi tới thanh. */
 @Composable
@@ -666,7 +700,8 @@ private fun PerfScope.BatteryRow(width: Dp) {
     // Chỗ còn lại sau khi có thanh ngắn nhất
     val spare = width - least - gap - Tokens.Performance.gapLarge
     if (spare < 0.dp) {
-        ShareRow(Metric.Battery, battery.percent, signal, width)
+        val room = width - mark - Tokens.Performance.markGap - widthOf(SAMPLE_PERCENT, text.value)
+        ShareRow(Metric.Battery, battery.percent, signal, width, room / widthOf(name, text.name))
         return
     }
     val power = (battery.watts ?: battery.chargeWatts)?.let { stringResource(R.string.perf_watts, numbers.format(it, 1)) }
@@ -707,12 +742,12 @@ private fun PerfScope.factsGap(note: Boolean, network: Boolean, bars: Boolean = 
     (size.height - heights.fold(0.dp, Dp::plus)) / (heights.size + 1)
 }
 
-/** Tên và số chung một dòng, [bar] là có thanh ở dưới. */
+/** Tên và số chung một dòng, [bar] là có thanh ở dưới. Tên thu nhỏ theo [scale]. */
 @Composable
-private fun PerfScope.GpuRow(percent: Int, bar: Boolean) {
+private fun PerfScope.GpuRow(percent: Int, bar: Boolean, scale: Float) {
     Column(Modifier.fillMaxWidth().opens(Metric.Gpu), verticalArrangement = Arrangement.spacedBy(Tokens.Performance.gapSmall)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Name(stringResource(R.string.perf_gpu), gpuSignal.mark, text.name, Modifier.weight(1f))
+            Name(stringResource(R.string.perf_gpu), gpuSignal.mark, text.name.scaled(scale), Modifier.weight(1f))
             BasicText("$percent%", style = text.value, maxLines = 1)
         }
         if (bar) PerfBar(percent / 100f, gpuSignal.color, Tokens.Performance.barSmall, Modifier.fillMaxWidth())
