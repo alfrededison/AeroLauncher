@@ -556,7 +556,7 @@ object Tokens {
         val dialSmall = 80.dp
         val dialTall = 96.dp
         val dialWide = 112.dp
-        val dialMin = 56.dp
+        val dialMin = 64.dp
         val dialSmallNumber = 22.dp
         val dialTallNumber = 26.dp
         val dialWideNumber = 30.dp

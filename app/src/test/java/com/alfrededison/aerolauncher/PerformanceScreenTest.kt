@@ -793,6 +793,75 @@ class PerformanceScreenTest {
     }
 
     @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `dong ho qua nho thi hien CPU va RAM bang chu`() {
+        var reading = Sample.reading()
+        show(listOf(widget(1, 0, 0, 4, 4))) { reading }
+        fontScale = 1.5f
+        wait(1)
+        capture("59-dong-ho-1.5")
+        fun place(metric: String) = compose.onNodeWithContentDescription(metric, substring = true).fetchSemanticsNode().boundsInWindow
+        assertTrue("Cỡ 1.5 còn đồng hồ", place("CPU, ").right < place("RAM, ").left)
+        fontScale = 2f
+        for ((kind, next) in listOf(
+            "thuong" to reading,
+            "ban" to Sample.reading(cpu = 98, ramUsed = 11.0),
+            "day" to Sample.reading(cpu = 100, ramUsed = 11.8),
+        )) {
+            reading = next
+            wait(9)
+            val image = capture("59-chu-2.0-$kind")
+            val cpu = place("CPU, ")
+            val ram = place("RAM, ")
+            assertEquals("CPU và RAM thẳng lề", cpu.left to cpu.right, ram.left to ram.right)
+            assertTrue("Đè lên nhau", cpu.bottom <= ram.top && ram.bottom <= place("Pin, ").top)
+            for ((spot, percent) in listOf(cpu to reading.cpu!!.percent, ram to reading.ram.percent)) {
+                val seen = image.whiteIn(spot)
+                val letters = whiteOf("$percent%")
+                assertTrue("$kind: $seen / $letters", seen > letters * .95 && seen < letters * 1.05)
+            }
+        }
+    }
+
+    @Test
+    @Config(sdk = [33])
+    fun `tong RAM va muc nhiet hien du hoac an han`() = checkAsides("rong")
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `tong RAM va muc nhiet hien du hoac an han tren man hinh hep`() = checkAsides("hep")
+
+    private fun checkAsides(file: String) {
+        var used = 6.4
+        show(listOf(widget(1, 0, 0, 4, 7))) { Sample.reading(ramUsed = used) }
+        fun Bitmap.white(spoken: String) =
+            whiteIn(compose.onNodeWithContentDescription(spoken, substring = true).fetchSemanticsNode().boundsInWindow)
+        val wrong = mutableListOf<String>()
+        for (scale in listOf(.85f, 1f, 1.15f, 1.3f, 1.5f, 2f)) {
+            fontScale = scale
+            // 1,1 là số hẹp nhất, 4,4 là số rộng nhất
+            val totals = listOf(1.1 to "1,1", 6.4 to "6,4", 4.4 to "4,4").map { (gb, number) ->
+                used = gb
+                wait(2)
+                val image = capture("58-$file-$scale-$number")
+                val seen = image.white("RAM, ")
+                val short = whiteOf("$number GB")
+                val long = whiteOf("$number / 11,8 GB")
+                if (listOf(short, long).none { seen > it * .95 && seen < it * 1.05 }) wrong += "RAM $number, chữ $scale: $seen / $short / $long"
+                val heat = image.white("Nhiệt, ")
+                val degrees = whiteOf("26,5 °C")
+                val whole = degrees + whiteOf("Bình thường", AeroText.small.copy(color = Tokens.Palette.text))
+                if (listOf(degrees, whole).none { heat > it * .95 && heat < it * 1.05 }) wrong += "Nhiệt, chữ $scale: $heat / $degrees / $whole"
+                if (scale <= 1f && heat < whole * .95) wrong += "Nhiệt, chữ $scale: thiếu mức nhiệt"
+                seen > (short + long) / 2
+            }
+            if (totals.distinct().size > 1) wrong += "Tổng RAM lúc hiện lúc ẩn, chữ $scale: $totals"
+            if (scale <= 1.5f && false in totals) wrong += "Thiếu tổng RAM, chữ $scale"
+        }
+        assertEquals(emptyList<String>(), wrong)
+    }
+
+    @Test
     @Config(sdk = [33])
     fun `sac tren 100 W van du chu W`() {
         // Từ 100 W, số rộng hơn hẳn số mẫu
