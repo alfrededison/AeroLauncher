@@ -67,6 +67,7 @@ import com.alfrededison.aerolauncher.perf.PowerSource
 import com.alfrededison.aerolauncher.perf.Space
 import com.alfrededison.aerolauncher.perf.Tone
 import com.alfrededison.aerolauncher.perf.plotsOf
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.sin
 import kotlinx.coroutines.CoroutineScope
@@ -706,6 +707,50 @@ class PerformanceScreenTest {
         val (charged, bolt) = look("52-widget-sac", "Pin, 72%, đang sạc khoảng 14,4 W")
         assertTrue("Thiếu số W", charged - plugged > letters * .9)
         assertTrue("Thiếu tia sét", bolt.size > 5.dp())
+    }
+
+    @Test
+    @Config(sdk = [33])
+    fun `dong pin duoi hai dong ho`() = checkBatteryRow("rong")
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `dong pin duoi hai dong ho tren man hinh hep`() = checkBatteryRow("hep")
+
+    /** Dòng pin nằm gọn trong widget 4 cột, phần trăm luôn đủ chữ, số W thì đủ hoặc bỏ hẳn. */
+    private fun checkBatteryRow(file: String) {
+        val idle = Sample.reading()
+        val charging = idle.battery!!.copy(source = PowerSource.Charging, milliAmps = 4000.0)
+        var reading = idle
+        show(listOf(widget(1, 0, 0, 4, 4))) { reading }
+        val cut = mutableListOf<String>()
+        val small = AeroText.small.copy(color = Tokens.Palette.text)
+        for ((kind, next, spoken) in listOf(
+            Triple("dung", idle, "Pin, 72%"),
+            Triple("sac", idle.copy(battery = charging), "Pin, 72%, đang sạc khoảng 14,4 W"),
+            Triple("nong", Sample.reading(cpu = 98, ramUsed = 11.0).copy(battery = charging.copy(fault = BatteryFault.Hot)), "Pin, 72%, đang sạc khoảng 14,4 W, Pin quá nóng"),
+        )) {
+            reading = next
+            wait(8)
+            for (scale in listOf(.85f, 1f, 1.15f, 1.3f, 1.5f)) {
+                fontScale = scale
+                wait(1)
+                val image = capture("54-$file-$kind-$scale")
+                val node = compose.onNodeWithContentDescription(spoken).fetchSemanticsNode()
+                val place = node.boundsInWindow
+                val percent = whiteOf("72%")
+                val watts = whiteOf(if (kind == "dung") "${"%.1f".format(Locale.forLanguageTag("vi"), idle.battery!!.watts)} W" else "14,4 W", small)
+                val seen = image.whiteIn(place)
+                val whole = seen > (percent + watts) * .9
+                if (!whole && (seen < percent * .9 || seen > percent * 1.15)) cut += "$kind, chữ $scale: $seen / $percent + $watts"
+                if (scale <= 1f && !whole) cut += "$kind, chữ $scale: thiếu số W"
+                val frame = node.parent!!.boundsInWindow
+                if (place.bottom > frame.bottom - 8.dp() || place.left < frame.left) cut += "$kind, chữ $scale: tràn khung"
+                val cpu = compose.onNodeWithContentDescription("CPU, ", substring = true).fetchSemanticsNode().boundsInWindow
+                if (cpu.bottom > place.top) cut += "$kind, chữ $scale: đè lên đồng hồ"
+            }
+        }
+        assertEquals(emptyList<String>(), cut)
     }
 
     @Test

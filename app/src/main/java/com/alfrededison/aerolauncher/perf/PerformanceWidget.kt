@@ -576,19 +576,24 @@ private fun PerfScope.Wide() {
     // Đồng hồ nhường chỗ để dung lượng và mạng không bị cắt. Chừa thêm một chút vì cỡ đồng hồ còn làm tròn
     val longest = max(widthOf(storage(), text.value), if (network) networkWidth() else 0.dp)
     val facts = max(Tokens.Performance.factsMinWidth, longest + Tokens.Performance.gapSmall)
-    val room = (size.width - sides - facts) / 2
+    // Dòng pin nằm dưới hai đồng hồ. Chừa luôn chỗ cho tên có cảnh báo, để đồng hồ không đổi cỡ khi máy bận
+    val lines = with(LocalDensity.current) { Tokens.Performance.labelLine.toDp() + Tokens.Performance.valueLine.toDp() }
+    val high = size.height - Tokens.Performance.gapMedium * 3 - lines
+    val room = min((size.width - sides - facts) / 2, high / DIAL_ARC_BOTTOM)
+    val dial = min(Tokens.Performance.dialWide, room)
     Row(
         Modifier.requiredSize(size).padding(start = Tokens.Performance.dialsSide, end = Tokens.Performance.widgetSide),
         horizontalArrangement = Arrangement.spacedBy(Tokens.Performance.gapLarge),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Performance.gap)) {
-            Dials(
-                min(Tokens.Performance.dialWide, room),
-                Tokens.Performance.dialWideNumber,
-                Tokens.Performance.dialWide,
-                long = true,
-            )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Tokens.Performance.gapMedium),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Performance.gap)) {
+                Dials(dial, Tokens.Performance.dialWideNumber, Tokens.Performance.dialWide, long = true)
+            }
+            BatteryRow(dial * 2 + Tokens.Performance.gap - Tokens.Performance.barSmall * 2)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
             reading.heat?.let { heat ->
@@ -603,6 +608,43 @@ private fun PerfScope.Wide() {
                     Tokens.Performance.barSmall,
                     Modifier.padding(top = Tokens.Performance.barTop).fillMaxWidth(),
                 )
+            }
+        }
+    }
+}
+
+/** Pin trên một dòng rộng [width]. Chật thì bỏ số watt, rồi tới thanh, còn phần trăm thì luôn hiện đủ. */
+@Composable
+private fun PerfScope.BatteryRow(width: Dp) {
+    val battery = reading.battery ?: return
+    val signal = reading.batterySignal
+    val gap = Tokens.Performance.gap
+    val name = stringResource(R.string.perf_battery)
+    val mark = if (signal.mark != Tone.Normal) Tokens.Performance.markGap + Tokens.Performance.markSmall else 0.dp
+    val least = widthOf(name, text.name) + mark + gap + widthOf(SAMPLE_PERCENT, text.value)
+    val power = battery.watts ?: battery.chargeWatts
+    // Theo số mẫu để thanh không dài ngắn liên tục khi số watt đổi
+    val bolt = if (battery.chargeWatts != null) Tokens.Performance.markSmall else 0.dp
+    val powerWidth = Tokens.Performance.chargeGap + bolt + widthOf(stringResource(R.string.perf_watts, SAMPLE_HEAT), text.aside)
+    val bar = gap + Tokens.Performance.gapLarge
+    val showPower = power != null && least + bar + powerWidth <= width
+    Row(Modifier.width(width).opens(Metric.Battery), verticalAlignment = Alignment.CenterVertically) {
+        Name(name, signal.mark, text.name)
+        if (least + bar <= width) {
+            PerfBar(
+                battery.percent / 100f,
+                signal.color,
+                Tokens.Performance.barSmall,
+                Modifier.padding(horizontal = gap).weight(1f),
+            )
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
+        BasicText("${battery.percent}%", style = text.value, maxLines = 1)
+        if (power != null && showPower) {
+            Row(Modifier.width(powerWidth), Arrangement.End, Alignment.CenterVertically) {
+                if (battery.chargeWatts != null) ChargeMark(Tokens.Performance.markSmall)
+                BasicText(stringResource(R.string.perf_watts, numbers.format(power, 1)), style = text.aside, maxLines = 1)
             }
         }
     }
