@@ -853,6 +853,48 @@ class PerformanceScreenTest {
         }
     }
 
+    @Test
+    @Config(sdk = [33], qualifiers = "en-w360dp-h740dp-480dpi")
+    fun `canh bao pin khong lam doi CPU, RAM va dung luong`() {
+        val idle = Sample.reading()
+        var reading = idle
+        show(listOf(widget(1, 0, 0, 4, 4))) { reading }
+        fun places() = listOf("CPU, ", "RAM, ", "Storage, ").map {
+            compose.onNodeWithContentDescription(it, substring = true).fetchSemanticsNode().boundsInWindow
+        }
+        val changed = mutableListOf<String>()
+        for (storage in listOf(idle.storage, Space(64_000_000_000, 128_000_000_000), Space(612_000_000_000, 1_000_000_000_000))) {
+            for (step in 30..40) {
+                fontScale = step / 20f
+                reading = idle.copy(storage = storage)
+                wait(2)
+                val before = places()
+                reading = reading.copy(battery = idle.battery!!.copy(fault = BatteryFault.Hot))
+                wait(2)
+                if (places() != before) changed += "${storage.total / 1_000_000_000} GB, chữ $fontScale"
+            }
+        }
+        assertEquals(emptyList<String>(), changed)
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "en-w412dp-h869dp-480dpi")
+    fun `ten Battery chi nho vua du khi con dong ho`() {
+        fontScale = 2f
+        var reading = Sample.reading().copy(storage = Space(612_000_000_000, 1_000_000_000_000))
+        show(listOf(widget(1, 0, 0, 4, 4))) { reading }
+        fun name(percent: Int): Rect {
+            reading = reading.copy(battery = reading.battery!!.copy(percent = percent))
+            wait(2)
+            val image = capture("61-battery-$percent")
+            return image.nameIn(compose.onNodeWithContentDescription("Battery, $percent%").fetchSemanticsNode().boundsInWindow)
+        }
+        val (usual, full) = name(72) to name(100)
+        fun place(metric: String) = compose.onNodeWithContentDescription(metric, substring = true).fetchSemanticsNode().boundsInWindow
+        assertTrue("Phải còn đồng hồ", place("CPU, ").right < place("RAM, ").left)
+        assertTrue("72%: ${usual.width}, 100%: ${full.width}", usual.width > full.width * 1.1f && full.width > 40.dp())
+    }
+
     /** Khung của chữ sáng đầu tiên trong [row], tới khoảng trống rộng 5 dp. */
     private fun Bitmap.nameIn(row: Rect): Rect {
         fun bright(x: Int, y: Int) = getPixel(x, y).let { Color.red(it) > 205 && Color.green(it) > 205 && Color.blue(it) > 215 }

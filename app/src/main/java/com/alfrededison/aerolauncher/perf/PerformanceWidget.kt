@@ -665,7 +665,9 @@ private fun PerfScope.textRows(width: Dp, all: Dp, network: Boolean): TextRows {
     }
 
     val whole = rows(width, total = true)
-    if ((if (reading.battery != null) whole.batteryScale else whole.scale) >= MIN_NAME_SCALE) return whole
+    // Bố cục luôn tính như pin đang có cảnh báo, để không đổi khi có cảnh báo thật
+    val longest = if (reading.battery != null) max(names, battery) else names
+    if ((width - percent - mark) / longest >= MIN_NAME_SCALE) return whole
     val facts = listOfNotNull(
         widthOf(storageUsed(), text.value),
         networkWidth().takeIf { network },
@@ -673,8 +675,7 @@ private fun PerfScope.textRows(width: Dp, all: Dp, network: Boolean): TextRows {
         // GPU thu nhỏ tên được, nên không lấy quá nửa chỗ của CPU và RAM
         gpu?.let { min(graphics + mark + percent, all / 2) },
     ).max() + Tokens.Performance.gapSmall
-    val need = percent + max(names + mark, if (reading.battery != null) battery + batteryMark else 0.dp)
-    return rows(max(width, min(all - facts, need)), total = false)
+    return rows(max(width, min(all - facts, percent + mark + longest)), total = false)
 }
 
 /** Tên và phần trăm trên một dòng rộng [width]. Tên thu nhỏ theo [scale]. */
@@ -700,7 +701,7 @@ private fun PerfScope.BatteryRow(width: Dp) {
     // Chỗ còn lại sau khi có thanh ngắn nhất
     val spare = width - least - gap - Tokens.Performance.gapLarge
     if (spare < 0.dp) {
-        val room = width - mark - Tokens.Performance.markGap - widthOf(SAMPLE_PERCENT, text.value)
+        val room = width - mark - Tokens.Performance.markGap - widthOf("${battery.percent}%", text.value)
         ShareRow(Metric.Battery, battery.percent, signal, width, room / widthOf(name, text.name))
         return
     }
