@@ -2,6 +2,9 @@ package com.alfrededison.aerolauncher.data
 
 import android.database.sqlite.SQLiteDatabase
 import androidx.compose.ui.graphics.Color
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
 import androidx.room.Room
 import com.alfrededison.aerolauncher.Sample
 import com.alfrededison.aerolauncher.design.TaskbarSize
@@ -99,6 +102,17 @@ class StorageTest {
         store.saveUsages(listOf(usage.copy(score = 1.0, category = null), AppUsage(Sample.key("Be"))))
         store.saveUsages(listOf(usage))
         assertEquals(setOf(usage, AppUsage(Sample.key("Be"))), store.usages().toSet())
+    }
+
+    @Test
+    fun `da tat GPU o ban cu thi van tat`() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val preferences = PreferenceDataStoreFactory.create(scope = scope) {
+            File.createTempFile("old", ".preferences_pb", context.cacheDir).apply { delete() }
+        }
+        preferences.edit { it[booleanPreferencesKey("perf_gpu")] = false }
+        val dao = Room.inMemoryDatabaseBuilder(context, LauncherDatabase::class.java).build().dao()
+        assertEquals(setOf(Metric.Gpu), LauncherStore(dao, preferences).settings().perfHidden)
     }
 
     @Test

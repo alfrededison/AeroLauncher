@@ -273,11 +273,7 @@ private fun PerfScope.Bars(most: Int = shown.size) {
         for (metric in rows) {
             when (metric) {
                 Metric.Heat -> reading.heat?.let { WordLine(metric, stringResource(metric.label), celsius(it), sampleHeat(), room) }
-                Metric.Network -> reading.network?.let {
-                    val unit = stringResource(R.string.perf_network_unit)
-                    val whole = widthOf(unit, text.barName) + Tokens.Performance.barsGap + widthOf(sampleSpeeds(), text.lineStrong) <= room
-                    WordLine(metric, if (whole) unit else stringResource(metric.label), speeds(it), sampleSpeeds(), room)
-                }
+                Metric.Network -> NetworkLine(room)
                 else -> BarLine(metric, percent(metric), signal(metric), labels.takeIf { bar }, values)
             }
         }
@@ -292,9 +288,30 @@ private fun PerfScope.barLines() = ((size.height - Tokens.Performance.gap * 2) /
 
 /** Kiểu chữ để [name] vừa trong [room], hoặc null khi phải thu quá nhỏ. */
 @Composable
-private fun PerfScope.fitting(name: String, room: Dp): TextStyle? {
-    val scale = room / widthOf(name, text.barName)
-    return if (scale >= 1f) text.barName else text.barName.scaled(scale).takeIf { scale >= MIN_NAME_SCALE }
+private fun PerfScope.fitting(name: String, room: Dp): TextStyle? =
+    shrunk(text.barName, name, room).takeIf { room / widthOf(name, text.barName) >= MIN_NAME_SCALE }
+
+/** [style], thu nhỏ nếu cần để [words] vừa trong [room]. */
+@Composable
+private fun shrunk(style: TextStyle, words: String, room: Dp): TextStyle {
+    val measurer = rememberTextMeasurer()
+    val most = with(LocalDensity.current) { room.toPx() }
+    fun width(scale: Float) = measurer.measure(words, style.scaled(scale), maxLines = 1).size.width
+    val full = width(1f)
+    if (full <= most) return style
+    // Bề rộng chữ không giảm đều theo cỡ chữ, nên phải đo lại. Thừa chút ít cũng đủ để chữ cuối thành dấu ba chấm
+    var scale = most / full
+    while (scale > MIN_SCALE && width(scale) >= most) scale -= .01f
+    return style.scaled(scale)
+}
+
+/** Mạng trên một dòng rộng [room]. Chật thì bỏ đơn vị, rồi mới bỏ tên. */
+@Composable
+private fun PerfScope.NetworkLine(room: Dp) {
+    val network = reading.network ?: return
+    val unit = stringResource(R.string.perf_network_unit)
+    val whole = widthOf(unit, text.barName) + Tokens.Performance.barsGap + widthOf(sampleSpeeds(), text.lineStrong) <= room
+    WordLine(Metric.Network, if (whole) unit else stringResource(R.string.perf_network), speeds(network), sampleSpeeds(), room)
 }
 
 /** Tên bên trái, giá trị bên phải, không có thanh. Dòng rộng [room] không đủ cho cả tên và [sample] là giá trị mẫu thì bỏ tên. */
@@ -302,14 +319,15 @@ private fun PerfScope.fitting(name: String, room: Dp): TextStyle? {
 private fun PerfScope.WordLine(metric: Metric, name: String, value: String, sample: String, room: Dp) {
     val mark = signal(metric).mark
     val marks = if (metric == Metric.Heat) Tokens.Performance.markGap + Tokens.Performance.markSmall else 0.dp
-    val style = fitting(name, room - Tokens.Performance.barsGap - marks - widthOf(sample, text.lineStrong))
+    val rest = room - Tokens.Performance.barsGap - marks
+    val style = fitting(name, rest - widthOf(sample, text.lineStrong))
     Row(
         Modifier.fillMaxWidth().opens(metric),
         horizontalArrangement = Arrangement.spacedBy(Tokens.Performance.barsGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Name(if (style != null) name else "", mark, style ?: text.barName, Modifier.weight(1f))
-        BasicText(value, style = text.lineStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicText(value, style = shrunk(text.lineStrong, sample, rest), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -318,7 +336,8 @@ private fun PerfScope.WordLine(metric: Metric, name: String, value: String, samp
 private fun PerfScope.BarLine(metric: Metric, percent: Int, signal: Signal, label: Dp?, value: Dp) {
     val name = stringResource(metric.label)
     val room = label ?: (size.width - Tokens.Performance.barsSide * 2 - Tokens.Performance.barsGap - value)
-    val style = fitting(name, room) ?: text.barName
+    val mark = if (signal.mark != Tone.Normal) Tokens.Performance.markGap + Tokens.Performance.markSmall else 0.dp
+    val style = shrunk(text.barName, name, room - mark)
     Row(
         Modifier.fillMaxWidth().opens(metric),
         horizontalArrangement = Arrangement.spacedBy(Tokens.Performance.barsGap),
@@ -524,36 +543,56 @@ private fun PerfScope.Small() {
     }
 }
 
-/** Dòng dưới của cỡ 2 cột: CPU bận, rồi tới GPU bận, không thì hai số đầu của [rest] là các số không có đồng hồ. */
+/**
+ * Dòng dưới hai đồng hồ: CPU bận, rồi tới GPU bận, không thì các số trong [rest] là các số không có đồng hồ.
+ * Cỡ 2 cột nhiều nhất hai số. Số nào không vừa thì thử số sau.
+ */
 @Composable
 private fun PerfScope.BottomLine(rest: List<Metric>) {
     val warning = performance.cpuState.warning?.takeIf { Metric.Cpu in shown }
     val first = rest.firstOrNull()
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Tokens.Performance.barRadius),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val wide = columns > DIALS
+    val gap = if (wide) Tokens.Performance.gapMedium else Tokens.Performance.barRadius
+    val room = size.width - Tokens.Performance.gap * 2
+    Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
         when {
-            warning != null -> BottomNote(Metric.Cpu, stringResource(warning), text.lineStrong)
-            Metric.Gpu in rest && performance.gpuBusy -> BottomNote(Metric.Gpu, stringResource(R.string.perf_gpu_busy), text.lineStrong)
+            warning != null -> BottomWarning(Metric.Cpu, stringResource(warning), room)
+            Metric.Gpu in rest && performance.gpuBusy -> BottomWarning(Metric.Gpu, stringResource(R.string.perf_gpu_busy), room)
             first != null -> {
-                val second = rest.getOrNull(1)
-                val strong = bottomWords(first)
+                val sample = bottomSample(first)
+                // Chật quá thì bỏ tên, để luôn đọc được số
+                val named = first !in shares || widthOf(sample, text.lineStrong) * MIN_NAME_SCALE <= room - bottomMark(first)
+                val words = if (named) bottomWords(first) else "${percent(first)}%"
+                val style = shrunk(text.lineStrong, if (named) sample else SAMPLE_PERCENT, room - bottomMark(first))
+                var left = room - bottomWidth(first, text.lineStrong)
                 // Chỉ có một số thì còn chỗ để ghi thêm đơn vị hoặc mức nhiệt
-                val aside = if (first == Metric.Heat && second == null) reading.heat?.let { stringResource(it.level.label) } else null
-                val unit = first == Metric.Network && second == null && fits(first, stringResource(R.string.perf_mbs, sampleSpeeds()), null)
+                val alone = rest.size == 1
+                val unit = alone && first == Metric.Network &&
+                    widthOf(stringResource(R.string.perf_mbs, sample), text.lineStrong) <= room
+                val level = if (alone && first == Metric.Heat) reading.heat?.let { stringResource(it.level.label) } else null
                 BottomNote(
                     first,
-                    if (unit) stringResource(R.string.perf_mbs, strong) else strong,
-                    text.lineStrong,
+                    if (unit) stringResource(R.string.perf_mbs, words) else words,
+                    style,
                     Modifier.weight(1f, fill = false),
-                    aside.takeIf { fits(first, strong, it) },
+                    level?.takeIf { Tokens.Performance.barRadius + widthOf(it, text.line) <= left },
                 )
-                if (second != null && fits(first, strong, bottomSample(second), second)) BottomNote(second, bottomWords(second), text.line)
+                var more = if (wide) rest.size else 1
+                for (metric in rest.drop(1)) {
+                    val need = gap + bottomWidth(metric, text.line)
+                    if (more == 0 || need > left) continue
+                    left -= need
+                    more--
+                    BottomNote(metric, bottomWords(metric), text.line)
+                }
             }
         }
     }
 }
+
+@Composable
+private fun PerfScope.BottomWarning(metric: Metric, words: String, room: Dp) =
+    BottomNote(metric, words, shrunk(text.lineStrong, words, room - bottomMark(metric)))
 
 @Composable
 private fun PerfScope.bottomWords(metric: Metric): String = when (metric) {
@@ -562,9 +601,23 @@ private fun PerfScope.bottomWords(metric: Metric): String = when (metric) {
     else -> "${stringResource(metric.label)} ${percent(metric)}%"
 }
 
-/** Mạng tính theo số mẫu, để nó không lúc ẩn lúc hiện khi tốc độ đổi. */
+/** Số hay đổi thì tính chỗ theo số mẫu, để các số không lúc ẩn lúc hiện. */
 @Composable
-private fun PerfScope.bottomSample(metric: Metric) = if (metric == Metric.Network) sampleSpeeds() else bottomWords(metric)
+private fun PerfScope.bottomSample(metric: Metric) = when (metric) {
+    Metric.Heat -> sampleHeat()
+    Metric.Network -> sampleSpeeds()
+    // Từ ba chữ số thì GPU gần như chắc chắn đang bận, khi đó dòng này hiện cảnh báo
+    Metric.Gpu -> "${stringResource(metric.label)} $SAMPLE_USUAL_PERCENT"
+    else -> bottomWords(metric)
+}
+
+/** Chỗ cho hình cảnh báo của [metric], nếu có. */
+private fun PerfScope.bottomMark(metric: Metric) =
+    if (signal(metric).mark != Tone.Normal) Tokens.Performance.markMedium + Tokens.Performance.barRadius else 0.dp
+
+@Composable
+private fun PerfScope.bottomWidth(metric: Metric, style: TextStyle) =
+    bottomMark(metric) + max(widthOf(bottomSample(metric), style), widthOf(bottomWords(metric), style))
 
 @Composable
 private fun PerfScope.BottomNote(metric: Metric, words: String, style: TextStyle, modifier: Modifier = Modifier, aside: String? = null) {
@@ -580,33 +633,12 @@ private fun PerfScope.BottomNote(metric: Metric, words: String, style: TextStyle
     }
 }
 
-/** Dòng dưới có đủ chỗ cho [strong] rồi tới [rest] không. Không đủ thì bỏ hẳn [rest], để GPU 35% không thành GPU 3. */
-@Composable
-private fun PerfScope.fits(metric: Metric, strong: String, rest: String?, next: Metric? = null): Boolean {
-    val gap = Tokens.Performance.barRadius
-    val marks = listOfNotNull(metric, next).count { signal(it).mark != Tone.Normal }
-    val words = widthOf(strong, text.lineStrong) + if (rest != null) gap + widthOf(rest, text.line) else 0.dp
-    return (Tokens.Performance.markMedium + gap) * marks + words <= size.width - Tokens.Performance.gap * 2
-}
-
 @Composable
 private fun PerfScope.Tall() {
     val dials = shares.take(DIALS)
     if (dials.isEmpty()) return Bars()
     val rest = shown - dials.toSet()
-    // Dòng cuối là dung lượng, không có thì tới pin
-    val last = listOf(Metric.Storage, Metric.Battery).firstOrNull { it in rest }
     val wide = (size.width - Tokens.Performance.widgetSide * 2 - Tokens.Performance.gap) / 2
-    // Cỡ chữ của máy lớn thì hai dòng số cao lên, đồng hồ nhường chỗ
-    val caption = with(LocalDensity.current) { Tokens.Performance.labelLine.toDp() }
-    val line = with(LocalDensity.current) { Tokens.Performance.valueLine.toDp() }
-    val below = size.height - Tokens.Performance.panePadding - Tokens.Performance.gapMedium - caption - line - Tokens.Performance.gapSmall * 3
-    // Dưới vành phải đủ chỗ cho tên có cảnh báo, tính sẵn để đồng hồ không đổi cỡ khi máy bận
-    fun dial(high: Dp) = min(high, (high - caption) / DIAL_ARC_BOTTOM)
-    val withLast = dial(below - line - Tokens.Performance.gapSmall * 2)
-    // Đồng hồ nhỏ tới mức khó đọc thì bỏ dòng cuối
-    val showLast = last != null && withLast >= Tokens.Performance.dialMin
-    val room = min(wide, if (showLast) withLast else dial(below))
     val width = size.width - (Tokens.Performance.widgetSide + Tokens.Performance.barSmall) * 2
     val widths = mapOf(
         Metric.Heat to widthOf(Metric.Heat, sampleHeat()),
@@ -615,10 +647,28 @@ private fun PerfScope.Tall() {
         Metric.Battery to widthOf(Metric.Battery, SAMPLE_PERCENT),
     )
     // Chữ của máy lớn quá thì các số dính nhau, bỏ bớt từ cuối
-    val facts = widths.keys.filter { it in rest && it != last }.take(MAX_TALL_FACTS)
+    fun factsWithout(last: Metric?) = widths.keys.filter { it in rest && it != last }.take(MAX_TALL_FACTS)
         .fitting(always = { it == Metric.Heat || it == Metric.Gpu }) { metrics ->
             metrics.fold(0.dp) { sum, metric -> sum + widths.getValue(metric) } + Tokens.Performance.gapSmall * 2 * (metrics.size - 1) <= width
         }
+    // Cỡ chữ của máy lớn thì hai dòng số cao lên, đồng hồ nhường chỗ
+    val caption = with(LocalDensity.current) { Tokens.Performance.labelLine.toDp() }
+    val line = with(LocalDensity.current) { Tokens.Performance.valueLine.toDp() }
+    val inner = size.height - Tokens.Performance.panePadding - Tokens.Performance.gapMedium - Tokens.Performance.gapSmall
+    // Dưới vành phải đủ chỗ cho tên có cảnh báo, tính sẵn để đồng hồ không đổi cỡ khi máy bận
+    fun dial(facts: List<Metric>, last: Boolean): Dp {
+        val high = inner - (if (facts.isEmpty()) 0.dp else caption + line + Tokens.Performance.gapSmall * 2) -
+            if (last) line + Tokens.Performance.gapSmall * 2 else 0.dp
+        return min(high, (high - caption) / DIAL_ARC_BOTTOM)
+    }
+    // Dòng cuối là dung lượng, không có thì tới pin, rồi tới mạng nếu hàng trên không đủ chỗ
+    val wanted = listOf(Metric.Storage, Metric.Battery).firstOrNull { it in rest }
+        ?: Metric.Network.takeIf { it in rest && it !in factsWithout(null) }
+    // Đồng hồ nhỏ tới mức khó đọc thì bỏ dòng cuối
+    val last = wanted?.takeIf { dial(factsWithout(it), last = true) >= Tokens.Performance.dialMin }
+    // Pin không có dòng riêng thì vẫn có thể vừa ở hàng trên. Bộ nhớ dài nên không
+    val facts = factsWithout(last)
+    val room = min(wide, dial(facts, last != null))
     Column(
         Modifier.requiredSize(size).padding(
             start = Tokens.Performance.widgetSide,
@@ -626,7 +676,7 @@ private fun PerfScope.Tall() {
             end = Tokens.Performance.widgetSide,
             bottom = Tokens.Performance.gapMedium,
         ),
-        verticalArrangement = if (facts.isEmpty() && !showLast) Arrangement.Center else Arrangement.SpaceBetween,
+        verticalArrangement = if (facts.isEmpty() && last == null) Arrangement.Center else Arrangement.SpaceBetween,
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             Dials(
@@ -645,9 +695,12 @@ private fun PerfScope.Tall() {
                 for (metric in facts) ShortFact(metric)
             }
         }
-        if (showLast) {
-            if (last == Metric.Storage) StorageRow(width)
-            else Box(Modifier.padding(horizontal = Tokens.Performance.barSmall)) { BatteryRow(width) }
+        if (last == Metric.Storage) {
+            StorageRow(width)
+        } else if (last != null) {
+            Box(Modifier.padding(horizontal = Tokens.Performance.barSmall)) {
+                if (last == Metric.Battery) BatteryRow(width) else NetworkLine(width)
+            }
         }
     }
 }
@@ -689,6 +742,7 @@ private fun PerfScope.StorageRow(width: Dp) {
 // Số dài nhất thường gặp
 private const val SAMPLE_HEAT = "44,4"
 private const val SAMPLE_PERCENT = "100%"
+private const val SAMPLE_USUAL_PERCENT = "44%"
 private const val SAMPLE_SPEED = "444"
 
 /** Bề rộng của số [metric] khi giá trị là [value] và cạnh tên có hình cảnh báo. */
@@ -865,7 +919,9 @@ private fun PerfScope.ShareRow(metric: Metric, percent: Int, signal: Signal, wid
     }
 }
 
-private fun TextStyle.scaled(scale: Float) = copy(fontSize = fontSize * scale.coerceIn(.5f, 1f))
+private const val MIN_SCALE = .5f
+
+private fun TextStyle.scaled(scale: Float) = copy(fontSize = fontSize * scale.coerceIn(MIN_SCALE, 1f))
 
 /** Pin trên một dòng rộng [width]. Chật thì bỏ số watt, rồi tới thanh. */
 @Composable
@@ -953,6 +1009,17 @@ private fun PerfScope.Chart() {
         Metric.Battery to widthOf(Metric.Battery, SAMPLE_PERCENT),
     )
     fun fit(left: Metric, right: Metric) = widths.getValue(left) + widths.getValue(right) <= width
+    // Không có CPU thì biểu đồ vẽ RAM, rồi tới GPU
+    val sub = when {
+        charted == Metric.Ram -> ramIn(size.width - Tokens.Performance.widgetSide * 2 - widthOf(SAMPLE_PERCENT, text.big))
+        charted == Metric.Gpu -> if (performance.gpuBusy) stringResource(R.string.perf_busy) else null
+        performance.cpuState == CpuState.Busy -> stringResource(R.string.perf_busy)
+        performance.cpuState == CpuState.Over -> stringResource(R.string.perf_over)
+        else -> stringResource(R.string.perf_clock_60s)
+    }
+    val ram = Metric.Ram in shown && charted != Metric.Ram
+    val gpu = Metric.Gpu in shown && charted != Metric.Gpu
+    val rows = chartRows(memory = if (ram && gpu) 2 else if (ram || gpu) 1 else 0, widths.keys.filter { it in shown }, ::fit)
     Column(
         Modifier.requiredSize(size).padding(
             start = Tokens.Performance.widgetSide,
@@ -963,14 +1030,7 @@ private fun PerfScope.Chart() {
         verticalArrangement = Arrangement.spacedBy(Tokens.Performance.rowGap),
     ) {
         val wide = columns >= Tokens.Grid.COLUMNS
-        // Không có CPU thì biểu đồ vẽ RAM, rồi tới GPU
-        val sub = when {
-            charted != Metric.Cpu -> null
-            performance.cpuState == CpuState.Busy -> R.string.perf_busy
-            performance.cpuState == CpuState.Over -> R.string.perf_over
-            else -> R.string.perf_clock_60s
-        }
-        History(charted, percent(charted), signal(charted), sub?.let { stringResource(it) }, Modifier.weight(1f)) {
+        History(charted, percent(charted), signal(charted), sub, Modifier.weight(1f)) {
             when (charted) {
                 Metric.Cpu -> it.cpu
                 Metric.Gpu -> it.gpu
@@ -978,12 +1038,11 @@ private fun PerfScope.Chart() {
             }
         }
         val beforeGpu = width - widthOf(Metric.Gpu, SAMPLE_PERCENT)
-        val gpu = Metric.Gpu in shown && charted != Metric.Gpu
         when {
-            Metric.Ram in shown -> Memory(wide, min(first, beforeGpu), beforeGpu, gpu)
+            ram -> Memory(wide, min(first, beforeGpu), beforeGpu, gpu)
             gpu -> WholeRow(Metric.Gpu, "${percent(Metric.Gpu)}%", percent(Metric.Gpu) / 100f)
         }
-        for ((left, right) in pairs(widths.keys.filter { it in shown }, ::fit)) {
+        for ((left, right) in rows) {
             val room = min(max(first, widths.getValue(left)), width - (right?.let(widths::getValue) ?: 0.dp))
             Pair(
                 room,
@@ -995,6 +1054,30 @@ private fun PerfScope.Chart() {
 }
 
 /**
+ * Các hàng dưới biểu đồ. Cao quá thì bỏ mạng trước, rồi tới số cuối, để số lớn ở trên không bị ép mất.
+ * [memory] là số ô ở hàng RAM và GPU.
+ */
+@Composable
+private fun PerfScope.chartRows(memory: Int, metrics: List<Metric>, fit: (Metric, Metric) -> Boolean): List<Pair<Metric, Metric?>> {
+    val name = heightOf(text.name)
+    val value = heightOf(text.value)
+    val fact = name + Tokens.Performance.gapSmall + value
+    val above = when (memory) {
+        0 -> 0.dp
+        1 -> max(value, heightOf(text.row)) + Tokens.Performance.gap + Tokens.Performance.bar + Tokens.Performance.rowGap
+        else -> fact + Tokens.Performance.gapSmall + Tokens.Performance.barTop + Tokens.Performance.bar + Tokens.Performance.rowGap
+    }
+    val room = size.height - Tokens.Performance.widgetSide - Tokens.Performance.panePadding - max(heightOf(text.big), name + value) - above
+    val most = (room / (fact + Tokens.Performance.rowGap)).toInt().coerceAtLeast(MIN_CHART_ROWS)
+    var kept = metrics
+    while (pairs(kept, fit).size > most) kept = kept - if (Metric.Network in kept) Metric.Network else kept.last()
+    return pairs(kept, fit)
+}
+
+/** Hai hàng thì ở cỡ chữ nào cũng còn đủ chỗ cho số lớn. */
+private const val MIN_CHART_ROWS = 2
+
+/**
  * Xếp các số thành từng hàng hai ô. Nhiệt và bộ nhớ đứng đầu hàng, mạng đi với nhiệt, pin đi với bộ nhớ.
  * Hai số không [fit] chung một hàng thì bỏ mạng, còn pin lên hàng của nhiệt.
  */
@@ -1002,8 +1085,8 @@ private fun pairs(metrics: List<Metric>, fit: (Metric, Metric) -> Boolean): List
     if (Metric.Heat !in metrics || Metric.Storage !in metrics) {
         // Thiếu một số đầu hàng thì dồn các số còn lại lên, số nào không vừa thì xuống hàng riêng
         val left = metrics.firstOrNull() ?: return emptyList()
-        val right = metrics.getOrNull(1)?.takeIf { fit(left, it) }
-        return listOf(left to right) + pairs(metrics.drop(if (right != null) 2 else 1), fit)
+        val right = metrics.drop(1).firstOrNull { fit(left, it) }
+        return listOf(left to right) + pairs(metrics.filter { it != left && it != right }, fit)
     }
     val network = Metric.Network.takeIf { it in metrics && fit(Metric.Heat, it) }
     val battery = Metric.Battery.takeIf { it in metrics }
@@ -1056,6 +1139,25 @@ private fun PerfScope.WholeRow(metric: Metric, value: String, share: Float) {
     }
 }
 
+/** RAM đang dùng trên tổng, theo số rộng nhất có thể, để tổng không lúc hiện lúc ẩn khi số đang dùng đổi. */
+@Composable
+private fun PerfScope.sampleRam(): String {
+    val total = numbers.gb(reading.ram.total, 1)
+    // Số 4 là chữ số rộng nhất. Số đang dùng không vượt tổng, nên khi tổng có hàng chục thì giữ nguyên hàng chục
+    val tens = total.getOrNull(1)?.isDigit() == true
+    val widest = total.mapIndexed { index, char -> if (char.isDigit() && !(tens && index == 0)) '4' else char }.joinToString("")
+    return stringResource(R.string.perf_gb_of, widest, total)
+}
+
+/** RAM đang dùng ở dưới tên, kèm tổng nếu [room] đủ chỗ. */
+@Composable
+private fun PerfScope.ramIn(room: Dp): String {
+    val used = numbers.gb(reading.ram.used, 1)
+    val mark = Tokens.Performance.markGap + Tokens.Performance.markSmall
+    val whole = mark + widthOf(sampleRam(), text.name.copy(fontWeight = FontWeight.SemiBold)) <= room
+    return if (whole) stringResource(R.string.perf_gb_of, used, numbers.gb(reading.ram.total, 1)) else stringResource(R.string.perf_gb, used)
+}
+
 /** RAM, kèm GPU nếu có [gpu]. Cột RAM rộng [first], cần thì lấn sang GPU nhưng không quá [most]. */
 @Composable
 private fun PerfScope.Memory(wide: Boolean, first: Dp, most: Dp, gpu: Boolean) {
@@ -1067,11 +1169,7 @@ private fun PerfScope.Memory(wide: Boolean, first: Dp, most: Dp, gpu: Boolean) {
     val graphics = signal(Metric.Gpu)
     val percent = percent(Metric.Gpu)
     val bar = Modifier.padding(top = Tokens.Performance.barTop).fillMaxWidth()
-    // Theo số rộng nhất có thể, để tổng RAM không lúc hiện lúc ẩn khi số đang dùng đổi. Số 4 là chữ số rộng nhất.
-    // Số đang dùng không vượt tổng, nên khi tổng có hàng chục thì giữ nguyên hàng chục
-    val tens = total.getOrNull(1)?.isDigit() == true
-    val widest = total.mapIndexed { index, char -> if (char.isDigit() && !(tens && index == 0)) '4' else char }.joinToString("")
-    val need = widthOf(stringResource(R.string.perf_gb_of, widest, total), text.value)
+    val need = widthOf(sampleRam(), text.value)
     val fits = need <= most
     Pair(
         if (wide && fits) max(first, need) else first,

@@ -16,11 +16,13 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
@@ -583,21 +585,17 @@ class PerformanceScreenTest {
         val others = listOf(widget(5, 0, 0, chart, 7), widget(6, 0, 7, 4, 2), widget(7, 0, 9, 3, 2))
         show(dials + others.map { it.copy(desktop = 20) })
         val wrong = mutableListOf<String>()
-        val choices = (1 until (1 shl Metric.entries.size))
-            .map { bits -> Metric.entries.filter { bits and (1 shl it.ordinal) != 0 }.toSet() }.filter { it.size <= 3 }
+        val choices = allChoices.filter { it.size <= 3 }
         for ((page, count) in listOf(0 to dials.size, 1 to others.size)) {
             compose.runOnUiThread { model.desktop.jump(2, page) }
             wait(1)
             for (chosen in choices) {
-                compose.runOnUiThread { model.change(model.settings.copy(perfHidden = Metric.entries.toSet() - chosen)) }
-                compose.waitForIdle()
+                choose(chosen)
                 val name = chosen.joinToString("-") { it.name.lowercase() }
                 if (chosen in picked) capture("63-$file-$page-$name")
                 for ((metric, words) in spoken) {
                     val nodes = compose.onAllNodesWithContentDescription(words).fetchSemanticsNodes().filter { it.boundsInWindow.width > 0 }
-                    // Cỡ có biểu đồ vẽ RAM hai lần khi không có CPU
-                    val twice = page == 1 && metric == Metric.Ram && Metric.Cpu !in chosen
-                    val want = if (metric in chosen) count + (if (twice) 1 else 0) else 0
+                    val want = if (metric in chosen) count else 0
                     if (nodes.size != want) wrong += "$name, trang $page: ${metric.name} có ${nodes.size}, cần $want"
                     for (node in nodes) {
                         if (node.boundsInWindow.height < node.size.height - 1 || node.boundsInWindow.width < node.size.width - 1) {
@@ -616,14 +614,14 @@ class PerformanceScreenTest {
         fontScale = 2f
         show(listOf(widget(1, 0, 0, 4, 4), widget(2, 0, 4, 3, 4), widget(3, 0, 8, 2, 3), widget(4, 2, 8, 2, 2)))
         for (chosen in picked) {
-            compose.runOnUiThread { model.change(model.settings.copy(perfHidden = Metric.entries.toSet() - chosen)) }
-            compose.waitForIdle()
+            choose(chosen)
             val image = capture("64-chu-to-${chosen.joinToString("-") { it.name.lowercase() }}")
             for ((metric, value) in listOf(Metric.Heat to "26,5 °C", Metric.Network to "↓ 2,3  ↑ 0,7")) {
                 val letters = whiteOf(value, AeroText.small.copy(color = Tokens.Palette.text))
                 for (node in compose.onAllNodesWithContentDescription(spoken.getValue(metric)).fetchSemanticsNodes()) {
                     val seen = image.whiteIn(node.boundsInWindow)
-                    assertTrue("$chosen: $value bị cắt, $seen / $letters", seen > letters * .95)
+                    // Cỡ nhỏ được thu chữ một chút để số dài cũng vừa
+                    assertTrue("$chosen: $value bị cắt, $seen / $letters", seen > letters * .85 && !image.endsInDots(node.boundsInWindow))
                 }
             }
             for ((metric, words) in spoken) {
@@ -632,6 +630,182 @@ class PerformanceScreenTest {
                 // Cỡ 4 × 4 và 2 × 2 luôn còn ít nhất hai số, chỉ mạng mới bị bỏ sớm
                 else if (chosen.size <= 2) assertTrue("$chosen: ${metric.name} có $count", count >= 2)
             }
+        }
+    }
+
+    private val allChoices = (1 until (1 shl Metric.entries.size))
+        .map { bits -> Metric.entries.filter { bits and (1 shl it.ordinal) != 0 }.toSet() }
+
+    private fun choose(chosen: Set<Metric>) {
+        compose.runOnUiThread { model.change(model.settings.copy(perfHidden = Metric.entries.toSet() - chosen)) }
+        compose.waitForIdle()
+    }
+
+    /** Các ô đang hiện trên widget, theo lời đọc. */
+    private fun cells() = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+        .mapNotNull { node -> node.config.getOrNull(SemanticsProperties.ContentDescription)?.singleOrNull()?.let { it to node } }
+        .filter { (words, _) -> metricStarts.any(words::startsWith) }
+
+    private val metricStarts = listOf("CPU, ", "GPU, ", "RAM, ", "Nhiệt, ", "Tải xuống, ", "Bộ nhớ, ", "Pin, ")
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `so lon tren bieu do khong bi ep o moi co chu`() {
+        var reading = Sample.reading()
+        show(listOf(widget(1, 0, 0, 3, 7))) { reading }
+        val wrong = mutableListOf<String>()
+        val facts = mutableMapOf<String, MutableMap<String, Float>>()
+        fun check(name: String) {
+            val cells = cells()
+            // Chỉ tính khi có biểu đồ, tức là số đầu là số phần trăm vẽ được
+            if (metricStarts.take(3).none(cells.first().first::startsWith)) return
+            // Dòng chữ được ép phần trống trên dưới, nhưng chữ số cao khoảng .7 cỡ chữ thì phải còn nguyên
+            val need = (Tokens.Performance.bigNumber.value * fontScale * .75f).dp()
+            val top = cells.first().second.boundsInWindow.height
+            if (top < need - 1) wrong += "$name, chữ $fontScale: số lớn cao $top, cần $need"
+            for ((words, node) in cells) {
+                if (metricStarts.drop(3).any(words::startsWith)) facts.getOrPut("$words, chữ $fontScale") { mutableMapOf() }[name] = node.boundsInWindow.height
+            }
+        }
+        for (scale in (10..20).map { it / 10f }) {
+            fontScale = scale
+            for (chosen in allChoices) {
+                choose(chosen)
+                check(chosen.joinToString("-") { it.name })
+            }
+            choose(Metric.entries.toSet() - Metric.Heat)
+            capture("65-so-lon-$scale")
+            choose(setOf(Metric.Cpu, Metric.Gpu, Metric.Ram, Metric.Network, Metric.Battery))
+            capture("65-so-lon-mang-$scale")
+        }
+        // Máy không đọc được nhiệt độ, chưa tắt số nào
+        choose(Metric.entries.toSet())
+        reading = reading.copy(heat = null)
+        wait(2)
+        check("không có nhiệt")
+        capture("65-so-lon-khong-nhiet")
+        for (words in listOf("CPU, 44%", "RAM, 54%", "GPU, 1%", "Bộ nhớ, 118 / 247 GB", "Pin, 72%")) {
+            compose.onAllNodesWithContentDescription(words).assertCountEquals(1)
+        }
+        // Một số phải cao như nhau ở mọi cách chọn, thấp hơn là bị ép
+        for ((fact, heights) in facts) heights.filterValues { it < heights.values.max() - 2 }.forEach { (name, height) -> wrong += "$name, $fact: cao $height" }
+        assertEquals(emptyList<String>(), wrong)
+    }
+
+    @Test
+    @Config(sdk = [33])
+    fun `bieu do GPU va RAM van co hinh canh bao`() {
+        show(listOf(widget(1, 0, 0, 4, 7)), seconds = 9) { Sample.reading(gpu = 72, ramUsed = 11.0) }
+        for ((metric, words) in listOf(Metric.Gpu to "GPU, 72%, GPU đang bận", Metric.Ram to "RAM, 93%, Sắp thiếu RAM")) {
+            choose(setOf(metric, Metric.Heat, Metric.Battery))
+            val image = capture("66-bieu-do-${metric.name.lowercase()}-canh-bao")
+            val place = compose.onNodeWithContentDescription(words).fetchSemanticsNode().boundsInWindow
+            assertTrue("${metric.name} thiếu hình cảnh báo", image.marksIn(place).isNotEmpty())
+        }
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `toc do mang doi thi cac so khac khong luc an luc hien`() {
+        var network = Network(.3e6f, .1e6f, 3_400_000_000, 600_000_000)
+        show(listOf(widget(1, 0, 0, 2, 3), widget(2, 2, 0, 2, 2), widget(3, 0, 3, 3, 4), widget(4, 0, 7, 4, 3))) { Sample.reading().copy(network = network) }
+        val seen = mutableMapOf<String, MutableSet<List<String>>>()
+        for ((down, up) in listOf(.3f to .1f, 2.3f to .7f, 12f to 1.1f, 112f to 108f)) {
+            network = network.copy(down = down * 1e6f, up = up * 1e6f)
+            wait(2)
+            for (scale in listOf(1f, 1.3f)) {
+                fontScale = scale
+                for (chosen in allChoices.filter { Metric.Network in it && it.size >= 3 }) {
+                    choose(chosen)
+                    val starts = cells().map { (words, _) -> words.substringBefore(',') }
+                    seen.getOrPut("$chosen, chữ $scale") { mutableSetOf() } += starts
+                }
+            }
+        }
+        assertEquals(emptyMap<String, Any>(), seen.filterValues { it.size > 1 })
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `con cho thi khong bo so da chon`() {
+        val tall = widget(1, 0, 0, 3, 4)
+        val small = widget(2, 0, 4, 2, 3)
+        val wide = widget(3, 0, 7, 4, 3)
+        show(listOf(tall, small, wide))
+        val order = mutableListOf<String>()
+        fun count(scale: Float, metric: Metric, want: Int, vararg chosen: Metric) {
+            fontScale = scale
+            choose(chosen.toSet())
+            capture("67-con-cho-$scale-${chosen.joinToString("-") { it.name.lowercase() }}")
+            val count = compose.onAllNodesWithContentDescription(spoken.getValue(metric)).fetchSemanticsNodes().size
+            if (count != want) order += "${chosen.toList()}, chữ $scale: ${metric.name} có $count, cần $want"
+        }
+        // Widget 3 × 4 chỉ có hai đồng hồ thì còn cả nửa dưới
+        for (scale in listOf(1.8f, 2f)) for (last in listOf(Metric.Storage, Metric.Battery)) count(scale, last, 3, Metric.Cpu, Metric.Ram, last)
+        count(1.5f, Metric.Network, 3, Metric.Cpu, Metric.Ram, Metric.Network)
+        count(1.5f, Metric.Heat, 3, Metric.Cpu, Metric.Heat, Metric.Network)
+        count(1.5f, Metric.Network, 3, Metric.Cpu, Metric.Heat, Metric.Network)
+        // Widget 2 × 3: mạng không vừa cạnh nhiệt thì tới pin
+        count(1.3f, Metric.Battery, 3, Metric.Cpu, Metric.Ram, Metric.Heat, Metric.Network, Metric.Battery)
+        // Widget 4 × 3 rộng nên hiện hơn hai số ở dòng dưới, còn 2 × 3 thì chỉ hai số
+        count(1f, Metric.Battery, 2, Metric.Cpu, Metric.Ram, Metric.Heat, Metric.Gpu, Metric.Battery)
+        assertEquals(emptyList<String>(), order)
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "en-w360dp-h740dp-480dpi")
+    fun `chu to van doc duoc ten va so phan tram`() = checkEnds("en", mapOf(Metric.Gpu to "GPU, 44%", Metric.Storage to "Storage, 48 / 100 GB", Metric.Battery to "Battery, 72%"))
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `chu to van doc duoc ten va so phan tram tieng Viet`() = checkEnds("vi", mapOf(Metric.Gpu to "GPU, 44%", Metric.Storage to "Bộ nhớ, 48 / 100 GB", Metric.Battery to "Pin, 72%"))
+
+    /** Chữ cuối của tên và của số không thành dấu ba chấm. */
+    private fun checkEnds(file: String, spoken: Map<Metric, String>) {
+        show(listOf(widget(1, 0, 0, 2, 3), widget(2, 2, 0, 2, 2))) { Sample.reading(gpu = 44).copy(storage = Space(48_000_000_000, 100_000_000_000)) }
+        val cut = mutableListOf<String>()
+        fun place(metric: Metric, index: Int) = compose.onAllNodesWithContentDescription(spoken.getValue(metric)).fetchSemanticsNodes()[index].boundsInWindow
+        for (scale in listOf(1f, 1.3f, 1.5f, 1.6f, 1.7f, 1.8f, 1.9f, 2f)) {
+            fontScale = scale
+            for (metric in spoken.keys) {
+                choose(setOf(Metric.Cpu, Metric.Ram, metric))
+                val image = capture("68-$file-so-${metric.name.lowercase()}-$scale")
+                if (image.endsInDots(place(metric, 0))) cut += "Chữ $scale: số ${metric.name}"
+            }
+            choose(setOf(Metric.Storage, Metric.Battery))
+            val image = capture("68-$file-ten-$scale")
+            val value = measurer.measure("100%", AeroText.small.copy(fontWeight = FontWeight.SemiBold)).size.width
+            for (metric in listOf(Metric.Storage, Metric.Battery)) {
+                val row = place(metric, 1)
+                if (image.endsInDots(Rect(row.left, row.top, row.right - value, row.bottom))) cut += "Chữ $scale: tên ${metric.name}"
+            }
+        }
+        assertEquals(emptyList<String>(), cut)
+    }
+
+    /** Chữ sáng ngoài cùng bên phải thấp như dấu chấm. */
+    private fun Bitmap.endsInDots(place: Rect): Boolean {
+        fun rows(x: Int) = (place.top.toInt() until place.bottom.toInt()).filter { y ->
+            getPixel(x, y).let { Color.red(it) > 205 && Color.green(it) > 205 && Color.blue(it) > 215 }
+        }
+        val last = (place.left.toInt() until place.right.toInt()).last { rows(it).isNotEmpty() }
+        val seen = (last - 4.dp().toInt()..last).flatMap(::rows)
+        return seen.max() - seen.min() < 4.dp()
+    }
+
+    @Test
+    @Config(sdk = [33])
+    fun `ghi chu trong bang hien du ma khong can cuon`() {
+        show(listOf(widget(1, 0, 0, 4, 4)))
+        for ((metric, note) in listOf(
+            Metric.Cpu to "Tính theo xung nhịp",
+            Metric.Heat to "Máy tự chạy chậm lại",
+            Metric.Battery to "Một số máy báo dòng điện",
+        )) {
+            open(metric)
+            capture("69-ghi-chu-${metric.name.lowercase()}")
+            val node = compose.onNodeWithText(note, substring = true).fetchSemanticsNode()
+            assertEquals("${metric.name}: ghi chú bị khuất", node.size.height.toFloat(), node.boundsInWindow.height, 1f)
         }
     }
 
@@ -1182,6 +1356,7 @@ class PerformanceScreenTest {
     }
 
     private fun Int.dp() = this * 3f
+    private fun Float.dp() = this * 3f
 
     private companion object {
         const val PAGE = 10L
