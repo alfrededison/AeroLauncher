@@ -166,7 +166,7 @@ private fun NavRow(name: String, value: String, mark: Tone, chosen: Boolean, onC
             .height(Tokens.Performance.navRow)
             .plateIf(chosen, Tokens.Radius.largeButton, Tokens.Control.fillPressed)
             .semantics { selected = chosen }
-            .press(role = Role.Tab, onClick = onClick)
+            .press(role = Role.Tab, radius = Tokens.Radius.largeButton, onClick = onClick)
             .padding(horizontal = Tokens.Performance.gapMedium),
         verticalArrangement = Arrangement.spacedBy(Tokens.Performance.gapSmall, Alignment.CenterVertically),
     ) {
@@ -653,7 +653,7 @@ private fun RecentApps(model: LauncherModel) {
                     .fillMaxWidth()
                     .height(Tokens.Control.touch)
                     .plate(Tokens.Control.fillPressed, Tokens.Radius.largeButton)
-                    .press(onClick = model::openDeviceCare),
+                    .press(radius = Tokens.Radius.largeButton, onClick = model::openDeviceCare),
                 contentAlignment = Alignment.Center,
             ) { BasicText(stringResource(R.string.perf_device_care), style = AeroText.bodyStrong) }
         }

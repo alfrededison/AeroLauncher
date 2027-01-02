@@ -39,7 +39,7 @@ fun StartButton(size: Dp, open: Boolean, onClick: () -> Unit, modifier: Modifier
                 contentDescription = label
                 stateDescription = state
             }
-            .press(onClick = onClick)
+            .press(radius = size / 2, onClick = onClick)
             .drawWithCache { startOrb(open) },
         contentAlignment = Alignment.Center,
     ) {

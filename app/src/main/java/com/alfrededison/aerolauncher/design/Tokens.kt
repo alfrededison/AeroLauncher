@@ -818,6 +818,22 @@ object Tokens {
         val historyGap = 7.dp
     }
 
+    /** Nút hay mục sáng lên khi chạm. */
+    object Press {
+        val glow = Glow(Color(0xFFB2E2FF).copy(alpha = .9f), blur = 14.dp, spread = 2.dp)
+        val fill = Color(0xFFD6F0FF).copy(alpha = .26f)
+        val rim = Color.White.copy(alpha = .7f)
+        const val RISE_MS = 70
+
+        /** Chờ chừng này xem có phải cuộn không rồi mới sáng. Chạm nhanh hơn thì sáng ngay lúc nhấc tay. */
+        const val SETTLE_MS = 80L
+        const val FADE_MS = 320
+
+        /** Chờ màn hình của hệ thống mở ra thì sáng rồi dịu, mỗi chiều chừng này. */
+        const val PULSE_MS = 520
+        const val PULSE_LOW = .3f
+    }
+
     /** Nút và khung nhỏ đặt trên kính. Main.dc.html. */
     object Control {
         val fill = Color.White.copy(alpha = .13f)

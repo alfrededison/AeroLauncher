@@ -103,7 +103,7 @@ private fun Owner(owner: WidgetOwner, chosen: Boolean, onClick: () -> Unit) {
             .height(Tokens.WidgetSheet.ownerHeight)
             .plateIf(chosen, Tokens.Radius.largeButton, Tokens.Control.fillPressed)
             .semantics { selected = chosen }
-            .press(role = Role.Tab, onClick = onClick)
+            .press(role = Role.Tab, radius = Tokens.Radius.largeButton, onClick = onClick)
             .padding(horizontal = Tokens.ContextMenu.padding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Tokens.WidgetSheet.ownerGap, Alignment.CenterVertically),
@@ -153,7 +153,7 @@ private fun Shelf(
                         Modifier
                             .height(Tokens.Control.touch)
                             .plate(Tokens.Control.solid, Tokens.Radius.largeButton)
-                            .press { model.requestWidget(choice) }
+                            .press(radius = Tokens.Radius.largeButton) { model.requestWidget(choice) }
                             .padding(horizontal = Tokens.WidgetSheet.addPadding),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -216,7 +216,7 @@ private fun Preview(
                 }
             }
             // Phủ lên trên để chạm vào bản xem trước cũng là thêm
-            Box(Modifier.matchParentSize().press { model.requestWidget(choice) })
+            Box(Modifier.matchParentSize().press(radius = Tokens.Radius.widget) { model.requestWidget(choice) })
         }
     }
 }

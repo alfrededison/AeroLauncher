@@ -3,6 +3,7 @@ package com.alfrededison.aerolauncher.desktop
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -56,6 +57,8 @@ import com.alfrededison.aerolauncher.ui.Glyphs
 import com.alfrededison.aerolauncher.ui.NameField
 import com.alfrededison.aerolauncher.ui.plate
 import com.alfrededison.aerolauncher.ui.press
+import com.alfrededison.aerolauncher.ui.pressGlow
+import com.alfrededison.aerolauncher.ui.pressed
 import kotlin.math.roundToInt
 
 /**
@@ -137,7 +140,7 @@ private fun BoxScope.Header(geometry: DesktopGeometry, onDone: () -> Unit) {
             Modifier
                 .height(Tokens.Control.touch)
                 .plate(Tokens.Control.headerFill, Tokens.Radius.largeButton, Tokens.Control.headerBorder)
-                .press(onClick = onDone)
+                .press(radius = Tokens.Radius.largeButton, onClick = onDone)
                 .padding(horizontal = Tokens.Overview.buttonPadding),
             contentAlignment = Alignment.Center,
         ) { BasicText(stringResource(R.string.done), style = AeroText.button) }
@@ -160,6 +163,7 @@ private fun ThumbTouch(
     val label = stringResource(R.string.overview_open, desktop.name)
     val currentIndex by rememberUpdatedState(index)
     val currentGrid by rememberUpdatedState(grid)
+    val touch = remember { MutableInteractionSource() }
     Box(
         Modifier
             .offset { spot().toIntOffset() }
@@ -172,6 +176,7 @@ private fun ThumbTouch(
                     true
                 }
             }
+            .pressGlow(touch, Tokens.Radius.pageThumbnail)
             .pointerInput(desktop.id) {
                 val slop = Tokens.Gesture.longPressSlop.toPx()
                 awaitEachGesture {
@@ -180,20 +185,25 @@ private fun ThumbTouch(
                     // Ô này dời theo ngón tay, nên cộng thêm chỗ của nó mới ra vị trí trên màn hình
                     val grab = down.position
                     var moved = false
-                    while (true) {
-                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
-                        if (change == null || change.isConsumed) break
-                        change.consume()
-                        if (!change.pressed) {
-                            if (!moved) model.openDesktop(currentIndex)
-                            break
+                    touch.pressed(grab) {
+                        var tapped = false
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                            if (change == null || change.isConsumed) break
+                            change.consume()
+                            if (!change.pressed) {
+                                tapped = !moved
+                                break
+                            }
+                            val finger = spot().toIntOffset().let { Offset(it.x.toFloat(), it.y.toFloat()) } + change.position
+                            val corner = finger + model.grip.drift - grab
+                            if (!moved && (change.position - grab).getDistance() < slop) continue
+                            moved = true
+                            placer.dragged = DraggedThumb(desktop.id, corner)
+                            model.moveDesktop(desktop.id, currentGrid.nearest(corner, model.layout.desktops.size))
                         }
-                        val finger = spot().toIntOffset().let { Offset(it.x.toFloat(), it.y.toFloat()) } + change.position
-                        val corner = finger + model.grip.drift - grab
-                        if (!moved && (change.position - grab).getDistance() < slop) continue
-                        moved = true
-                        placer.dragged = DraggedThumb(desktop.id, corner)
-                        model.moveDesktop(desktop.id, currentGrid.nearest(corner, model.layout.desktops.size))
+                        if (tapped) model.openDesktop(currentIndex)
+                        tapped
                     }
                     placer.dragged = null
                 }
@@ -233,6 +243,7 @@ private fun ThumbName(
 @Composable
 private fun DeleteButton(desktop: Desktop, grid: OverviewGrid, spot: () -> Offset, onClick: () -> Unit) {
     val label = stringResource(R.string.overview_delete, desktop.name)
+    val touch = remember { MutableInteractionSource() }
     Box(
         Modifier
             .offset {
@@ -240,13 +251,14 @@ private fun DeleteButton(desktop: Desktop, grid: OverviewGrid, spot: () -> Offse
             }
             .size(Tokens.Overview.deleteTouch)
             .semantics { contentDescription = label }
-            .press(onClick = onClick),
+            .press(source = touch, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
                 .size(Tokens.Overview.delete)
-                .plate(Tokens.Edit.remove, Tokens.Edit.removeRadius, Tokens.Edit.removeBorder),
+                .plate(Tokens.Edit.remove, Tokens.Edit.removeRadius, Tokens.Edit.removeBorder)
+                .pressGlow(touch, Tokens.Edit.removeRadius),
             contentAlignment = Alignment.Center,
         ) { Glyph(Glyphs.remove, Tokens.Overview.deleteGlyph) }
     }
@@ -272,7 +284,7 @@ private fun AddButton(grid: OverviewGrid, spot: Offset, onClick: () -> Unit) {
                     Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))),
                 )
             }
-            .press(onClick = onClick),
+            .press(radius = Tokens.Radius.pageThumbnail, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(Tokens.Overview.addGap, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
