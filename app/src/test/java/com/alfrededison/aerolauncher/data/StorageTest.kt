@@ -159,6 +159,25 @@ class StorageTest {
     }
 
     @Test
+    fun `luu va sao luu thu muc`() = runBlocking {
+        val contents = listOf(
+            ItemContent.App(Sample.key("Zalo")),
+            ItemContent.Shortcut(Sample.shortcut("Chrome", "passwords"), "Mật khẩu"),
+            ItemContent.App(Sample.key("Be")),
+        )
+        val folder = Sample.layout.items.first().copy(content = ItemContent.Folder("Hay dùng", contents))
+        val layout = Sample.layout.copy(items = listOf(folder) + Sample.layout.items.drop(1))
+        assertEquals(layout, Backup.read(Backup.write(layout)))
+        store.saveLayout(layout)
+        assertEquals(layout.items.toSet(), store.layout()!!.items.toSet())
+        store.saveLayout(Sample.layout)
+        assertEquals("Không còn sót thư mục cũ", Sample.layout.items.toSet(), store.layout()!!.items.toSet())
+
+        val single = layout.copy(items = listOf(folder.copy(content = ItemContent.Folder("Lẻ", contents.take(1)))))
+        assertNull("Thư mục phải có từ hai thứ", Backup.read(Backup.write(single)))
+    }
+
+    @Test
     fun `sao luu roi khoi phuc`() {
         val unbound = Sample.layout.items.last().copy(id = 999, content = ItemContent.Widget(Sample.Kind.Battery.key, null))
         val layout = Sample.layout.copy(items = Sample.layout.items + unbound)
@@ -174,10 +193,10 @@ class StorageTest {
         assertEquals("App thừa ra chuyển sang menu Start", pins.drop(2), read.startPins)
     }
 
-    @Test
-    fun `nang cap tu ban 1 thi giu nguyen bo cuc`() {
+    /** Dựng cơ sở dữ liệu của bản [version], ghi dữ liệu bằng [fill] rồi đọc bố cục bằng bản hiện tại. */
+    private fun upgraded(version: Int, fill: SQLiteDatabase.() -> Unit): Layout? {
         val context = RuntimeEnvironment.getApplication()
-        val schema = JSONObject(File("schemas/${LauncherDatabase::class.java.name}/1.json").readText()).getJSONObject("database")
+        val schema = JSONObject(File("schemas/${LauncherDatabase::class.java.name}/$version.json").readText()).getJSONObject("database")
         context.getDatabasePath("old.db").parentFile!!.mkdirs()
         SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath("old.db"), null).use { old ->
             val tables = schema.getJSONArray("entities")
@@ -187,23 +206,42 @@ class StorageTest {
             }
             val setup = schema.getJSONArray("setupQueries")
             for (i in 0 until setup.length()) old.execSQL(setup.getString(i))
-            old.execSQL("INSERT INTO desktop VALUES (7, 0, 'Nhà')")
-            old.execSQL(
-                "INSERT INTO item (id, desktop, `column`, row, width, height, app_packageName, app_className, app_user, isWidget) " +
-                    "VALUES (8, 7, 0, 2, 1, 2, 'a', 'Main', 0, 0)",
-            )
-            old.execSQL("INSERT INTO pin (position, packageName, className, user) VALUES (0, 'a', 'Main', 0)")
-            old.version = 1
+            old.fill()
+            old.version = version
         }
         val database = Room.databaseBuilder(context, LauncherDatabase::class.java, "old.db").build()
-        try {
-            val app = AppKey("a", "Main", 0)
-            val icon = DesktopItem(8, 7, Cell(0, 2, 1, 2), ItemContent.App(app))
-            val expected = Layout(listOf(Desktop(7, "Nhà")), listOf(icon), listOf(app))
-            assertEquals(expected, runBlocking { database.dao().layout() })
+        return try {
+            runBlocking { database.dao().layout() }
         } finally {
             database.close()
         }
+    }
+
+    private fun SQLiteDatabase.addIcon() = execSQL(
+        "INSERT INTO item (id, desktop, `column`, row, width, height, app_packageName, app_className, app_user, isWidget) " +
+            "VALUES (8, 7, 0, 2, 1, 2, 'a', 'Main', 0, 0)",
+    )
+
+    @Test
+    fun `nang cap tu ban 1 thi giu nguyen bo cuc`() {
+        val upgraded = upgraded(1) {
+            execSQL("INSERT INTO desktop VALUES (7, 0, 'Nhà')")
+            addIcon()
+            execSQL("INSERT INTO pin (position, packageName, className, user) VALUES (0, 'a', 'Main', 0)")
+        }
+        val app = AppKey("a", "Main", 0)
+        val icon = DesktopItem(8, 7, Cell(0, 2, 1, 2), ItemContent.App(app))
+        assertEquals(Layout(listOf(Desktop(7, "Nhà")), listOf(icon), listOf(app)), upgraded)
+    }
+
+    @Test
+    fun `nang cap tu ban chua co thu muc thi giu desktop mac dinh`() {
+        val upgraded = upgraded(4) {
+            execSQL("INSERT INTO desktop (id, position, name, isHome) VALUES (6, 0, 'Chính', 0), (7, 1, 'Nhà', 1)")
+            addIcon()
+        }
+        val icon = DesktopItem(8, 7, Cell(0, 2, 1, 2), ItemContent.App(AppKey("a", "Main", 0)))
+        assertEquals(Layout(listOf(Desktop(6, "Chính"), Desktop(7, "Nhà")), listOf(icon), emptyList(), home = 7), upgraded)
     }
 
     @Test

@@ -74,6 +74,7 @@ import com.alfrededison.aerolauncher.layout.ItemContent
 import com.alfrededison.aerolauncher.model.Edge
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.ui.AppIcon
+import com.alfrededison.aerolauncher.ui.FolderIcon
 import com.alfrededison.aerolauncher.ui.Glyph
 import com.alfrededison.aerolauncher.ui.Glyphs
 import com.alfrededison.aerolauncher.perf.PerformanceWidget
@@ -203,16 +204,21 @@ private fun DrawScope.gridDots(geometry: DesktopGeometry) {
 @Composable
 private fun DropGhost(geometry: DesktopGeometry, item: DesktopItem, modifier: Modifier) {
     Canvas(modifier.fillMaxSize()) {
-        val inset = Tokens.Edit.ghostInset.toPx()
         val cell = Rect(
             geometry.cellCorner(item.cell),
             Size(item.cell.width * geometry.cellWidth, item.cell.height * geometry.cellHeight),
-        ).deflate(inset)
-        val radius = Tokens.Edit.selectionRadius.toPx()
-        val line = Tokens.Edit.selectionWidth.toPx()
-        drawRoundRect(Tokens.Edit.ghostFill, cell.topLeft, cell.size, CornerRadius(radius))
-        ring(cell.deflate(line / 2), radius - line / 2, line, Tokens.Edit.selection)
+        )
+        dropGhost(cell)
     }
+}
+
+/** Khung xanh trong ô [cell], lùi vào một chút để hai ô cạnh nhau không dính liền. */
+internal fun DrawScope.dropGhost(cell: Rect) {
+    val frame = cell.deflate(Tokens.Edit.ghostInset.toPx())
+    val radius = Tokens.Edit.selectionRadius.toPx()
+    val line = Tokens.Edit.selectionWidth.toPx()
+    drawRoundRect(Tokens.Edit.ghostFill, frame.topLeft, frame.size, CornerRadius(radius))
+    ring(frame.deflate(line / 2), radius - line / 2, line, Tokens.Edit.selection)
 }
 
 @Composable
@@ -239,15 +245,14 @@ private fun ItemView(
     val chosen = model.editing && item.id in model.selection && !lifted
     val alone = model.selected == item.id
     val label = model.labelOf(item)
-    val app = item.app
     val isIcon = item.widget == null
     // Đang sắp xếp thì ẩn, vì góc đó là chỗ của nút gỡ
-    val badge = if (app == null || model.editing) 0 else model.badge(app)
+    val badge = if (model.editing) 0 else model.badge(item)
     val spoken = if (badge > 0) pluralStringResource(R.plurals.badge_label, badge, label, badge) else label
     val remove = stringResource(R.string.menu_remove)
     val configure = stringResource(R.string.widget_configure)
     val touch = model.desktop.touchOn(item.id)
-    val hidden = page != model.desktop.page || model.overview || model.panel != null
+    val hidden = page != model.desktop.page || model.overview || model.panel != null || model.openFolder != null
     val configurable = remember(item.content) { item.widget?.let(model.widgets::canConfigure) == true }
     Box(
         Modifier
@@ -294,8 +299,24 @@ private fun ItemView(
     ) {
         val framed = model.editing && !model.overview && !chosen
         when (val content = item.content) {
-            is ItemContent.App -> IconContent(model, model.app(content.key)?.icon, label, badge, framed, touch)
-            is ItemContent.Shortcut -> IconContent(model, model.iconOf(content), label, badge, framed, touch)
+            is ItemContent.App, is ItemContent.Shortcut -> IconContent(model, label, framed) {
+                AppIcon(
+                    model.iconOf(content),
+                    Tokens.Desktop.icon,
+                    Tokens.Radius.desktopIcon,
+                    Modifier.pressGlow(touch, Tokens.Radius.desktopIcon),
+                    badge,
+                )
+            }
+            is ItemContent.Folder -> IconContent(model, label, framed) {
+                FolderIcon(
+                    content.contents.map(model::iconOf),
+                    Tokens.Desktop.icon,
+                    Tokens.Radius.desktopIcon,
+                    Modifier.pressGlow(touch, Tokens.Radius.desktopIcon),
+                    badge,
+                )
+            }
             is ItemContent.Widget -> WidgetContent(
                 model,
                 item,
@@ -320,11 +341,9 @@ private fun Modifier.itemSemantics(whole: Boolean, properties: SemanticsProperty
 @Composable
 private fun IconContent(
     model: LauncherModel,
-    icon: ImageBitmap?,
     label: String,
-    badge: Int,
     framed: Boolean,
-    touch: InteractionSource,
+    icon: @Composable () -> Unit,
 ) {
     Column(
         Modifier
@@ -339,7 +358,7 @@ private fun IconContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Tokens.Desktop.iconLabelGap),
     ) {
-        AppIcon(icon, Tokens.Desktop.icon, Tokens.Radius.desktopIcon, Modifier.pressGlow(touch, Tokens.Radius.desktopIcon), badge)
+        icon()
         if (model.settings.showLabels) {
             BasicText(
                 label,
@@ -451,7 +470,7 @@ private fun DrawScope.square(center: Offset, half: Float, radius: Float, color: 
 private fun DrawScope.ring(bounds: Rect, radius: Float, width: Float, color: Color, alpha: Float = 1f) =
     drawRoundRect(color, bounds.topLeft, bounds.size, CornerRadius(radius), Stroke(width), alpha)
 
-private fun GraphicsLayerScope.place(at: Placement) {
+internal fun GraphicsLayerScope.place(at: Placement) {
     transformOrigin = TransformOrigin(0f, 0f)
     translationX = at.x
     translationY = at.y

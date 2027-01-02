@@ -59,25 +59,39 @@ object Backup {
         .put("row", item.cell.row)
         .put("width", item.cell.width)
         .put("height", item.cell.height)
-        .apply {
-            when (val content = item.content) {
-                is ItemContent.App -> put("app", keyToJson(content.key))
-                is ItemContent.Shortcut -> put("shortcut", shortcutToJson(content))
-                is ItemContent.Widget -> put("widget", keyToJson(content.provider)).put("appWidgetId", content.appWidgetId)
-            }
+        .putContent(item.content)
+
+    private fun JSONObject.putContent(content: ItemContent): JSONObject = when (content) {
+        is ItemContent.App -> put("app", keyToJson(content.key))
+        is ItemContent.Shortcut -> put("shortcut", shortcutToJson(content))
+        is ItemContent.Widget -> put("widget", keyToJson(content.provider)).put("appWidgetId", content.appWidgetId)
+        is ItemContent.Folder -> {
+            val contents = content.contents.toJson { JSONObject().putContent(it) }
+            put("folder", JSONObject().put("name", content.name).put("contents", contents))
         }
+    }
 
     private fun itemFromJson(json: JSONObject): DesktopItem {
         val content = when {
-            json.has("app") -> ItemContent.App(keyFromJson(json.getJSONObject("app")))
-            json.has("shortcut") -> shortcutFromJson(json.getJSONObject("shortcut"))
-            else -> {
+            json.has("folder") -> folderFromJson(json.getJSONObject("folder"))
+            json.has("widget") -> {
                 val id = if (json.has("appWidgetId")) json.getInt("appWidgetId") else null
                 ItemContent.Widget(keyFromJson(json.getJSONObject("widget")), id)
             }
+            else -> iconFromJson(json)
         }
         val cell = Cell(json.getInt("column"), json.getInt("row"), json.getInt("width"), json.getInt("height"))
         return DesktopItem(json.getLong("id"), json.getLong("desktop"), cell, content)
+    }
+
+    private fun iconFromJson(json: JSONObject): ItemContent =
+        if (json.has("shortcut")) shortcutFromJson(json.getJSONObject("shortcut"))
+        else ItemContent.App(keyFromJson(json.getJSONObject("app")))
+
+    private fun folderFromJson(json: JSONObject): ItemContent {
+        val contents = json.getJSONArray("contents").map(::iconFromJson).distinct()
+        if (contents.size < 2) throw JSONException("Thư mục phải có ít nhất hai thứ")
+        return ItemContent.Folder(json.getString("name").take(Tokens.Folder.MAX_NAME_LENGTH), contents)
     }
 
     private fun shortcutToJson(shortcut: ItemContent.Shortcut) = JSONObject()

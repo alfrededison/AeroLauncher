@@ -22,6 +22,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,9 +38,11 @@ import com.alfrededison.aerolauncher.glass.GlassCorners
 import com.alfrededison.aerolauncher.glass.GlassStyle
 import com.alfrededison.aerolauncher.glass.GlassSurface
 import com.alfrededison.aerolauncher.layout.PinPlace
+import com.alfrededison.aerolauncher.model.FolderEntry
 import com.alfrededison.aerolauncher.model.HoldMenu
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.ui.AppIcon
+import com.alfrededison.aerolauncher.ui.FolderIcon
 import com.alfrededison.aerolauncher.ui.Glyph
 import com.alfrededison.aerolauncher.ui.Glyphs
 import com.alfrededison.aerolauncher.ui.GlassPanel
@@ -52,7 +55,7 @@ import kotlin.math.roundToInt
 private class MenuRow(val label: String, val glyph: ImageVector, val separated: Boolean = false, val onClick: () -> Unit)
 
 /** Phần đầu của menu: đang giữ thứ gì. */
-private class MenuHead(val icon: ImageBitmap?, val title: String, val note: String?)
+private class MenuHead(val title: String, val note: String?, val icon: @Composable () -> Unit)
 
 /** Menu hiện cạnh ngón tay khi giữ vào chỗ trống hoặc giữ một app. */
 @Composable
@@ -67,12 +70,19 @@ fun HoldMenuView(
         is HoldMenu.Blank -> blankRows(model)
         is HoldMenu.App -> if (menu.choosingCategory) categoryRows(model, menu) else appRows(model, menu)
         is HoldMenu.Shortcut -> shortcutRows(model, menu)
+        is HoldMenu.Folder -> folderRows(model, menu)
     }
     val head = when (menu) {
         is HoldMenu.Blank -> null
-        is HoldMenu.App -> model.app(menu.key)?.let { MenuHead(it.icon, it.label, model.nameOf(model.categoryOf(it))) }
+        is HoldMenu.App -> model.app(menu.key)?.let { MenuHead(it.label, model.nameOf(model.categoryOf(it))) { HeadIcon(it.icon) } }
         is HoldMenu.Shortcut ->
-            MenuHead(model.iconOf(menu.content), model.labelOf(menu.content), model.app(menu.content.key.owner)?.label)
+            MenuHead(model.labelOf(menu.content), model.app(menu.content.key.owner)?.label) { HeadIcon(model.iconOf(menu.content)) }
+        is HoldMenu.Folder -> {
+            val count = menu.content.contents.size
+            MenuHead(menu.content.name, pluralStringResource(R.plurals.folder_count, count, count)) {
+                FolderIcon(menu.content.contents.map(model::iconOf), Tokens.ContextMenu.headIcon, Tokens.Radius.listIcon)
+            }
+        }
     }
     val height = Tokens.ContextMenu.rowHeight * rows.size + Tokens.ContextMenu.padding * 2 +
         if (head != null) Tokens.ContextMenu.headHeight else Tokens.ContextMenu.padding * 0
@@ -102,7 +112,7 @@ fun HoldMenuView(
                     horizontalArrangement = Arrangement.spacedBy(Tokens.ContextMenu.headGap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AppIcon(head.icon, Tokens.ContextMenu.headIcon, Tokens.Radius.listIcon)
+                    head.icon()
                     Column {
                         BasicText(head.title, style = AeroText.rowStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (head.note != null) {
@@ -115,6 +125,9 @@ fun HoldMenuView(
         }
     }
 }
+
+@Composable
+private fun HeadIcon(icon: ImageBitmap?) = AppIcon(icon, Tokens.ContextMenu.headIcon, Tokens.Radius.listIcon)
 
 /** Góc trên trái của menu. Thiếu chỗ bên dưới thì lật lên trên ngón tay. */
 private fun Density.menuCorner(
@@ -170,7 +183,8 @@ private fun blankRows(model: LauncherModel) = listOf(
 private fun appRows(model: LauncherModel, menu: HoldMenu.App): List<MenuRow> {
     val shortcuts = menu.shortcuts.map { MenuRow(it.label, Glyphs.go) { model.open(it) } }
     val item = menu.itemId
-    return shortcuts + listOf(
+    val entry = menu.inFolder
+    return shortcuts + listOfNotNull(
         if (model.isPinned(menu.key)) {
             MenuRow(stringResource(R.string.menu_unpin), Glyphs.unpin, separated = true) { model.unpin(menu.key) }
         } else {
@@ -181,10 +195,11 @@ private fun appRows(model: LauncherModel, menu: HoldMenu.App): List<MenuRow> {
         } else {
             MenuRow(stringResource(R.string.menu_pin_start), Glyphs.pin) { model.pin(menu.key, PinPlace.Start) }
         },
-        if (item != null) {
-            MenuRow(stringResource(R.string.menu_remove), Glyphs.trash) { model.remove(item) }
-        } else {
-            MenuRow(stringResource(R.string.menu_add_to_desktop), Glyphs.plus) { model.addApp(menu.key) }
+        entry?.let { takeOutRow(model, it) },
+        when {
+            entry != null -> removeEntryRow(model, entry)
+            item != null -> MenuRow(stringResource(R.string.menu_remove), Glyphs.trash) { model.remove(item) }
+            else -> MenuRow(stringResource(R.string.menu_add_to_desktop), Glyphs.plus) { model.addApp(menu.key) }
         },
         MenuRow(stringResource(R.string.menu_category), Glyphs.tag) { model.chooseCategory(true) },
         MenuRow(stringResource(R.string.menu_info), Glyphs.info) { model.openInfo(menu.key) },
@@ -192,8 +207,24 @@ private fun appRows(model: LauncherModel, menu: HoldMenu.App): List<MenuRow> {
 }
 
 @Composable
-private fun shortcutRows(model: LauncherModel, menu: HoldMenu.Shortcut) = listOfNotNull(
+private fun takeOutRow(model: LauncherModel, entry: FolderEntry) =
+    MenuRow(stringResource(R.string.menu_take_out), Glyphs.takeOut) { model.takeOut(entry) }
+
+@Composable
+private fun removeEntryRow(model: LauncherModel, entry: FolderEntry) =
+    MenuRow(stringResource(R.string.menu_remove_from_folder), Glyphs.trash) { model.removeEntry(entry) }
+
+@Composable
+private fun folderRows(model: LauncherModel, menu: HoldMenu.Folder) = listOf(
+    MenuRow(stringResource(R.string.menu_rename), Glyphs.rename) { model.openFolder(menu.itemId, renaming = true) },
     MenuRow(stringResource(R.string.menu_remove), Glyphs.trash) { model.remove(menu.itemId) },
+)
+
+@Composable
+private fun shortcutRows(model: LauncherModel, menu: HoldMenu.Shortcut) = listOfNotNull(
+    menu.inFolder?.let { takeOutRow(model, it) },
+    menu.inFolder?.let { removeEntryRow(model, it) }
+        ?: MenuRow(stringResource(R.string.menu_remove), Glyphs.trash) { model.remove(menu.itemId) },
     model.app(menu.content.key.owner)?.let { app ->
         MenuRow(stringResource(R.string.menu_info), Glyphs.info) { model.openInfo(app.key) }
     },

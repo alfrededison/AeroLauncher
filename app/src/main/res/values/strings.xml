@@ -18,6 +18,11 @@
     <string name="desktop_main">Main</string>
     <string name="desktop_default_name">Desktop %1$d</string>
     <string name="desktop_empty">This desktop is empty. Hold an empty spot to add an app or widget.</string>
+    <string name="folder">Folder</string>
+    <plurals name="folder_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
     <string name="widget">Widget</string>
     <string name="widget_rebind">Tap to reconnect %1$s</string>
     <string name="overview_button">Show all desktops</string>
@@ -78,6 +83,11 @@
     <string name="menu_unpin_start">Unpin from Start menu</string>
     <string name="widget_configure">Edit widget</string>
     <string name="menu_remove">Remove from desktop</string>
+    <string name="menu_take_out">Move to desktop</string>
+    <string name="menu_remove_from_folder">Remove from folder</string>
+    <string name="folder_move_earlier">Move earlier</string>
+    <string name="folder_move_later">Move later</string>
+    <string name="menu_rename">Rename</string>
     <string name="menu_add_to_desktop">Add to desktop</string>
     <string name="menu_category">Change category</string>
     <string name="menu_category_current">%1$s (current)</string>
@@ -204,6 +214,12 @@
     <string name="notice_all_full">All desktops are full</string>
     <string name="notice_desktop_removed">Deleted desktop %1$s</string>
     <string name="notice_home_desktop">Home now opens %1$s</string>
+    <string name="notice_folder_created">Created a folder. Open it and tap its name to rename it</string>
+    <string name="notice_folder_added">Moved %1$s into %2$s</string>
+    <plurals name="notice_folder_added_many">
+        <item quantity="one">Moved %1$d item into %2$s</item>
+        <item quantity="other">Moved %1$d items into %2$s</item>
+    </plurals>
     <string name="notice_cannot_open">Could not open %1$s</string>
     <string name="notice_shortcut_failed">Could not add this shortcut</string>
     <string name="notice_shortcut_gone">The %1$s shortcut is gone. Add it again</string>

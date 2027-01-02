@@ -43,6 +43,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.desktop.DesktopGeometry
 import com.alfrededison.aerolauncher.desktop.DesktopPages
+import com.alfrededison.aerolauncher.desktop.FolderView
 import com.alfrededison.aerolauncher.desktop.Overview
 import com.alfrededison.aerolauncher.desktop.PageIndicator
 import com.alfrededison.aerolauncher.desktop.Placement
@@ -148,6 +149,9 @@ fun AeroScreen(model: LauncherModel, wallpaperDispatcher: CoroutineDispatcher = 
             if (model.panel == Panel.Sort) SortPile(model.sort)
         }
 
+        // Kéo app ra ngoài thì thư mục đóng, nhưng nơi nhận ngón tay phải còn tới lúc thả
+        val folder = model.openFolder
+        if (folder != null || model.isPulling) FolderView(model, folder, geometry, backdrop, style, hold)
         model.holdMenu?.let { HoldMenuView(model, it, geometry, backdrop, style) }
         NoticeHost(
             model.notice,

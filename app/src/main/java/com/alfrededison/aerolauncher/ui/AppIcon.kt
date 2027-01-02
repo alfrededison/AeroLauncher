@@ -5,7 +5,10 @@ import android.graphics.Matrix
 import android.graphics.Shader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -71,6 +74,21 @@ fun AppIcon(
             }
         },
     ) {
+        if (badge > 0) Badge(badge, Modifier.align(Alignment.TopEnd))
+    }
+}
+
+/** Ô kính chứa vài icon đầu tiên trong thư mục, xếp theo lưới. */
+@Composable
+fun FolderIcon(icons: List<ImageBitmap?>, size: Dp, radius: Dp, modifier: Modifier = Modifier, badge: Int = 0) {
+    val small = size * Tokens.Folder.PREVIEW_ICON
+    val gap = Arrangement.spacedBy(size * Tokens.Folder.PREVIEW_GAP)
+    Box(modifier.size(size).plate(Tokens.Folder.fill, radius, Tokens.Folder.border)) {
+        Column(Modifier.align(Alignment.Center), verticalArrangement = gap) {
+            for (row in icons.take(Tokens.Folder.PREVIEW_COUNT).chunked(Tokens.Folder.PREVIEW_COLUMNS)) {
+                Row(horizontalArrangement = gap) { for (icon in row) AppIcon(icon, small, small * Tokens.Folder.PREVIEW_RADIUS) }
+            }
+        }
         if (badge > 0) Badge(badge, Modifier.align(Alignment.TopEnd))
     }
 }
