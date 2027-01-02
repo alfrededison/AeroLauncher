@@ -76,6 +76,7 @@ import com.alfrededison.aerolauncher.ui.AppIcon
 import com.alfrededison.aerolauncher.ui.BarButton
 import com.alfrededison.aerolauncher.ui.Glyph
 import com.alfrededison.aerolauncher.ui.Glyphs
+import com.alfrededison.aerolauncher.ui.Grip
 import com.alfrededison.aerolauncher.ui.Segment
 import com.alfrededison.aerolauncher.ui.SheetHeader
 import com.alfrededison.aerolauncher.ui.Slider
@@ -165,10 +166,10 @@ private fun LookTab(model: LauncherModel) {
     val glass = settings.glass
     fun change(next: GlassStyle) = onChange(settings.copy(glass = next))
     val percent = Tokens.Glass.MAX_PERCENT
-    SliderRow(R.string.look_clear, glass.clear, percent, R.string.percent) { change(glass.copy(clear = it)) }
-    SliderRow(R.string.look_blur, glass.blur, Tokens.Glass.MAX_BLUR, R.string.pixels) { change(glass.copy(blur = it)) }
-    SliderRow(R.string.look_shine, glass.shine, percent, R.string.percent) { change(glass.copy(shine = it)) }
-    SliderRow(R.string.look_spectrum, glass.spectrum, percent, R.string.percent) { change(glass.copy(spectrum = it)) }
+    SliderRow(model.grip, R.string.look_clear, glass.clear, percent, R.string.percent) { change(glass.copy(clear = it)) }
+    SliderRow(model.grip, R.string.look_blur, glass.blur, Tokens.Glass.MAX_BLUR, R.string.pixels) { change(glass.copy(blur = it)) }
+    SliderRow(model.grip, R.string.look_shine, glass.shine, percent, R.string.percent) { change(glass.copy(shine = it)) }
+    SliderRow(model.grip, R.string.look_spectrum, glass.spectrum, percent, R.string.percent) { change(glass.copy(spectrum = it)) }
     LabeledRow(R.string.look_tint, Modifier.height(Tokens.SettingsSheet.choiceRow)) {
         val names = listOf(R.string.tint_night, R.string.tint_sea, R.string.tint_plum, R.string.tint_smoke)
         Tokens.Glass.tints.forEachIndexed { index, tint ->
@@ -360,10 +361,10 @@ private fun Modifier.picked(chosen: Boolean) = drawBehind {
 }
 
 @Composable
-private fun SliderRow(@StringRes name: Int, value: Int, max: Int, @StringRes unit: Int, onChange: (Int) -> Unit) {
+private fun SliderRow(grip: Grip, @StringRes name: Int, value: Int, max: Int, @StringRes unit: Int, onChange: (Int) -> Unit) {
     val text = stringResource(unit, value)
     LabeledRow(name, Modifier.height(Tokens.SettingsSheet.sliderRow)) {
-        Slider(value, max, stringResource(name), text, onChange, Modifier.weight(1f))
+        Slider(value, max, stringResource(name), text, grip, onChange, Modifier.weight(1f))
         BasicText(text, Modifier.width(Tokens.SettingsSheet.valueWidth), style = AeroText.body.copy(textAlign = TextAlign.End))
     }
 }

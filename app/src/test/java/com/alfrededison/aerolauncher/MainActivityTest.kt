@@ -1,6 +1,8 @@
 package com.alfrededison.aerolauncher
 
 import android.app.KeyguardManager
+import android.os.SystemClock
+import android.view.MotionEvent
 import com.alfrededison.aerolauncher.model.Panel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -63,5 +65,32 @@ class MainActivityTest {
         activity.unlock()
         succeed()
         assertEquals("Lần sau vẫn mở khóa được", Panel.History, app.model.panel)
+    }
+
+    /** Một sự kiện chạm ở [x], [y] trên màn hình, khi cửa sổ còn đang lệch sang phải [slide]. */
+    private fun touch(action: Int, x: Float, y: Float, slide: Float) {
+        val now = SystemClock.uptimeMillis()
+        val event = MotionEvent.obtain(now, now, action, x, y, 0)
+        event.offsetLocation(-slide, 0f)
+        assertEquals(x, event.rawX, .01f)
+        activity.window.decorView.dispatchTouchEvent(event)
+        event.recycle()
+        idleMainLooper()
+    }
+
+    @Test
+    fun `cua so con dang truot vao thi cham van la cham`() {
+        controller.setup().visible()
+        idleMainLooper()
+        val density = activity.resources.displayMetrics.density
+        val y = activity.window.decorView.height - app.model.settings.taskbarSize.height.value * density / 2
+        // Lúc đặt tay nút Start đang ở dưới ngón tay, chưa nhấc tay thì nó đã trượt ra chỗ khác
+        val x = 84 * density
+        assertNull(app.model.panel)
+        touch(MotionEvent.ACTION_DOWN, x, y, slide = 50 * density)
+        touch(MotionEvent.ACTION_MOVE, x, y, slide = 0f)
+        assertEquals("Thứ đang kéo phải bù lại quãng cửa sổ đã trượt", 50 * density, app.model.grip.drift.x, .01f)
+        touch(MotionEvent.ACTION_UP, x, y, slide = 0f)
+        assertEquals(Panel.Start(pick = false), app.model.panel)
     }
 }

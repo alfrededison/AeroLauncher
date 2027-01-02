@@ -188,7 +188,8 @@ private fun ThumbTouch(
                             if (!moved) model.openDesktop(currentIndex)
                             break
                         }
-                        val corner = spot().toIntOffset().let { Offset(it.x.toFloat(), it.y.toFloat()) } + change.position - grab
+                        val finger = spot().toIntOffset().let { Offset(it.x.toFloat(), it.y.toFloat()) } + change.position
+                        val corner = finger + model.grip.drift - grab
                         if (!moved && (change.position - grab).getDistance() < slop) continue
                         moved = true
                         placer.dragged = DraggedThumb(desktop.id, corner)

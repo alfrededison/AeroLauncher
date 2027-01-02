@@ -78,6 +78,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -485,7 +486,17 @@ class PerformanceScreenTest {
         compose.onRoot().performTouchInput { down(Offset(250.dp(), 440.dp())) }
         compose.waitForIdle()
         capture("23b-chi-vao-bieu-do")
-        compose.onNode(hasText("giây trước: ", substring = true)).assertIsDisplayed()
+        val tip = { compose.onNode(hasText("giây trước: ", substring = true)).fetchSemanticsNode().config[SemanticsProperties.Text].single().text }
+        val pointed = tip()
+        compose.onRoot().performTouchInput { up() }
+
+        compose.onRoot().performTouchInput { down(Offset(200.dp(), 440.dp())) }
+        compose.waitForIdle()
+        assertNotEquals(pointed, tip())
+        compose.runOnUiThread { model.grip.slide(Offset(49.dp(), 0f)) }
+        compose.onRoot().performTouchInput { moveBy(Offset(1.dp(), 0f)) }
+        compose.waitForIdle()
+        assertEquals("Cửa sổ trượt thì điểm chỉ vào vẫn ở dưới ngón tay", pointed, tip())
         compose.onRoot().performTouchInput { up() }
 
         compose.onNodeWithText("10 giây").performClick()

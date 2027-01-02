@@ -139,7 +139,7 @@ fun Switch(on: Boolean, label: String, onChange: (Boolean) -> Unit) {
 
 /** Thanh trượt từ 0 đến [max]. Chạm hoặc kéo ngang. */
 @Composable
-fun Slider(value: Int, max: Int, label: String, valueText: String, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun Slider(value: Int, max: Int, label: String, valueText: String, grip: Grip, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
     val change by rememberUpdatedState(onChange)
     Box(
         modifier
@@ -165,10 +165,10 @@ fun Slider(value: Int, max: Int, label: String, valueText: String, onChange: (In
                         if (currentEvent.changes.none { it.pressed || it.isConsumed }) report(down.position.x)
                         return@awaitEachGesture
                     }
-                    report(drag.position.x)
+                    report(drag.position.x + grip.drift.x)
                     horizontalDrag(drag.id) {
                         it.consume()
-                        report(it.position.x)
+                        report(it.position.x + grip.drift.x)
                     }
                 }
             }

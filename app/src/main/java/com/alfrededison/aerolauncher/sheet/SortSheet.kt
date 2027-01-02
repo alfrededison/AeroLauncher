@@ -85,6 +85,7 @@ import com.alfrededison.aerolauncher.model.SortModel
 import com.alfrededison.aerolauncher.ui.AppIcon
 import com.alfrededison.aerolauncher.ui.Glyph
 import com.alfrededison.aerolauncher.ui.Glyphs
+import com.alfrededison.aerolauncher.ui.Grip
 import com.alfrededison.aerolauncher.ui.NameField
 import com.alfrededison.aerolauncher.ui.PressEnd
 import com.alfrededison.aerolauncher.ui.SheetHeader
@@ -126,7 +127,7 @@ fun SortSheet(model: LauncherModel, onHaptic: () -> Unit, modifier: Modifier = M
                 )
             } else {
                 // Mỗi nhóm có chỗ cuộn riêng, xem nhóm khác thì về đầu
-                key(sort.group) { Apps(sort, tiles, onHaptic) }
+                key(sort.group) { Apps(sort, model.grip, tiles, onHaptic) }
             }
         }
         Hint(sort)
@@ -247,14 +248,14 @@ private fun StatusRow(gap: Dp, content: @Composable RowScope.() -> Unit) {
 // Lưới app
 
 @Composable
-private fun Apps(sort: SortModel, tiles: Map<AppCategory, LayoutCoordinates>, onHaptic: () -> Unit) {
+private fun Apps(sort: SortModel, grip: Grip, tiles: Map<AppCategory, LayoutCoordinates>, onHaptic: () -> Unit) {
     // Mở từ menu của một app thì cuộn sẵn tới app đó
     val grid = rememberLazyGridState(sort.apps.indexOfFirst(sort::isSelected).coerceAtLeast(0))
     val targets = AppCategory.entries.filter(sort::accepts)
         .map { it to stringResource(R.string.sort_move_to, sort.nameOf(it)) }
     LazyVerticalGrid(
         GridCells.Fixed(Tokens.SortSheet.COLUMNS),
-        Modifier.fillMaxSize().sortGestures(sort, grid, tiles, onHaptic),
+        Modifier.fillMaxSize().sortGestures(sort, grip, grid, tiles, onHaptic),
         state = grid,
         contentPadding = PaddingValues(Tokens.SortSheet.panePadding),
         horizontalArrangement = Arrangement.spacedBy(Tokens.SortSheet.cellGap),
@@ -345,6 +346,7 @@ private fun Mark(size: Dp, modifier: Modifier, content: @Composable () -> Unit) 
 @Composable
 private fun Modifier.sortGestures(
     sort: SortModel,
+    grip: Grip,
     grid: LazyGridState,
     tiles: Map<AppCategory, LayoutCoordinates>,
     onHaptic: () -> Unit,
@@ -366,7 +368,7 @@ private fun Modifier.sortGestures(
         fun toRoot(point: Offset) = place[0]?.takeIf { it.isAttached }?.localToRoot(point) ?: point
 
         fun drag(point: Offset) {
-            val finger = toRoot(point)
+            val finger = toRoot(point) + grip.drift
             val before = sort.lift?.over
             sort.moveLift(finger, tiles.entries.find { (_, tile) -> tile.isAttached && tile.boundsInRoot().contains(finger) }?.key)
             val over = sort.lift?.over
