@@ -278,7 +278,8 @@
     <string name="perf_gpu_odd">Bận bất thường</string>
     <string name="perf_gpu_sub">thời gian GPU bận</string>
     <string name="perf_gpu_note">Ở desktop, GPU thường gần 0%. Bận lâu lúc này nghĩa là có app đang chạy ngầm.</string>
-    <string name="perf_gpu_show">Hiện trên widget</string>
+    <string name="perf_show">Hiện trên widget</string>
+    <string name="perf_choose">Chạm để chọn số đo</string>
     <string name="perf_storage_used_of">đã dùng trong %1$s GB</string>
     <string name="perf_battery_hot">Pin quá nóng</string>
     <string name="perf_battery_cold">Pin quá lạnh</string>

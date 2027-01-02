@@ -70,13 +70,10 @@ import com.alfrededison.aerolauncher.perf.PowerSource
 import com.alfrededison.aerolauncher.perf.Signal
 import com.alfrededison.aerolauncher.perf.Tone
 import com.alfrededison.aerolauncher.perf.WarningMark
-import com.alfrededison.aerolauncher.perf.batterySignal
-import com.alfrededison.aerolauncher.perf.cpuSignal
-import com.alfrededison.aerolauncher.perf.gpuSignal
 import com.alfrededison.aerolauncher.perf.label
 import com.alfrededison.aerolauncher.perf.plotsOf
-import com.alfrededison.aerolauncher.perf.ramSignal
 import com.alfrededison.aerolauncher.perf.rememberNumbers
+import com.alfrededison.aerolauncher.perf.signalOf
 import com.alfrededison.aerolauncher.perf.spot
 import com.alfrededison.aerolauncher.perf.tone
 import com.alfrededison.aerolauncher.perf.withUnit
@@ -95,11 +92,7 @@ fun performanceSheetHeight(model: LauncherModel): Dp {
     val performance = model.performance
     val reading = performance.reading ?: return Tokens.Performance.sheetHeight
     val metric = shownMetric(model, reading)
-    return when {
-        !needsApps(metric, performance, reading) -> Tokens.Performance.sheetHeight
-        metric == Metric.Gpu -> Tokens.Performance.sheetGpuWithApps
-        else -> Tokens.Performance.sheetWithApps
-    }
+    return if (needsApps(metric, performance, reading)) Tokens.Performance.sheetWithApps else Tokens.Performance.sheetHeight
 }
 
 /** Máy không cho đọc mục đang chọn thì lấy mục đầu tiên đọc được. */
@@ -108,15 +101,6 @@ private fun shownMetric(model: LauncherModel, reading: PerfReading) =
 
 private fun needsApps(metric: Metric, performance: Performance, reading: PerfReading) =
     metric in listOf(Metric.Cpu, Metric.Gpu, Metric.Ram) && signalOf(metric, performance, reading).mark != Tone.Normal
-
-private fun signalOf(metric: Metric, performance: Performance, reading: PerfReading): Signal = when (metric) {
-    Metric.Cpu -> performance.cpuSignal
-    Metric.Gpu -> performance.gpuSignal
-    Metric.Ram -> reading.ramSignal
-    Metric.Heat -> reading.heat?.let { Signal(it.level.tone) } ?: Signal.None
-    Metric.Battery -> reading.batterySignal
-    Metric.Network, Metric.Storage -> Signal.None
-}
 
 /** Bảng Hiệu năng: cột trái là các số đo, bên phải là chi tiết của số đang chọn. */
 @Composable
@@ -453,7 +437,7 @@ private fun NowPane(model: LauncherModel, metric: Metric, reading: PerfReading, 
         ChartBox(performance.history, it, if (withApps) Tokens.Performance.sheetChartWithApps else Tokens.Performance.sheetChart)
     }
     detail.bar?.let { PerfBar(it, Tone.Normal, Tokens.Performance.barSheet, Modifier.fillMaxWidth()) }
-    if (metric == Metric.Gpu) GpuToggle(model)
+    ShowToggle(model, metric)
     if (withApps) {
         RecentApps(model)
     } else {
@@ -582,12 +566,14 @@ private fun Legend(name: String, line: ChartLine) {
     }
 }
 
+/** Hiện hay ẩn [metric] trên mọi widget Hiệu năng. */
 @Composable
-private fun GpuToggle(model: LauncherModel) {
-    val label = stringResource(R.string.perf_gpu_show)
+private fun ShowToggle(model: LauncherModel, metric: Metric) {
+    val label = stringResource(R.string.perf_show)
+    val hidden = model.settings.perfHidden
     Row(Modifier.heightIn(min = Tokens.SettingsSheet.toggleRow), verticalAlignment = Alignment.CenterVertically) {
         BasicText(label, Modifier.weight(1f).clearAndSetSemantics {}, style = AeroText.row)
-        Switch(model.settings.perfGpu, label) { model.change(model.settings.copy(perfGpu = it)) }
+        Switch(metric !in hidden, label) { model.change(model.settings.copy(perfHidden = if (it) hidden - metric else hidden + metric)) }
     }
 }
 

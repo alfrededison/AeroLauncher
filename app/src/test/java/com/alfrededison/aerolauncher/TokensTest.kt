@@ -269,7 +269,6 @@ class TokensTest {
         perf.getJSONObject("sheet").let {
             assertDp(it, "height", tokens.sheetHeight)
             assertDp(it, "heightWithApps", tokens.sheetWithApps)
-            assertDp(it, "heightGpuWithApps", tokens.sheetGpuWithApps)
             assertDp(it, "navWidth", tokens.navWidth)
             assertDp(it, "navRowHeight", tokens.navRow)
             assertDp(it, "gap", Tokens.Sheet.gap)

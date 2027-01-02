@@ -19,6 +19,7 @@ import androidx.room.Room
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.glass.GlassStyle
 import com.alfrededison.aerolauncher.layout.Layout
+import com.alfrededison.aerolauncher.perf.Metric
 import kotlinx.coroutines.flow.first
 
 /** Nơi lưu xuống máy: bố cục và lịch sử mở app bằng Room, cài đặt bằng DataStore. */
@@ -110,12 +111,14 @@ private object Keys {
     val showBadges = booleanPreferencesKey("show_badges")
     val historyGrouping = stringPreferencesKey("history_grouping")
     val perfRate = intPreferencesKey("perf_rate")
-    val perfGpu = booleanPreferencesKey("perf_gpu")
     val askedHome = booleanPreferencesKey("asked_home")
     val newAppsSince = longPreferencesKey("new_apps_since")
     val keepHistory = booleanPreferencesKey("keep_history")
 
     fun categoryName(category: AppCategory) = stringPreferencesKey("category_name_${category.name}")
+
+    /** Có hiện số đo này trên widget Hiệu năng không. */
+    fun perfShown(metric: Metric) = booleanPreferencesKey("perf_${metric.name.lowercase()}")
 }
 
 private fun MutablePreferences.put(settings: Settings) {
@@ -142,7 +145,7 @@ private fun MutablePreferences.put(settings: Settings) {
     this[Keys.showBadges] = settings.showBadges
     this[Keys.historyGrouping] = settings.historyGrouping.name
     this[Keys.perfRate] = settings.perfRate
-    this[Keys.perfGpu] = settings.perfGpu
+    for (metric in Metric.entries) this[Keys.perfShown(metric)] = metric !in settings.perfHidden
 }
 
 private fun Preferences.toSettings(): Settings {
@@ -173,7 +176,7 @@ private fun Preferences.toSettings(): Settings {
         showBadges = this[Keys.showBadges] ?: default.showBadges,
         historyGrouping = this[Keys.historyGrouping]?.let { enumOrNull(it) } ?: default.historyGrouping,
         perfRate = this[Keys.perfRate]?.takeIf { it in Tokens.Performance.rates } ?: default.perfRate,
-        perfGpu = this[Keys.perfGpu] ?: default.perfGpu,
+        perfHidden = Metric.entries.filterTo(mutableSetOf()) { this[Keys.perfShown(it)] == false },
     )
 }
 

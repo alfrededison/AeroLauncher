@@ -27,6 +27,16 @@ enum class Metric(@param:StringRes val label: Int) {
         Network -> reading.network != null
         Battery -> reading.battery != null
     }
+
+    /** Số phần trăm, null khi mục này không tính theo phần trăm hoặc máy không cho đọc. */
+    fun percentIn(reading: PerfReading): Int? = when (this) {
+        Cpu -> reading.cpu?.percent
+        Gpu -> reading.gpu
+        Ram -> reading.ram.percent
+        Storage -> reading.storage.percent
+        Battery -> reading.battery?.percent
+        Heat, Network -> null
+    }
 }
 
 /** Mức cảnh báo, quyết định màu của số đo. */
@@ -47,6 +57,15 @@ val Performance.cpuSignal get() = Signal(busyTone(cpuHigh), busyTone(cpuState !=
 val Performance.gpuSignal get() = Signal(busyTone(gpuHigh), busyTone(gpuBusy))
 val PerfReading.ramSignal get() = Signal(busyTone(lowRam))
 val PerfReading.batterySignal get() = Signal(busyTone(battery?.fault != null))
+
+fun signalOf(metric: Metric, performance: Performance, reading: PerfReading): Signal = when (metric) {
+    Metric.Cpu -> performance.cpuSignal
+    Metric.Gpu -> performance.gpuSignal
+    Metric.Ram -> reading.ramSignal
+    Metric.Heat -> reading.heat?.let { Signal(it.level.tone) } ?: Signal.None
+    Metric.Battery -> reading.batterySignal
+    Metric.Network, Metric.Storage -> Signal.None
+}
 
 @get:StringRes
 val BatteryFault.label

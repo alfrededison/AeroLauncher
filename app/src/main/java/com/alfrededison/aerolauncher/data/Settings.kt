@@ -7,6 +7,7 @@ import com.alfrededison.aerolauncher.R
 import com.alfrededison.aerolauncher.design.TaskbarSize
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.glass.GlassStyle
+import com.alfrededison.aerolauncher.perf.Metric
 
 enum class IconStyle { Original, Glass }
 
@@ -60,6 +61,6 @@ data class Settings(
     val historyGrouping: HistoryGrouping = HistoryGrouping.Day,
     /** Số giây giữa hai lần đo hiệu năng, một trong [Tokens.Performance.rates]. */
     val perfRate: Int = Tokens.Performance.DEFAULT_RATE,
-    /** Hiện GPU trên mọi widget Hiệu năng. Máy không cho đọc GPU thì không có tác dụng. */
-    val perfGpu: Boolean = true,
+    /** Các số đo không hiện trên mọi widget Hiệu năng. Bảng Hiệu năng thì vẫn đủ. */
+    val perfHidden: Set<Metric> = emptySet(),
 )
