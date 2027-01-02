@@ -171,10 +171,10 @@ class PerformanceScreenTest {
         show(allSizes)
         capture("18-cac-co")
         compose.onAllNodesWithContentDescription("CPU, 44%").assertCountEquals(5)
-        compose.onAllNodesWithContentDescription("GPU, 1%").assertCountEquals(4)
+        compose.onAllNodesWithContentDescription("GPU, 1%").assertCountEquals(5)
         // Hai cỡ có đồng hồ lớn luôn hiện dung lượng, có GPU hay không
         compose.onAllNodesWithContentDescription("Bộ nhớ, 118 / 247 GB").assertCountEquals(2)
-        compose.runOnUiThread { model.change(model.settings.copy(perfGpu = false)) }
+        compose.runOnUiThread { model.change(model.settings.copy(perfHidden = setOf(Metric.Gpu))) }
         capture("35-tat-gpu")
         compose.onAllNodesWithContentDescription("GPU, 1%").assertCountEquals(0)
         compose.onAllNodesWithContentDescription("Bộ nhớ, 118 / 247 GB").assertCountEquals(2)
@@ -278,7 +278,7 @@ class PerformanceScreenTest {
             wait(8)
             for (gpu in listOf(true, false)) for (scale in listOf(.85f, 1f, 1.15f, 1.3f, 1.5f)) {
                 compose.runOnUiThread {
-                    model.change(model.settings.copy(perfGpu = gpu))
+                    model.change(model.settings.copy(perfHidden = if (gpu) emptySet() else setOf(Metric.Gpu)))
                     fontScale = scale
                 }
                 wait(1)
@@ -361,7 +361,7 @@ class PerformanceScreenTest {
     fun `bo cuc co bieu do`() {
         show(listOf(widget(1, 0, 0, 4, 7), widget(2, 0, 7, 3, 7)), seconds = 65) { Sample.reading(cpu = wave(it, 40, 9)) }
         capture("19-bieu-do")
-        compose.runOnUiThread { model.change(model.settings.copy(perfGpu = false)) }
+        compose.runOnUiThread { model.change(model.settings.copy(perfHidden = setOf(Metric.Gpu))) }
         capture("19b-bieu-do-tat-gpu")
         compose.onAllNodesWithContentDescription("Pin, 72%").assertCountEquals(2)
     }
@@ -535,6 +535,117 @@ class PerformanceScreenTest {
         compose.runOnUiThread { model.closePanel() }
         compose.onAllNodesWithContentDescription("GPU, 1%").assertCountEquals(0)
     }
+
+    @Test
+    fun `moi muc deu tat bat duoc tren widget`() {
+        show(listOf(widget(1, 0, 0, 4, 4)))
+        for (metric in Metric.entries) {
+            open(metric)
+            val toggle = compose.onNode(isToggleable() and hasContentDescription("Hiện trên widget"))
+            toggle.assertIsOn().performClick()
+            toggle.assertIsOff()
+            capture("62-tat-${metric.name.lowercase()}")
+            assertEquals(Metric.entries.take(metric.ordinal + 1).toSet(), model.settings.perfHidden)
+        }
+        compose.runOnUiThread { model.closePanel() }
+        compose.waitForIdle()
+        capture("62-tat-het")
+        // Tắt hết thì widget vẫn mở được bảng để bật lại
+        compose.onNodeWithContentDescription("Chạm để chọn số đo").performClick()
+        assertEquals(Panel.Performance, model.panel)
+        compose.onNode(isToggleable() and hasContentDescription("Hiện trên widget")).assertIsOff().performClick()
+        assertEquals(Metric.entries.toSet() - Metric.Cpu, model.settings.perfHidden)
+    }
+
+    /** Lời đọc của từng mục trong [Sample.reading]. */
+    private val spoken = mapOf(
+        Metric.Cpu to "CPU, 44%",
+        Metric.Gpu to "GPU, 1%",
+        Metric.Ram to "RAM, 54%",
+        Metric.Heat to "Nhiệt, 26,5 °C, Bình thường",
+        Metric.Network to "Tải xuống, 2,3 MB/s, Tải lên, 0,7 MB/s",
+        Metric.Storage to "Bộ nhớ, 118 / 247 GB",
+        Metric.Battery to "Pin, 72%",
+    )
+
+    @Test
+    @Config(sdk = [33])
+    fun `chon so nao thi widget nho hien so do`() = checkChosen("rong", 4)
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `chon so nao thi widget nho hien so do tren man hinh hep`() = checkChosen("hep", 3)
+
+    /** Mọi cách chọn từ một tới ba số: cỡ nào cũng hiện đủ, không hiện số đã tắt và không tràn khung. */
+    private fun checkChosen(file: String, chart: Int) {
+        // Xếp sao cho màn hình thấp cũng đủ chỗ. Trang sau có cỡ biểu đồ rộng [chart] cột
+        val dials = listOf(widget(1, 0, 0, 4, 4), widget(2, 0, 4, 3, 4), widget(3, 0, 8, 2, 3), widget(4, 2, 8, 2, 2))
+        val others = listOf(widget(5, 0, 0, chart, 7), widget(6, 0, 7, 4, 2), widget(7, 0, 9, 3, 2))
+        show(dials + others.map { it.copy(desktop = 20) })
+        val wrong = mutableListOf<String>()
+        val choices = (1 until (1 shl Metric.entries.size))
+            .map { bits -> Metric.entries.filter { bits and (1 shl it.ordinal) != 0 }.toSet() }.filter { it.size <= 3 }
+        for ((page, count) in listOf(0 to dials.size, 1 to others.size)) {
+            compose.runOnUiThread { model.desktop.jump(2, page) }
+            wait(1)
+            for (chosen in choices) {
+                compose.runOnUiThread { model.change(model.settings.copy(perfHidden = Metric.entries.toSet() - chosen)) }
+                compose.waitForIdle()
+                val name = chosen.joinToString("-") { it.name.lowercase() }
+                if (chosen in picked) capture("63-$file-$page-$name")
+                for ((metric, words) in spoken) {
+                    val nodes = compose.onAllNodesWithContentDescription(words).fetchSemanticsNodes().filter { it.boundsInWindow.width > 0 }
+                    // Cỡ có biểu đồ vẽ RAM hai lần khi không có CPU
+                    val twice = page == 1 && metric == Metric.Ram && Metric.Cpu !in chosen
+                    val want = if (metric in chosen) count + (if (twice) 1 else 0) else 0
+                    if (nodes.size != want) wrong += "$name, trang $page: ${metric.name} có ${nodes.size}, cần $want"
+                    for (node in nodes) {
+                        if (node.boundsInWindow.height < node.size.height - 1 || node.boundsInWindow.width < node.size.width - 1) {
+                            wrong += "$name, trang $page: ${metric.name} bị khung cắt"
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(emptyList<String>(), wrong)
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "vi-w360dp-h740dp-480dpi")
+    fun `chu to gap doi van chi hien so da chon`() {
+        fontScale = 2f
+        show(listOf(widget(1, 0, 0, 4, 4), widget(2, 0, 4, 3, 4), widget(3, 0, 8, 2, 3), widget(4, 2, 8, 2, 2)))
+        for (chosen in picked) {
+            compose.runOnUiThread { model.change(model.settings.copy(perfHidden = Metric.entries.toSet() - chosen)) }
+            compose.waitForIdle()
+            val image = capture("64-chu-to-${chosen.joinToString("-") { it.name.lowercase() }}")
+            for ((metric, value) in listOf(Metric.Heat to "26,5 °C", Metric.Network to "↓ 2,3  ↑ 0,7")) {
+                val letters = whiteOf(value, AeroText.small.copy(color = Tokens.Palette.text))
+                for (node in compose.onAllNodesWithContentDescription(spoken.getValue(metric)).fetchSemanticsNodes()) {
+                    val seen = image.whiteIn(node.boundsInWindow)
+                    assertTrue("$chosen: $value bị cắt, $seen / $letters", seen > letters * .95)
+                }
+            }
+            for ((metric, words) in spoken) {
+                val count = compose.onAllNodesWithContentDescription(words).fetchSemanticsNodes().size
+                if (metric !in chosen) assertEquals("$chosen: ${metric.name} đã tắt", 0, count)
+                // Cỡ 4 × 4 và 2 × 2 luôn còn ít nhất hai số, chỉ mạng mới bị bỏ sớm
+                else if (chosen.size <= 2) assertTrue("$chosen: ${metric.name} có $count", count >= 2)
+            }
+        }
+    }
+
+    private val picked = listOf(
+        setOf(Metric.Ram),
+        setOf(Metric.Network),
+        setOf(Metric.Heat, Metric.Battery),
+        setOf(Metric.Heat, Metric.Network),
+        setOf(Metric.Storage, Metric.Battery),
+        setOf(Metric.Ram, Metric.Heat, Metric.Battery),
+        setOf(Metric.Gpu, Metric.Heat, Metric.Network),
+        setOf(Metric.Network, Metric.Storage, Metric.Battery),
+        setOf(Metric.Cpu, Metric.Ram, Metric.Network),
+    )
 
     @Test
     fun `them tu bang them widget`() {

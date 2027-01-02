@@ -12,10 +12,11 @@ import com.alfrededison.aerolauncher.layout.Desktop
 import com.alfrededison.aerolauncher.layout.DesktopItem
 import com.alfrededison.aerolauncher.layout.ItemContent
 import com.alfrededison.aerolauncher.layout.Layout
+import com.alfrededison.aerolauncher.perf.Metric
 import java.io.File
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
@@ -81,10 +82,13 @@ class StorageTest {
             showBadges = false,
             historyGrouping = HistoryGrouping.App,
             perfRate = 3,
-            perfGpu = false,
+            perfHidden = setOf(Metric.Gpu, Metric.Storage),
         )
         store.saveSettings(settings)
         assertEquals(settings, store.settings())
+        val shown = settings.copy(perfHidden = setOf(Metric.Gpu))
+        store.saveSettings(shown)
+        assertEquals("Bật lại số đo", shown, store.settings())
         val renamed = settings.copy(categoryNames = settings.categoryNames - AppCategory.Work)
         store.saveSettings(renamed)
         assertEquals("Bỏ tên đã đặt thì không còn sót", renamed, store.settings())

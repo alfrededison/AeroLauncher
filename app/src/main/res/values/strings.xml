@@ -290,7 +290,8 @@
     <string name="perf_gpu_odd">Unusually busy</string>
     <string name="perf_gpu_sub">time GPU is busy</string>
     <string name="perf_gpu_note">On the desktop, GPU use is usually near 0. Staying busy here means an app is working in the background.</string>
-    <string name="perf_gpu_show">Show on widget</string>
+    <string name="perf_show">Show on widget</string>
+    <string name="perf_choose">Tap to choose readings</string>
     <string name="perf_storage_used_of">used of %1$s GB</string>
     <string name="perf_battery_hot">Battery too hot</string>
     <string name="perf_battery_cold">Battery too cold</string>

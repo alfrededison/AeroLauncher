@@ -75,7 +75,7 @@
   },
   "sheet": {
     "height": 540,
-    "heightWithApps": 622,
+    "heightWithApps": 680,
     "navWidth": 104,
     "navRowHeight": 60,
     "gap": 6,
@@ -85,8 +85,7 @@
     "bigNumber": 40,
     "appRowHeight": 46,
     "appIcon": 32,
-    "footerHeight": 44,
-    "heightGpuWithApps": 680
+    "footerHeight": 44
   },
   "sample": {
     "ratesSeconds": [

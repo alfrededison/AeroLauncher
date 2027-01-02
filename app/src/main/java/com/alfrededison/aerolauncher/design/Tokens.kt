@@ -578,8 +578,7 @@ object Tokens {
         val chartDash = listOf(5.dp, 4.dp)
 
         val sheetHeight = 540.dp
-        val sheetWithApps = 622.dp
-        val sheetGpuWithApps = 680.dp
+        val sheetWithApps = 680.dp
         val navWidth = 104.dp
         val navRow = 60.dp
         val panePadding = 14.dp
