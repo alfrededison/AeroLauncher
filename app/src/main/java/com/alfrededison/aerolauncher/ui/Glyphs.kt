@@ -35,6 +35,8 @@ object Glyphs {
     val go = menu("M5 12h13M13 6l6 6-6 6")
     val back = menu("M19 12H6M11 6l-6 6 6 6")
     val history = menu("M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 4v4.5H8M12 7.5V12l3 2")
+    val rename = menu("M4 20l1-4.5L15.5 5l3.5 3.5L8.5 19zM13 7.5l3.5 3.5")
+    val takeOut = menu("M4 12v8h16v-8M12 15V4M8 8l4-4 4 4")
     val desktops = menu("M3 5h18v11H3zM9 20h6M12 16v4")
 
     // Nút không tô nền

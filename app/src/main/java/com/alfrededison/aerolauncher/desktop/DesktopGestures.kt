@@ -16,6 +16,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Density
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.layout.DesktopItem
+import com.alfrededison.aerolauncher.model.DropZone
 import com.alfrededison.aerolauncher.model.Edge
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.ui.PressEnd
@@ -86,12 +87,12 @@ fun Modifier.desktopGestures(model: LauncherModel, geometry: DesktopGeometry, on
                         awaitMove(down, slop)?.let {
                             // Giữ là để kéo chứ không phải để chọn thêm, nên trả lại nhóm như trước
                             if (editing) model.toggleSelected(item.id)
-                            lift(model, geometry, down, it, item)
+                            lift(model, geometry, down, it, item, haptic)
                         }
                     }
                 }
                 is PressEnd.Moved -> if (editing && item != null) {
-                    lift(model, geometry, down, end.position, item)
+                    lift(model, geometry, down, end.position, item, haptic)
                 } else {
                     swipe(model, down, end.position, onWidget = item?.widget != null && !editing)
                 }
@@ -107,6 +108,7 @@ private fun LauncherModel.hold(item: DesktopItem?, at: Offset, menuOffset: Float
         item == null -> holdBlank(at)
         app != null -> holdApp(app, at + Offset(menuOffset, 0f), item.id)
         item.shortcut != null -> holdShortcut(item, at + Offset(menuOffset, 0f))
+        item.folder != null -> holdFolder(item, at + Offset(menuOffset, 0f))
         else -> startEditing(item.id)
     }
 }
@@ -159,7 +161,7 @@ internal fun configureCenter(bounds: Rect, density: Density): Offset = with(dens
 private fun Rect.toAndroid() = android.graphics.Rect(left.roundToInt(), top.roundToInt(), right.roundToInt(), bottom.roundToInt())
 
 /** Sau khi giữ, chờ xem người dùng kéo đi hay nhấc tay. Trả về chỗ ngón tay khi bắt đầu kéo. */
-private suspend fun AwaitPointerEventScope.awaitMove(down: PointerInputChange, slop: Float): Offset? {
+internal suspend fun AwaitPointerEventScope.awaitMove(down: PointerInputChange, slop: Float): Offset? {
     while (true) {
         val change = nextOwned(down.id) ?: return null
         if (change.changedToUp()) return null
@@ -167,7 +169,7 @@ private suspend fun AwaitPointerEventScope.awaitMove(down: PointerInputChange, s
     }
 }
 
-private fun PointerInputChange.changedToUp() = previousPressed && !pressed
+internal fun PointerInputChange.changedToUp() = previousPressed && !pressed
 
 private suspend fun AwaitPointerEventScope.lift(
     model: LauncherModel,
@@ -175,16 +177,34 @@ private suspend fun AwaitPointerEventScope.lift(
     down: PointerInputChange,
     movedTo: Offset,
     item: DesktopItem,
+    onHaptic: () -> Unit,
 ) {
     model.startLift(item.id, down.position)
+    carry(model, geometry, down, movedTo, onHaptic)
+}
+
+/** Kéo các ô đã nhấc lên tới khi thả. */
+internal suspend fun AwaitPointerEventScope.carry(
+    model: LauncherModel,
+    geometry: DesktopGeometry,
+    down: PointerInputChange,
+    movedTo: Offset,
+    onHaptic: () -> Unit,
+) {
     val edge = Tokens.Gesture.dragEdgeWidth.toPx()
     var side = 0
     var flipAt = 0L
+    var folder: Long? = null
+    var folderAt = 0L
     fun sideOf(x: Float) = if (x < edge) -1 else if (x > geometry.screen.width - edge) 1 else 0
     fun watch(x: Float, time: Long, restart: Boolean) {
         val now = sideOf(x)
         if (now != side || restart) flipAt = time + Tokens.Gesture.DRAG_EDGE_DWELL_MS
         side = now
+        // Ở mép thì ưu tiên sang desktop bên cạnh
+        val target = model.folderTarget.takeIf { side == 0 }
+        if (target != folder) folderAt = time + Tokens.Gesture.FOLDER_DWELL_MS
+        folder = target
     }
     val start = movedTo + model.grip.drift
     var x = start.x
@@ -192,11 +212,21 @@ private suspend fun AwaitPointerEventScope.lift(
     model.moveLift(start)
     watch(x, time, restart = false)
     while (true) {
-        val wait = if (side == 0) Long.MAX_VALUE else (flipAt - time).coerceAtLeast(1)
+        val wait = when {
+            side != 0 -> (flipAt - time).coerceAtLeast(1)
+            folder != null && model.dropZone == DropZone.Grid -> (folderAt - time).coerceAtLeast(1)
+            else -> Long.MAX_VALUE
+        }
         val change = withTimeoutOrNull(wait) { nextOwned(down.id) ?: Ended }
         when (change) {
-            // Đứng yên ở mép đủ lâu
-            null -> {
+            // Đứng yên đủ lâu trên một icon khác, hoặc ở mép
+            null -> if (side == 0) {
+                model.offerFolder()
+                // Hoàn tác giữa chừng thì không còn kéo gì nữa
+                if (model.dropZone == DropZone.Folder) onHaptic()
+                time = folderAt
+                folder = null
+            } else {
                 model.flipLift(side)
                 time = flipAt
                 watch(x, time, restart = true)
@@ -220,7 +250,8 @@ private suspend fun AwaitPointerEventScope.lift(
     }
 }
 
-private object Ended
+/** Thao tác đã kết thúc hoặc bị lấy mất, phân biệt với hết giờ chờ. */
+internal object Ended
 
 private suspend fun AwaitPointerEventScope.resize(
     model: LauncherModel,

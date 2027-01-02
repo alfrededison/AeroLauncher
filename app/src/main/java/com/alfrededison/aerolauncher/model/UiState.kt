@@ -8,6 +8,7 @@ import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.layout.AppKey
 import com.alfrededison.aerolauncher.layout.DesktopItem
 import com.alfrededison.aerolauncher.layout.ItemContent
+import com.alfrededison.aerolauncher.layout.Layout
 
 /** Bảng đang mở phía trên taskbar. Mỗi lúc chỉ có một. */
 sealed interface Panel {
@@ -60,10 +61,27 @@ sealed interface HoldMenu {
         val itemId: Long?,
         val shortcuts: List<AppShortcut>,
         val choosingCategory: Boolean = false,
+        val inFolder: FolderEntry? = null,
     ) : HoldMenu
 
-    data class Shortcut(override val anchor: Offset, val itemId: Long, val content: ItemContent.Shortcut) : HoldMenu
+    data class Shortcut(
+        override val anchor: Offset,
+        val itemId: Long,
+        val content: ItemContent.Shortcut,
+        val inFolder: FolderEntry? = null,
+    ) : HoldMenu
+
+    data class Folder(override val anchor: Offset, val itemId: Long, val content: ItemContent.Folder) : HoldMenu
 }
+
+/** Một thứ nằm trong thư mục [folder], là id của ô chứa nó. */
+data class FolderEntry(val folder: Long, val content: ItemContent)
+
+/** Một thứ đang được kéo để đổi chỗ trong thư mục đang mở. [order] là thứ tự nếu thả ra lúc này. */
+data class EntryLift(val entry: FolderEntry, val order: List<ItemContent>)
+
+/** Thứ vừa kéo từ thư mục ra desktop mà chưa thả. [layout] là bố cục trong đó nó đã thành một ô riêng. */
+data class PulledEntry(val entry: FolderEntry, val layout: Layout)
 
 /** Các ô đang được kéo cùng nhau. [grabs] là khoảng từ góc ô lưới của từng ô tới ngón tay, px. */
 data class Lift(val grabs: Map<Long, Offset>, val finger: Offset) {
@@ -75,7 +93,14 @@ data class Lift(val grabs: Map<Long, Offset>, val finger: Offset) {
 }
 
 /** Chỗ ngón tay đang ở khi kéo một ô. */
-enum class DropZone { Grid, Pin, Remove }
+enum class DropZone {
+    Grid,
+    Pin,
+    Remove,
+
+    /** Giữ yên trên một icon hoặc thư mục khác, thả ra là gom vào thư mục. */
+    Folder,
+}
 
 /** Cạnh đang kéo để đổi cỡ widget. */
 enum class Edge { Left, Top, Right, Bottom }

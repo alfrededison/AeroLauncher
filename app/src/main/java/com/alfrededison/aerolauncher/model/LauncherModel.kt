@@ -167,6 +167,18 @@ class LauncherModel(
     private var editNotice: Notice? = null
     var holdMenu by mutableStateOf<HoldMenu?>(null)
         private set
+    private var openFolderId by mutableStateOf<Long?>(null)
+
+    /** Thư mục đang mở. Tự đóng khi nó không còn là thư mục nữa. */
+    val openFolder: DesktopItem? get() = openFolderId?.let { id -> layout.items.find { it.id == id && it.folder != null } }
+
+    /** Tên đang gõ cho thư mục đang mở. Null khi không đổi tên. */
+    var folderName by mutableStateOf<String?>(null)
+        private set
+
+    /** Thứ đang kéo để đổi chỗ trong thư mục đang mở. */
+    var entryLift by mutableStateOf<EntryLift?>(null)
+        private set
     var notice by mutableStateOf<Notice?>(null)
         private set
     val start = StartMenuModel(this)
@@ -181,12 +193,32 @@ class LauncherModel(
     private var preview by mutableStateOf<List<DesktopItem>?>(null)
     private var previewing by mutableStateOf(false)
 
+    /** Chỉ lưu khi thả, nên bỏ giữa chừng thì thư mục vẫn nguyên như cũ. */
+    private var pulled by mutableStateOf<PulledEntry?>(null)
+
+    /** Đang kéo một thứ từ thư mục ra desktop. */
+    val isPulling: Boolean get() = pulled != null
+
+    /** Bố cục chứa các ô đang kéo. */
+    private val liftLayout: Layout get() = pulled?.layout ?: layout
+
     /** Các ô đang hiện, kể cả khi đang xem trước. */
-    val visibleItems: List<DesktopItem> get() = if (previewing) preview ?: layout.items else layout.items
+    val visibleItems: List<DesktopItem> get() = if (previewing) preview ?: liftLayout.items else layout.items
+
+    /** Icon hoặc thư mục nằm dưới ngón tay mà các ô đang kéo gom vào được. Giữ yên ở đó thì [offerFolder]. */
+    var folderTarget by mutableStateOf<Long?>(null)
+        private set
 
     /** Chỗ sẽ thả của các ô đang kéo, rỗng khi không thả được vào lưới. */
     val dropTargets: List<DesktopItem>
-        get() = lift?.takeIf { dropZone == DropZone.Grid }?.let { lift -> preview?.filter { it.id in lift.grabs } }.orEmpty()
+        get() {
+            val lifted = lift?.grabs?.keys ?: return emptyList()
+            return when (dropZone) {
+                DropZone.Grid -> preview?.filter { it.id in lifted }.orEmpty()
+                DropZone.Folder -> liftLayout.items.filter { it.id == folderTarget }
+                DropZone.Pin, DropZone.Remove -> emptyList()
+            }
+        }
 
     val currentDesktop: Desktop get() = layout.desktops[desktop.page.coerceIn(layout.desktops.indices)]
 
@@ -332,8 +364,16 @@ class LauncherModel(
     }
 
     private fun save(next: Layout) {
+        // Thứ đang kéo trong hoặc ra khỏi thư mục được tính theo bố cục cũ
+        cancelEntryLift()
+        if (isPulling) endPreview()
         layout = next
         layoutToSave.value = next
+        // Thư mục vừa mất hoặc chỉ còn một thứ. Quên hẳn, để hoàn tác không tự mở nó ra
+        if (openFolder == null) {
+            openFolderId = null
+            folderName = null
+        }
     }
 
     private fun text(@StringRes id: Int, vararg args: Any) = context.getString(id, *args)
@@ -355,14 +395,15 @@ class LauncherModel(
     }
 
     private fun dropUninstalled() {
-        val items = layout.items.filter {
-            when (val content = it.content) {
-                is ItemContent.App -> app(content.key) != null || catalog.isInstalled(content.key)
-                is ItemContent.Shortcut -> app(content.key.owner) != null || catalog.isInstalled(content.key.owner)
-                is ItemContent.Widget -> widgets.isInstalled(content.provider) || catalog.isInstalled(content.provider)
-            }
+        fun isInstalled(key: AppKey) = app(key) != null || catalog.isInstalled(key)
+        fun isInstalled(content: ItemContent): Boolean = when (content) {
+            is ItemContent.App -> isInstalled(content.key)
+            is ItemContent.Shortcut -> isInstalled(content.key.owner)
+            is ItemContent.Widget -> widgets.isInstalled(content.provider) || catalog.isInstalled(content.provider)
+            is ItemContent.Folder -> content.contents.any(::isInstalled)
         }
-        fun List<AppKey>.installed() = filter { app(it) != null || catalog.isInstalled(it) }
+        val items = layout.items.mapNotNull { item -> item.holding(item.contents.filter(::isInstalled)) }
+        fun List<AppKey>.installed() = filter(::isInstalled)
         val next = layout.copy(items = items, pins = layout.pins.installed(), startPins = layout.startPins.installed())
         if (next != layout) save(next)
     }
@@ -377,6 +418,10 @@ class LauncherModel(
 
     fun badge(key: AppKey): Int =
         if (settings.showBadges) badges.counts[BadgeOwner(key.packageName, key.user)] ?: 0 else 0
+
+    /** Thư mục thì cộng hết các app bên trong. */
+    fun badge(item: DesktopItem): Int =
+        item.contents.mapNotNull { (it as? ItemContent.App)?.key }.distinctBy { it.owner }.sumOf(::badge)
 
     fun showBadges(on: Boolean) {
         change(settings.copy(showBadges = on))
@@ -416,6 +461,7 @@ class LauncherModel(
     /** Người dùng vừa mở khóa để xem lịch sử thông báo. */
     fun unlocked() {
         holdMenu = null
+        closeFolder()
         overview = false
         stopEditing()
         panel = Panel.History
@@ -507,9 +553,14 @@ class LauncherModel(
         }
     }
 
-    /** Mở icon trên desktop. Widget thì tự nhận chạm, không mở theo đường này. */
+    /** Mở icon hoặc thư mục trên desktop. Widget thì tự nhận chạm, không mở theo đường này. */
     fun open(item: DesktopItem, source: Rect? = null) {
-        when (val content = item.content) {
+        if (item.folder != null) openFolder(item.id) else open(item.content, source)
+    }
+
+    /** Mở một app hoặc lối tắt, trên desktop hay trong thư mục. */
+    fun open(content: ItemContent, source: Rect? = null) {
+        when (content) {
             is ItemContent.App -> open(content.key, source)
             is ItemContent.Shortcut -> {
                 val label = labelOf(content)
@@ -524,7 +575,7 @@ class LauncherModel(
                     say(text(message, label), markOf(content))
                 }
             }
-            is ItemContent.Widget -> Unit
+            is ItemContent.Widget, is ItemContent.Folder -> Unit
         }
     }
 
@@ -532,6 +583,7 @@ class LauncherModel(
         saveUsages(listOf((usages[key] ?: AppUsage(key)).opened(now())))
         panel = null
         holdMenu = null
+        closeFolder()
         overview = false
     }
 
@@ -571,6 +623,7 @@ class LauncherModel(
     fun openSort(key: AppKey? = null) {
         sort.reset(key?.let(::app))
         holdMenu = null
+        closeFolder()
         overview = false
         stopEditing()
         panel = Panel.Sort
@@ -613,9 +666,9 @@ class LauncherModel(
         holdMenu = HoldMenu.Blank(at)
     }
 
-    fun holdApp(key: AppKey, at: Offset, itemId: Long? = null) {
+    fun holdApp(key: AppKey, at: Offset, itemId: Long? = null, inFolder: FolderEntry? = null) {
         val app = app(key) ?: return
-        val menu = HoldMenu.App(at, app.key, itemId, emptyList())
+        val menu = HoldMenu.App(at, app.key, itemId, emptyList(), inFolder = inFolder)
         holdMenu = menu
         scope.launch {
             val shortcuts = catalog.shortcuts(app.key)
@@ -630,6 +683,19 @@ class LauncherModel(
         holdMenu = HoldMenu.Shortcut(at, item.id, item.shortcut ?: return)
     }
 
+    fun holdFolder(item: DesktopItem, at: Offset) {
+        holdMenu = HoldMenu.Folder(at, item.id, item.folder ?: return)
+    }
+
+    fun holdEntry(entry: FolderEntry, at: Offset) {
+        finishFolderName()
+        when (val content = entry.content) {
+            is ItemContent.App -> holdApp(content.key, at, inFolder = entry)
+            is ItemContent.Shortcut -> holdMenu = HoldMenu.Shortcut(at, entry.folder, content, entry)
+            is ItemContent.Widget, is ItemContent.Folder -> Unit
+        }
+    }
+
     fun chooseCategory(choosing: Boolean) {
         holdMenu = (holdMenu as? HoldMenu.App)?.copy(choosingCategory = choosing)
     }
@@ -642,6 +708,9 @@ class LauncherModel(
     private fun closeTopmost(): Boolean {
         when {
             holdMenu != null -> holdMenu = null
+            folderName != null -> folderName = null
+            entryLift != null -> cancelEntryLift()
+            openFolder != null -> closeFolder()
             lift != null -> cancelLift()
             sort.lift != null -> sort.cancelLift()
             sort.newName != null -> sort.cancelRename()
@@ -660,13 +729,14 @@ class LauncherModel(
 
     /** Bấm Home khi đang ở launcher: đóng những gì đang mở, nếu không thì về desktop mặc định. */
     fun home() {
-        val open = holdMenu != null || panel != null || overview || editing
+        val open = holdMenu != null || openFolder != null || panel != null || overview || editing
         if (!open) {
             desktop.settle(layout.homeIndex)
             return
         }
         cancelLift()
         holdMenu = null
+        closeFolder()
         closePanel()
         overview = false
         stopEditing()
@@ -704,6 +774,7 @@ class LauncherModel(
                 app(content.key.owner)
             }
             is ItemContent.Widget -> app(content.provider)
+            is ItemContent.Folder -> null
         }
         return owner?.let(::markOf) ?: NoticeMark.Done
     }
@@ -875,17 +946,21 @@ class LauncherModel(
         return true
     }
 
-    fun labelOf(item: DesktopItem): String = when (val content = item.content) {
+    fun labelOf(item: DesktopItem): String = labelOf(item.content)
+
+    fun labelOf(content: ItemContent): String = when (content) {
         is ItemContent.App -> app(content.key)?.label ?: content.key.packageName
-        is ItemContent.Shortcut -> labelOf(content)
+        is ItemContent.Shortcut -> pinnedShortcuts[content.key]?.label ?: content.label
         is ItemContent.Widget -> widgets.label(content) ?: text(R.string.widget)
+        is ItemContent.Folder -> content.name
     }
 
-    fun labelOf(shortcut: ItemContent.Shortcut) = pinnedShortcuts[shortcut.key]?.label ?: shortcut.label
-
-    /** Chưa đọc được icon của lối tắt thì dùng icon của app chủ. */
-    fun iconOf(shortcut: ItemContent.Shortcut): ImageBitmap? =
-        pinnedShortcuts[shortcut.key]?.icon ?: app(shortcut.key.owner)?.icon
+    /** Icon của app hoặc lối tắt. Chưa đọc được icon của lối tắt thì dùng icon của app chủ. */
+    fun iconOf(content: ItemContent): ImageBitmap? = when (content) {
+        is ItemContent.App -> app(content.key)?.icon
+        is ItemContent.Shortcut -> pinnedShortcuts[content.key]?.icon ?: app(content.key.owner)?.icon
+        is ItemContent.Widget, is ItemContent.Folder -> null
+    }
 
     fun remove(id: Long) = remove(setOf(id))
 
@@ -904,12 +979,12 @@ class LauncherModel(
         )
     }
 
-    /** Trả các ô về chỗ cũ. Chỗ cũ đã có ô khác thì lấy chỗ trống gần nhất. */
-    private fun putBack(items: List<DesktopItem>) {
+    /** Trả các ô về chỗ cũ trong [base]. Chỗ cũ đã có ô khác thì lấy chỗ trống gần nhất. */
+    private fun putBack(items: List<DesktopItem>, base: Layout = layout) {
         val (free, blocked) = items.partition { item ->
-            layout.desktops.any { it.id == item.desktop } && layout.itemsOn(item.desktop).none { it.cell.overlaps(item.cell) }
+            base.desktops.any { it.id == item.desktop } && base.itemsOn(item.desktop).none { it.cell.overlaps(item.cell) }
         }
-        var next = layout.copy(items = layout.items + free)
+        var next = base.copy(items = base.items + free)
         val lost = blocked.filter { item ->
             val from = next.desktops.indexOfFirst { it.id == item.desktop }.takeIf { it >= 0 } ?: desktop.page
             val placed = geometry?.let { next.place(item, from, it.grid, factory) }
@@ -932,6 +1007,179 @@ class LauncherModel(
         (gone.widgetIds() - kept.widgetIds()).forEach(widgets::delete)
         val shortcuts = gone.shortcutKeys() - kept.shortcutKeys()
         if (shortcuts.isNotEmpty()) catalog.unpin(shortcuts)
+    }
+
+    // Thư mục
+
+    fun openFolder(id: Long, renaming: Boolean = false) {
+        holdMenu = null
+        openFolderId = id
+        folderName = if (renaming) openFolder?.folder?.name else null
+    }
+
+    /** Đang gõ dở tên mới thì vẫn lưu, như khi đổi tên danh mục. Chỉ nút Back mới bỏ. */
+    fun closeFolder() {
+        finishFolderName()
+        cancelEntryLift()
+        openFolderId = null
+    }
+
+    fun startFolderName() {
+        folderName = openFolder?.folder?.name
+    }
+
+    fun typeFolderName(name: String) {
+        if (folderName != null) folderName = name
+    }
+
+    /** Để trống thì lấy lại tên chung ban đầu. */
+    fun finishFolderName() {
+        val name = folderName ?: return
+        folderName = null
+        val item = openFolder ?: return
+        val folder = item.folder ?: return
+        val clean = name.trim().take(Tokens.Folder.MAX_NAME_LENGTH).ifEmpty { text(R.string.folder) }
+        if (clean != folder.name) replaceItem(item.copy(content = folder.copy(name = clean)))
+    }
+
+    /** Đưa một thứ từ thư mục ra chỗ trống gần thư mục nhất, rồi vào chế độ sắp xếp với nó được chọn. */
+    fun takeOut(entry: FolderEntry) {
+        holdMenu = null
+        val grid = geometry?.grid ?: return
+        val folder = layout.items.find { it.id == entry.folder } ?: return
+        val left = layout.without(entry) ?: return
+        val item = DesktopItem(newId(), folder.desktop, folder.cell, entry.content)
+        val from = layout.desktops.indexOfFirst { it.id == folder.desktop }.coerceAtLeast(0)
+        val (next, placed) = left.place(item, from, grid, factory) ?: run {
+            say(text(R.string.notice_all_full), NoticeMark.Error)
+            return
+        }
+        closeFolder()
+        editing = true
+        update(next)
+        desktop.resize(next.desktops.size, next.desktops.indexOfFirst { it.id == placed.desktop })
+        selection = setOf(placed.id)
+        say(text(R.string.notice_added, labelOf(placed)), markOf(placed.content))
+    }
+
+    fun removeEntry(entry: FolderEntry) {
+        holdMenu = null
+        val before = layout.items.find { it.id == entry.folder } ?: return
+        update(layout.without(entry) ?: return)
+        say(
+            text(R.string.notice_removed, labelOf(entry.content)),
+            markOf(entry.content),
+            undo = stepBackOr { returnEntry(entry.content, before) },
+            removed = listOf(before),
+        )
+    }
+
+    /** Trả [content] về thư mục [before], tính từ [base]. Thư mục không còn thì trả lại cả thư mục. */
+    private fun returnEntry(content: ItemContent, before: DesktopItem, base: Layout = layout) {
+        val now = base.items.find { it.id == before.id } ?: return putBack(listOf(before), base)
+        val contents = now.contents.toMutableList()
+        if (content !in contents) contents.add(before.contents.indexOf(content).coerceAtMost(contents.size), content)
+        val folder = now.holding(contents, labelOf(before)) ?: return
+        update(base.copy(items = base.items.map { if (it.id == folder.id) folder else it }))
+    }
+
+    /** Nhấc [entry] lên để đổi chỗ trong thư mục đang mở. */
+    fun startEntryLift(entry: FolderEntry) {
+        holdMenu = null
+        val contents = openFolder?.takeIf { it.id == entry.folder }?.contents ?: return
+        if (entry.content in contents) entryLift = EntryLift(entry, contents)
+    }
+
+    /** Dời thứ đang kéo tới vị trí [to], những thứ khác dạt ra. Trả về false khi nó đã ở đó. */
+    fun moveEntryLift(to: Int): Boolean {
+        val current = entryLift ?: return false
+        val order = current.order.moved(current.entry.content, to)
+        if (order == current.order) return false
+        entryLift = current.copy(order = order)
+        return true
+    }
+
+    fun dropEntryLift() {
+        val current = entryLift ?: return
+        entryLift = null
+        reorder(current.entry.folder, current.order)
+    }
+
+    fun cancelEntryLift() {
+        entryLift = null
+    }
+
+    /** Đổi chỗ không cần kéo, cho trình đọc màn hình. */
+    fun moveEntry(entry: FolderEntry, to: Int) {
+        val contents = openFolder?.takeIf { it.id == entry.folder }?.contents ?: return
+        if (entry.content in contents) reorder(entry.folder, contents.moved(entry.content, to))
+    }
+
+    private fun reorder(id: Long, contents: List<ItemContent>) {
+        val item = layout.items.find { it.id == id } ?: return
+        if (contents != item.contents) item.holding(contents)?.let(::replaceItem)
+    }
+
+    private fun List<ItemContent>.moved(content: ItemContent, to: Int): List<ItemContent> =
+        (this - content).toMutableList().apply { add(to.coerceIn(0, size), content) }
+
+    /**
+     * Ngón tay kéo [entryLift] ra khỏi thư mục: đóng thư mục và kéo tiếp trên desktop như một ô bình thường.
+     * [corner] là góc ô lưới của nó.
+     */
+    fun pullEntry(finger: Offset, corner: Offset) {
+        val entry = entryLift?.entry ?: return
+        closeFolder()
+        val left = layout.without(entry) ?: return
+        val item = DesktopItem(newId(), currentDesktop.id, iconCell(), entry.content)
+        pulled = PulledEntry(entry, left.copy(items = left.items + item))
+        editing = true
+        selection = setOf(item.id)
+        lift = Lift(mapOf(item.id to finger - corner), finger)
+        dropZone = DropZone.Grid
+        previewing = true
+        preview = left.items
+        moveLift(finger)
+    }
+
+    /** Bố cục thiếu [entry]. Null khi không còn thư mục đó hoặc nó không chứa thứ này. */
+    private fun Layout.without(entry: FolderEntry): Layout? {
+        val folder = items.find { it.id == entry.folder && it.folder != null }?.takeIf { entry.content in it.contents } ?: return null
+        return copy(items = items.mapNotNull { if (it.id == folder.id) it.holding(it.contents - entry.content) else it })
+    }
+
+    /**
+     * Gom [items] vào ô [target]. Ô đó đang là icon thì thành thư mục mới ở nguyên chỗ.
+     * [from] khác null khi [items] là thứ vừa kéo ra từ một thư mục, và [base] là bố cục lúc đang kéo.
+     */
+    private fun gather(target: DesktopItem, items: List<DesktopItem>, base: Layout, from: FolderEntry?) {
+        // Kéo một trong hai thứ ra thì thư mục tạm thành icon, thả lại vào đó thì vẫn là thư mục cũ
+        val known = layout.items.find { it.id == target.id }?.folder
+        val source = from?.let { entry -> layout.items.find { it.id == entry.folder } }
+        val added = items.flatMap { it.contents }.distinct() - target.contents.toSet()
+        val folder = target.holding(target.contents + added, known?.name ?: text(R.string.folder)) ?: return
+        val rest = base.items - items.toSet()
+        val next = base.copy(items = rest.map { if (it.id == target.id) folder else it })
+        selection = setOf(target.id)
+        // Kéo ra rồi thả lại đúng chỗ cũ
+        if (next == layout) return
+        update(next)
+        val one = items.singleOrNull()
+        say(
+            when {
+                known == null -> text(R.string.notice_folder_created)
+                one != null -> text(R.string.notice_folder_added, labelOf(one), labelOf(folder))
+                else -> context.resources.getQuantityString(R.plurals.notice_folder_added_many, items.size, items.size, labelOf(folder))
+            },
+            one?.takeIf { known != null }?.let { markOf(it.content) } ?: NoticeMark.Done,
+            undo = stepBackOr {
+                // Một bước duy nhất, để lùi từng bước không dừng ở lúc các icon không nằm ở đâu cả
+                val left = layout.items.mapNotNull { if (it.id == target.id) it.holding(it.contents - added.toSet()) else it }
+                val without = layout.copy(items = left)
+                if (from != null && source != null) returnEntry(from.content, source, without) else putBack(items, without)
+            },
+            removed = items,
+        )
     }
 
     // Sắp xếp
@@ -1023,18 +1271,23 @@ class LauncherModel(
     fun moveLift(finger: Offset) {
         val geometry = geometry ?: return
         val current = lift ?: return
-        val items = layout.items.filter { it.id in current.grabs }
+        val base = liftLayout.items
+        val items = base.filter { it.id in current.grabs }
         if (items.size < current.grabs.size) return cancelLift()
         val next = current.copy(finger = finger)
         val margin = with(geometry.density) { Tokens.Edit.dropMargin.toPx() }
         lift = next
+        val onGrid = finger.y <= geometry.taskbarTop(settings.taskbarSize) - margin
+        val target = if (onGrid) folderTargetAt(finger, items, geometry) else null
+        val staying = dropZone == DropZone.Folder && target == folderTarget
+        folderTarget = target
         dropZone = when {
-            finger.y <= geometry.taskbarTop(settings.taskbarSize) - margin -> DropZone.Grid
+            onGrid -> if (staying && target != null) DropZone.Folder else DropZone.Grid
             canPinLifted && finger.x < geometry.screen.width / 2f -> DropZone.Pin
             else -> DropZone.Remove
         }
         if (dropZone != DropZone.Grid) {
-            preview = layout.items
+            preview = base
             return
         }
         val frame = items.map { it.cell }.frame()
@@ -1045,12 +1298,30 @@ class LauncherModel(
         }
         val shown = preview?.filter { it.id in next.grabs }
         // Còn trong cùng một ô thì khỏi tính lại
-        if (shown != moved) preview = arrange(layout.items, moved, geometry.grid)
+        if (shown != moved) preview = arrange(base, moved, geometry.grid)
+    }
+
+    /** Ô dưới ngón tay mà [lifted] gom vào được. Widget và thư mục thì không nằm trong thư mục. */
+    private fun folderTargetAt(finger: Offset, lifted: List<DesktopItem>, geometry: DesktopGeometry): Long? {
+        if (lifted.any { it.widget != null || it.folder != null }) return null
+        val target = liftLayout.itemsOn(currentDesktop.id)
+            .find { it !in lifted && geometry.bounds(it).contains(finger) } ?: return null
+        val fits = target.widget == null &&
+            // Hai icon của cùng một app thì không thành thư mục được
+            (target.contents + lifted.flatMap { it.contents }).distinct().size > 1
+        return target.id.takeIf { fits }
+    }
+
+    /** Ngón tay đã giữ yên đủ lâu trên [folderTarget], nên trả các ô về chỗ cũ và mời thả vào đó. */
+    fun offerFolder() {
+        if (lift == null || folderTarget == null || dropZone != DropZone.Grid) return
+        dropZone = DropZone.Folder
+        preview = liftLayout.items
     }
 
     /** Taskbar chỉ nhận ghim từng app một. */
     val canPinLifted: Boolean
-        get() = lift?.grabs?.keys?.singleOrNull()?.let { id -> layout.items.find { it.id == id } }?.app != null
+        get() = lift?.grabs?.keys?.singleOrNull()?.let { id -> liftLayout.items.find { it.id == id } }?.app != null
 
     /** Sang desktop bên cạnh trong lúc đang kéo. */
     fun flipLift(step: Int) {
@@ -1063,16 +1334,23 @@ class LauncherModel(
 
     fun dropLift() {
         val current = lift ?: return
-        val items = layout.items.filter { it.id in current.grabs }
+        val base = liftLayout
+        val entry = pulled?.entry
+        val items = base.items.filter { it.id in current.grabs }
         val placed = preview
         val zone = dropZone
+        val target = base.items.find { it.id == folderTarget }
         endPreview()
         when {
             items.isEmpty() -> Unit
-            zone == DropZone.Remove -> remove(current.grabs.keys)
+            zone == DropZone.Folder -> target?.let { gather(it, items, base, entry) }
+            zone == DropZone.Remove -> if (entry != null) removeEntry(entry) else remove(current.grabs.keys)
             zone == DropZone.Pin -> items.single().app?.let(::pin)
             placed == null -> say(text(R.string.notice_no_room), NoticeMark.Error)
-            placed != layout.items -> update(layout.copy(items = placed))
+            placed != layout.items -> {
+                update(layout.copy(items = placed))
+                if (entry != null) selection = current.grabs.keys
+            }
         }
     }
 
@@ -1081,10 +1359,14 @@ class LauncherModel(
     }
 
     private fun endPreview() {
+        // Ô tạm của thứ kéo từ thư mục ra không còn nữa
+        if (isPulling) selection = emptySet()
+        pulled = null
         lift = null
         previewing = false
         preview = null
         dropZone = DropZone.Grid
+        folderTarget = null
     }
 
     /** Kéo cạnh [edge] của [original] đi [columns] cột và [halfRows] nửa hàng. */
@@ -1272,7 +1554,7 @@ internal val AppKey.owner get() = packageName to user
 
 private fun Layout.widgetIds(): Set<Int> = items.mapNotNull { it.widget?.appWidgetId }.toSet()
 
-private fun Layout.shortcutKeys(): Set<ShortcutKey> = items.mapNotNull { it.shortcut?.key }.toSet()
+private fun Layout.shortcutKeys(): Set<ShortcutKey> = items.flatMap { it.contents }.mapNotNull { (it as? ItemContent.Shortcut)?.key }.toSet()
 
 private val PinPlace.alreadyPinned: Int
     @StringRes get() = when (this) {

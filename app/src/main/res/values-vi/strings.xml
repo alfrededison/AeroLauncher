@@ -16,6 +16,10 @@
     <string name="desktop_main">Chính</string>
     <string name="desktop_default_name">Desktop %1$d</string>
     <string name="desktop_empty">Desktop trống. Giữ vào chỗ trống để thêm app hoặc widget.</string>
+    <string name="folder">Thư mục</string>
+    <plurals name="folder_count">
+        <item quantity="other">%1$d mục</item>
+    </plurals>
     <string name="widget">Widget</string>
     <string name="widget_rebind">Chạm để gắn lại %1$s</string>
     <string name="overview_button">Xem tất cả desktop</string>
@@ -72,6 +76,11 @@
     <string name="menu_unpin_start">Bỏ ghim menu Start</string>
     <string name="widget_configure">Chỉnh sửa widget</string>
     <string name="menu_remove">Gỡ khỏi desktop</string>
+    <string name="menu_take_out">Đưa ra desktop</string>
+    <string name="menu_remove_from_folder">Gỡ khỏi thư mục</string>
+    <string name="folder_move_earlier">Đưa lên trước</string>
+    <string name="folder_move_later">Đưa ra sau</string>
+    <string name="menu_rename">Đổi tên</string>
     <string name="menu_add_to_desktop">Thêm vào desktop</string>
     <string name="menu_category">Đổi danh mục</string>
     <string name="menu_category_current">%1$s (đang chọn)</string>
@@ -192,6 +201,11 @@
     <string name="notice_all_full">Các desktop đều đã đầy</string>
     <string name="notice_desktop_removed">Đã xóa desktop %1$s</string>
     <string name="notice_home_desktop">Nút Home giờ sẽ mở desktop %1$s</string>
+    <string name="notice_folder_created">Đã tạo thư mục. Mở ra rồi chạm vào tên để đổi tên</string>
+    <string name="notice_folder_added">Đã đưa %1$s vào %2$s</string>
+    <plurals name="notice_folder_added_many">
+        <item quantity="other">Đã đưa %1$d mục vào %2$s</item>
+    </plurals>
     <string name="notice_cannot_open">Không mở được %1$s</string>
     <string name="notice_shortcut_failed">Không thêm được lối tắt này</string>
     <string name="notice_shortcut_gone">Lối tắt %1$s đã mất, hãy thêm lại</string>

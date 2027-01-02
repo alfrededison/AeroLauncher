@@ -11,6 +11,7 @@ import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.data.LetterOrder
 import com.alfrededison.aerolauncher.design.Tokens
 import com.alfrededison.aerolauncher.layout.AppKey
+import com.alfrededison.aerolauncher.layout.ItemContent
 import com.alfrededison.aerolauncher.layout.PinPlace
 import com.alfrededison.aerolauncher.search.SearchMode
 import com.alfrededison.aerolauncher.search.nextLetters
@@ -77,7 +78,7 @@ class StartMenuModel(private val launcher: LauncherModel) {
 
     fun reset(group: StartGroup = StartGroup.Frequent) {
         usage = launcher.usageLevels()
-        favourites = (launcher.layout.pins + launcher.layout.items.mapNotNull { it.app }).toSet()
+        favourites = (launcher.layout.pins + launcher.layout.items.flatMap { it.contents }.mapNotNull { (it as? ItemContent.App)?.key }).toSet()
         query = ""
         mode = SearchMode.Tap
         this.group = group

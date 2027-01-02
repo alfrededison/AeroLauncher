@@ -288,7 +288,7 @@ private fun RowScope.DropZones(model: LauncherModel) {
         }
         DropTile(
             Glyphs.barTrash,
-            stringResource(R.string.menu_remove),
+            stringResource(if (model.isPulling) R.string.menu_remove_from_folder else R.string.menu_remove),
             if (model.dropZone == DropZone.Remove) Tokens.Edit.dropTrashActive else Tokens.Edit.dropIdle,
         )
     }

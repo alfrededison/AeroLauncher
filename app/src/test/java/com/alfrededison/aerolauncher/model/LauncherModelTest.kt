@@ -68,6 +68,7 @@ class LauncherModelTest {
     private val store = Sample.store(context, files)
     private val catalog = FakeCatalog()
     private val widgets = FakeWidgets()
+    private val badges = FakeBadges()
     private val perf = FakePerf()
     private val performance = Performance(perf)
     private var time = 1_000_000L
@@ -199,7 +200,7 @@ class LauncherModelTest {
             if (saved != null) store.saveLayout(saved)
             store.saveUsages(Sample.usages(time))
         }
-        return LauncherModel(context, catalog, widgets, FakeBadges(), NotificationHistory(history, store, scope) { time }, store, scope, performance) { time }.also {
+        return LauncherModel(context, catalog, widgets, badges, NotificationHistory(history, store, scope) { time }, store, scope, performance) { time }.also {
             if (measure) it.measured(geometry)
             repeat(200) { _ -> if (!it.ready) settle() }
             assertTrue(it.ready)
@@ -993,6 +994,364 @@ class LauncherModelTest {
     }
 
     @Test
+    fun `chon desktop mac dinh`() {
+        val model = model()
+        assertEquals("Chưa chọn thì là desktop đầu", 0, model.layout.homeIndex)
+        model.setHome(30)
+        assertEquals("Nút Home giờ sẽ mở desktop Giải trí", model.notice!!.text)
+        assertEquals("Chọn thì chưa chuyển trang", 0, model.desktop.page)
+        model.home()
+        assertEquals(2, model.desktop.page)
+
+        // Đổi chỗ thì vẫn là desktop đó
+        model.moveDesktop(30, 0)
+        model.desktop.jump(3, 2)
+        model.home()
+        assertEquals(0, model.desktop.page)
+        model.moveDesktop(30, 1)
+        settle()
+        assertEquals("Khởi động lại thì mở desktop mặc định", 1, model(null).desktop.page)
+
+        // Xóa thì về desktop đầu, hoàn tác thì trở lại
+        model.removeDesktop(30)
+        assertNull(model.layout.home)
+        model.undo()
+        assertEquals(30L, model.layout.home)
+        model.removeDesktop(30)
+        model.setHome(20)
+        assertEquals(20L, model.layout.home)
+
+        val copy = model.backup()
+        model.setHome(10)
+        model.restore(copy)
+        assertEquals(20L, model.layout.home)
+        assertEquals(1, model.desktop.page)
+    }
+
+    /** Kéo [items] tới giữa ô [target] rồi giữ yên ở đó. Ô đầu tiên trong [items] là ô được nắm. */
+    private fun LauncherModel.gather(target: DesktopItem, vararg items: DesktopItem) {
+        if (items.size > 1) {
+            startEditing(items.first().id)
+            items.drop(1).forEach { toggleSelected(it.id) }
+        }
+        startLift(items.first().id, geometry.bounds(items.first()).center)
+        moveLift(geometry.bounds(target).center)
+        offerFolder()
+        dropLift()
+    }
+
+    private fun LauncherModel.folder() = layout.items.single { it.folder != null }
+
+    private fun apps(vararg names: String) = names.map { ItemContent.App(Sample.key(it)) }
+
+    @Test
+    fun `giu yen tren icon khac thi gom vao thu muc`() {
+        val model = model()
+        val before = model.layout
+        val phone = model.icon("Điện thoại")
+        val camera = model.icon("Máy ảnh")
+        model.startLift(phone.id, geometry.bounds(phone).center)
+        model.moveLift(geometry.bounds(camera).center)
+        assertEquals("Chưa giữ đủ lâu thì vẫn là đổi chỗ", DropZone.Grid, model.dropZone)
+        model.offerFolder()
+        assertEquals(DropZone.Folder, model.dropZone)
+        assertEquals(listOf(camera), model.dropTargets)
+        assertEquals("Ô dưới ngón tay trở về chỗ cũ", before.items, model.visibleItems)
+        model.moveLift(geometry.bounds(camera).center + Offset(3f, 3f))
+        assertEquals("Nhích một chút thì vẫn là thư mục", DropZone.Folder, model.dropZone)
+        model.moveLift(geometry.bounds(model.icon("MB Bank")).center)
+        assertEquals("Sang ô khác thì lại đổi chỗ", DropZone.Grid, model.dropZone)
+        model.moveLift(geometry.bounds(camera).center)
+        model.offerFolder()
+        model.dropLift()
+
+        val folder = model.folder()
+        assertEquals(camera.copy(content = ItemContent.Folder("Thư mục", apps("Máy ảnh", "Điện thoại"))), folder)
+        assertEquals(before.items.size - 1, model.layout.items.size)
+        settle()
+        assertEquals(model.layout.items.toSet(), runBlocking { store.layout() }!!.items.toSet())
+        model.undo()
+        assertEquals(before, model.layout)
+        assertFalse("Chỉ lùi một bước", model.canUndoEdit)
+    }
+
+    @Test
+    fun `them nhieu o vao thu muc va hoan tac sau khi sap xep xong`() {
+        val model = model()
+        model.gather(model.icon("Máy ảnh"), model.icon("Điện thoại"))
+        val before = model.layout
+        model.gather(model.folder(), model.icon("MB Bank"), model.icon("Gmail"))
+        assertEquals("Đã đưa 2 mục vào Thư mục", model.notice!!.text)
+        assertEquals(apps("Máy ảnh", "Điện thoại", "MB Bank", "Gmail"), model.folder().contents)
+        model.stopEditing()
+        model.undo()
+        assertEquals(before.items.toSet(), model.layout.items.toSet())
+
+        // Icon của app đã có trong thư mục thì chỉ mất icon ngoài desktop
+        model.addApp(Sample.key("Máy ảnh"))
+        model.desktop.jump(3, 0)
+        val extra = model.icon("Máy ảnh")
+        model.gather(model.folder(), extra.takeIf { it.desktop == 10L } ?: return)
+        assertEquals(apps("Máy ảnh", "Điện thoại"), model.folder().contents)
+    }
+
+    @Test
+    fun `widget, thu muc va icon trung nhau thi khong gom`() {
+        val model = model()
+        fun offered(target: DesktopItem, item: DesktopItem): Boolean {
+            model.startLift(item.id, geometry.bounds(item).center)
+            model.moveLift(geometry.bounds(target).center)
+            model.offerFolder()
+            return (model.dropZone == DropZone.Folder).also { model.cancelLift() }
+        }
+        val weather = model.layout.items.first { it.id == 1L }
+        assertFalse(offered(weather, model.icon("Gmail")))
+        assertFalse(offered(model.icon("Gmail"), weather))
+        assertFalse("Chính nó", offered(model.icon("Gmail"), model.icon("Gmail")))
+        model.gather(model.icon("Máy ảnh"), model.icon("Điện thoại"))
+        assertFalse("Thư mục không lồng nhau", offered(model.icon("Gmail"), model.folder()))
+        assertTrue(offered(model.folder(), model.icon("Gmail")))
+    }
+
+    @Test
+    fun `mo thu muc, doi ten va mo app ben trong`() {
+        val model = model()
+        model.gather(model.icon("Máy ảnh"), model.icon("Điện thoại"))
+        model.stopEditing()
+        badges.set("Máy ảnh" to 2, "Điện thoại" to 3)
+        assertEquals(5, model.badge(model.folder()))
+
+        model.open(model.folder())
+        assertEquals(model.folder(), model.openFolder)
+        model.startFolderName()
+        model.typeFolderName("Bỏ đi")
+        model.back()
+        assertNull(model.folderName)
+        assertEquals("Back bỏ tên đang gõ", "Thư mục", model.openFolder!!.folder!!.name)
+        model.startFolderName()
+        model.typeFolderName("  Hay dùng  ")
+        model.closeFolder()
+        assertEquals("Đóng thì vẫn lưu", "Hay dùng", model.labelOf(model.folder()))
+        model.openFolder(model.folder().id, renaming = true)
+        model.typeFolderName(" ")
+        model.finishFolderName()
+        assertEquals("Thư mục", model.labelOf(model.folder()))
+
+        model.back()
+        assertNull(model.openFolder)
+        model.open(model.folder())
+        model.desktop.jump(3, 1)
+        model.home()
+        assertNull("Home đóng thư mục trước", model.openFolder)
+        assertEquals(1, model.desktop.page)
+        model.open(model.folder())
+        model.open(model.folder().contents.first())
+        assertEquals(listOf(Sample.key("Máy ảnh")), catalog.launched)
+        assertNull(model.openFolder)
+        model.open(model.folder())
+        model.openSort(Sample.key("Máy ảnh"))
+        assertNull("Thư mục không che bảng xếp danh mục", model.openFolder)
+    }
+
+    @Test
+    fun `dua app ra khoi thu muc`() {
+        val model = model()
+        model.gather(model.icon("Máy ảnh"), model.icon("Điện thoại"), model.icon("Gmail"))
+        model.stopEditing()
+        val (camera, phone, mail) = apps("Máy ảnh", "Điện thoại", "Gmail")
+        val before = model.layout
+        val id = model.folder().id
+        model.open(model.folder())
+        model.takeOut(FolderEntry(id, phone))
+        assertEquals(listOf(camera, mail), model.folder().contents)
+        val out = model.icon("Điện thoại")
+        assertEquals("Chỗ trống gần thư mục nhất", 10L to Cell(0, 0, 1, 2), out.desktop to out.cell)
+        assertEquals(out.id, model.selected)
+        assertNull(model.openFolder)
+        model.undoEdit()
+        assertEquals(before, model.layout)
+        model.stopEditing()
+
+        // Còn một app thì thành icon thường, hoàn tác thì lại là thư mục nhưng không tự mở
+        model.open(model.folder())
+        model.removeEntry(FolderEntry(id, camera))
+        assertEquals("Đã gỡ Máy ảnh", model.notice!!.text)
+        assertEquals(listOf(phone, mail), model.openFolder!!.contents)
+        val two = model.layout
+        model.removeEntry(FolderEntry(id, phone))
+        assertEquals(mail, model.layout.items.first { it.id == id }.content)
+        assertNull(model.openFolder)
+        model.undo()
+        assertEquals(two, model.layout)
+        assertNull(model.openFolder)
+    }
+
+    /** Nhấc [name] từ thư mục đang mở rồi kéo ra ngoài tới [to]. */
+    private fun LauncherModel.pull(name: String, to: Offset) {
+        open(folder())
+        startEntryLift(FolderEntry(folder().id, apps(name).single()))
+        pullEntry(to, to - Offset(50f, 50f))
+    }
+
+    @Test
+    fun `doi cho trong thu muc`() {
+        val model = model()
+        model.gather(model.icon("Máy ảnh"), model.icon("Điện thoại"), model.icon("Gmail"))
+        model.stopEditing()
+        val (camera, phone, mail) = apps("Máy ảnh", "Điện thoại", "Gmail")
+        val before = model.layout
+        val id = model.folder().id
+        model.startEntryLift(FolderEntry(id, camera))
+        assertNull("Thư mục chưa mở", model.entryLift)
+
+        model.open(model.folder())
+        model.startEntryLift(FolderEntry(id, camera))
+        assertFalse(model.moveEntryLift(0))
+        assertTrue(model.moveEntryLift(2))
+        assertEquals(listOf(phone, mail, camera), model.entryLift!!.order)
+        assertEquals("Chưa thả thì chưa lưu", before, model.layout)
+        model.back()
+        assertNull("Back bỏ lượt kéo trước", model.entryLift)
+        assertNotNull(model.openFolder)
+        assertEquals(before, model.layout)
+
+        model.startEntryLift(FolderEntry(id, camera))
+        model.moveEntryLift(1)
+        model.dropEntryLift()
+        assertEquals(listOf(phone, camera, mail), model.openFolder!!.contents)
+        model.moveEntry(FolderEntry(id, mail), 0)
+        assertEquals(listOf(mail, phone, camera), model.openFolder!!.contents)
+        assertEquals("Thư mục", model.labelOf(model.folder()))
+
+        // App bị gỡ khỏi máy giữa chừng thì thứ tự đang kéo không còn đúng
+        model.startEntryLift(FolderEntry(id, mail))
+        model.moveEntryLift(2)
+        catalog.apps.value = catalog.apps.value!!.filter { it.label != "Điện thoại" }
+        settle()
+        model.dropEntryLift()
+        assertEquals(listOf(mail, camera), model.folder().contents)
+    }
+
+    @Test
+    fun `keo app tu thu muc ra desktop`() {
+        val model = model()
+        model.gather(model.icon("Máy ảnh"), model.icon("Điện thoại"), model.icon("Gmail"))
+        model.stopEditing()
+        val (camera, phone, mail) = apps("Máy ảnh", "Điện thoại", "Gmail")
+        val before = model.layout
+        val folder = model.folder()
+        val free = geometry.bounds(folder.copy(cell = Cell(0, 0, 1, 2))).center
+
+        model.pull("Điện thoại", free)
+        assertNull(model.openFolder)
+        assertTrue(model.isPulling)
+        assertTrue(model.canPinLifted)
+        assertEquals(Cell(0, 0, 1, 2), model.dropTargets.single().cell)
+        assertEquals("Chưa thả thì chưa lưu", before, model.layout)
+        model.back()
+        assertFalse(model.isPulling)
+        assertEquals(before, model.layout)
+        assertEquals(before.items, model.visibleItems)
+        assertTrue(model.selection.isEmpty())
+        assertFalse(model.canUndoEdit)
+
+        model.pull("Điện thoại", free)
+        model.dropLift()
+        assertEquals(listOf(camera, mail), model.folder().contents)
+        val out = model.icon("Điện thoại")
+        assertEquals(10L to Cell(0, 0, 1, 2), out.desktop to out.cell)
+        assertEquals(out.id, model.selected)
+        model.undoEdit()
+        assertEquals("Một bước là về như cũ", before, model.layout)
+        assertFalse(model.canUndoEdit)
+
+        // Thả vào vùng gỡ thì gỡ khỏi thư mục, thả vào vùng ghim thì vẫn ở trong thư mục
+        val bar = geometry.screen.height - 10f
+        model.pull("Điện thoại", Offset(geometry.screen.width - 10f, bar))
+        assertEquals(DropZone.Remove, model.dropZone)
+        model.dropLift()
+        assertEquals(listOf(camera, mail), model.folder().contents)
+        assertEquals("Đã gỡ Điện thoại", model.notice!!.text)
+        model.undo()
+        assertEquals(before, model.layout)
+        model.pull("Máy ảnh", Offset(10f, bar))
+        assertEquals(DropZone.Pin, model.dropZone)
+        model.dropLift()
+        assertEquals(before.items, model.layout.items)
+        assertEquals(listOf(camera, phone, mail), model.folder().contents)
+    }
+
+    @Test
+    fun `keo app tu thu muc nay sang thu muc khac`() {
+        val model = model()
+        model.gather(model.icon("Máy ảnh"), model.icon("Điện thoại"))
+        model.openFolder(model.folder().id, renaming = true)
+        model.typeFolderName("Hay dùng")
+        model.closeFolder()
+        model.stopEditing()
+        model.dismissNotice()
+        val before = model.layout
+        val source = model.folder()
+
+        // Thư mục tạm thành icon, thả lại vào đó thì vẫn là thư mục cũ
+        model.pull("Điện thoại", geometry.bounds(source).center)
+        assertTrue(model.visibleItems.none { it.folder != null })
+        model.offerFolder()
+        assertEquals(DropZone.Folder, model.dropZone)
+        model.dropLift()
+        assertEquals(before, model.layout)
+        assertFalse(model.canUndoEdit)
+        assertNull(model.notice)
+
+        val mail = model.icon("Gmail")
+        model.pull("Điện thoại", geometry.bounds(mail).center)
+        model.offerFolder()
+        model.dropLift()
+        assertEquals(apps("Gmail", "Điện thoại"), model.folder().contents)
+        assertEquals(mail.id, model.folder().id)
+        assertEquals(apps("Máy ảnh").single(), model.layout.items.first { it.id == source.id }.content)
+        assertEquals("Đã tạo thư mục. Mở ra rồi chạm vào tên để đổi tên", model.notice!!.text)
+        // Xong việc sắp xếp thì không còn lùi từng bước, nút trên thông báo vẫn trả app về thư mục cũ
+        model.stopEditing()
+        model.undo()
+        assertEquals(before, model.layout)
+    }
+
+    @Test
+    fun `go app khoi may thi thu muc cung bo app do`() {
+        val model = model()
+        model.gather(model.icon("Máy ảnh"), model.icon("Điện thoại"), model.icon("Gmail"))
+        model.stopEditing()
+        val id = model.folder().id
+        fun uninstall(name: String) {
+            catalog.apps.value = catalog.apps.value!!.filter { it.label != name }
+            settle()
+        }
+        uninstall("Điện thoại")
+        assertEquals(apps("Máy ảnh", "Gmail"), model.folder().contents)
+        uninstall("Máy ảnh")
+        assertEquals(apps("Gmail").single(), model.layout.items.first { it.id == id }.content)
+    }
+
+    @Test
+    fun `loi tat trong thu muc van con ghim toi khi go han`() {
+        val model = model()
+        val key = Sample.shortcut("Chrome", "passwords")
+        model.remove(model.icon("Máy ảnh").id)
+        assertTrue(model.addShortcut(key, "Mật khẩu"))
+        val shortcut = model.layout.items.first { it.shortcut != null }
+        model.gather(model.icon("Điện thoại"), shortcut)
+        model.stopEditing()
+        waitMs(8000)
+        assertTrue(key in catalog.pinnedShortcuts.value)
+        assertTrue("Khởi động lại thì vẫn giữ", key in model(null).let { catalog.pinnedShortcuts.value })
+        model.removeEntry(FolderEntry(model.folder().id, shortcut.content))
+        assertTrue("Còn hoàn tác được", key in catalog.pinnedShortcuts.value)
+        waitMs(8000)
+        assertFalse(key in catalog.pinnedShortcuts.value)
+    }
+
+    @Test
     fun `go app khoi may thi icon va ghim bien mat`() {
         val model = model()
         catalog.apps.value = catalog.apps.value!!.filter { it.label != "YouTube" && it.label != "Chrome" }
@@ -1078,40 +1437,5 @@ class LauncherModelTest {
         assertEquals(9.0, before, 1e-3)
         time += Duration.ofDays(70).toMillis()
         assertTrue(model.usageLevels().getValue(Sample.key("Zalo")) < 1)
-    }
-
-    @Test
-    fun `chon desktop mac dinh`() {
-        val model = model()
-        assertEquals("Chưa chọn thì là desktop đầu", 0, model.layout.homeIndex)
-        model.setHome(30)
-        assertEquals("Nút Home giờ sẽ mở desktop Giải trí", model.notice!!.text)
-        assertEquals("Chọn thì chưa chuyển trang", 0, model.desktop.page)
-        model.home()
-        assertEquals(2, model.desktop.page)
-
-        // Đổi chỗ thì vẫn là desktop đó
-        model.moveDesktop(30, 0)
-        model.desktop.jump(3, 2)
-        model.home()
-        assertEquals(0, model.desktop.page)
-        model.moveDesktop(30, 1)
-        settle()
-        assertEquals("Khởi động lại thì mở desktop mặc định", 1, model(null).desktop.page)
-
-        // Xóa thì về desktop đầu, hoàn tác thì trở lại
-        model.removeDesktop(30)
-        assertNull(model.layout.home)
-        model.undo()
-        assertEquals(30L, model.layout.home)
-        model.removeDesktop(30)
-        model.setHome(20)
-        assertEquals(20L, model.layout.home)
-
-        val copy = model.backup()
-        model.setHome(10)
-        model.restore(copy)
-        assertEquals(20L, model.layout.home)
-        assertEquals(1, model.desktop.page)
     }
 }
