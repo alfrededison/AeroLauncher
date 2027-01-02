@@ -168,6 +168,7 @@
     <string name="history_yesterday">Hôm qua</string>
     <string name="desktop_badges_ask">Cần cho AeroLauncher đọc thông báo. Bật mục này để mở cài đặt của máy.</string>
     <string name="desktop_layout">Bố cục</string>
+    <string name="opening">Đang mở…</string>
     <string name="desktop_backup">Sao lưu</string>
     <string name="desktop_restore">Khôi phục</string>
     <string name="desktop_version">Phiên bản</string>

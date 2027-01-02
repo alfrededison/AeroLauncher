@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,6 +79,7 @@ import com.alfrededison.aerolauncher.ui.glow
 import com.alfrededison.aerolauncher.ui.plate
 import com.alfrededison.aerolauncher.ui.plateIf
 import com.alfrededison.aerolauncher.ui.press
+import com.alfrededison.aerolauncher.ui.pressGlow
 import com.alfrededison.aerolauncher.ui.tapOrHold
 
 /** Nội dung menu Start. [typing] là khi bàn phím đang mở, lúc đó bảng chữ cái ẩn đi. */
@@ -247,6 +250,7 @@ private fun AppRow(
     val app = row.app
     val new = app in model.newApps
     val spoken = if (new) stringResource(R.string.start_new_app, app.label) else null
+    val touch = remember { MutableInteractionSource() }
     Row(
         modifier
             .fillMaxWidth()
@@ -254,7 +258,9 @@ private fun AppRow(
             .heightIn(min = if (row.best) Tokens.StartMenu.bestRowHeight else Tokens.StartMenu.rowHeight)
             .plateIf(row.best, Tokens.Radius.button, Tokens.StartMenu.rowBest)
             .semantics(mergeDescendants = true) {}
+            .pressGlow(touch, Tokens.Radius.button)
             .tapOrHold(
+                touch,
                 onTap = { model.open(app.key) },
                 onHold = {
                     onHaptic()
@@ -382,9 +388,10 @@ private fun LetterKey(letter: Char, usable: Boolean, onClick: () -> Unit, modifi
     val fill = if (usable) Tokens.StartMenu.letterFill else Color.Transparent
     Box(
         modifier
+            // Gõ xong phím có thể mờ đi ngay, nên glow nằm ngoài lớp mờ để không bị tắt ngang
+            .press(enabled = usable, onClick = onClick)
             .alpha(if (usable) 1f else Tokens.StartMenu.LETTER_DISABLED_ALPHA)
-            .plate(fill, Tokens.Radius.button, if (usable) Tokens.Control.border else Tokens.StartMenu.letterOffBorder)
-            .press(enabled = usable, onClick = onClick),
+            .plate(fill, Tokens.Radius.button, if (usable) Tokens.Control.border else Tokens.StartMenu.letterOffBorder),
         contentAlignment = Alignment.Center,
     ) {
         BasicText(letter.uppercase(), style = AeroText.letter)
@@ -505,7 +512,7 @@ private fun BarKey(label: String, onClick: () -> Unit, content: @Composable () -
             .widthIn(min = Tokens.StartMenu.searchHeight)
             .plate(Tokens.StartMenu.settingsFill, Tokens.Radius.searchField, Tokens.StartMenu.fieldBorder)
             .semantics { contentDescription = label }
-            .press(onClick = onClick),
+            .press(radius = Tokens.Radius.searchField, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { content() }
 }

@@ -58,7 +58,13 @@ fun Modifier.desktopGestures(model: LauncherModel, geometry: DesktopGeometry, on
             val item = (target as? Target.Item)?.item
 
             val pass = if (editing) PointerEventPass.Initial else PointerEventPass.Main
-            when (val end = awaitPress(down.id, down.position, slop, pass)) {
+            // Widget tự có hiệu ứng riêng. Khi sắp xếp thì ô vừa chạm đã có viền chọn
+            val touch = when (target) {
+                is Target.RemoveButton -> model.desktop.removeTouch
+                is Target.ConfigureButton -> model.desktop.configureTouch
+                else -> item?.takeIf { !editing && !model.isWidgetReady(it) }?.let { model.desktop.touchOn(it.id) }
+            }
+            when (val end = awaitPress(down.id, down.position, slop, pass, touch)) {
                 PressEnd.Up -> when {
                     target is Target.RemoveButton -> model.remove(target.item.id)
                     target is Target.ConfigureButton -> model.configureWidget(target.item)

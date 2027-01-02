@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -80,6 +82,7 @@ import com.alfrededison.aerolauncher.apps.AppEntry
 import com.alfrededison.aerolauncher.data.AppCategory
 import com.alfrededison.aerolauncher.design.AeroText
 import com.alfrededison.aerolauncher.design.Tokens
+import com.alfrededison.aerolauncher.layout.AppKey
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.model.SortModel
 import com.alfrededison.aerolauncher.ui.AppIcon
@@ -94,6 +97,7 @@ import com.alfrededison.aerolauncher.ui.awaitPress
 import com.alfrededison.aerolauncher.ui.nextOwned
 import com.alfrededison.aerolauncher.ui.plate
 import com.alfrededison.aerolauncher.ui.press
+import com.alfrededison.aerolauncher.ui.pressGlow
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -253,21 +257,24 @@ private fun Apps(sort: SortModel, grip: Grip, tiles: Map<AppCategory, LayoutCoor
     val grid = rememberLazyGridState(sort.apps.indexOfFirst(sort::isSelected).coerceAtLeast(0))
     val targets = AppCategory.entries.filter(sort::accepts)
         .map { it to stringResource(R.string.sort_move_to, sort.nameOf(it)) }
+    // Lưới nhận chạm thay cho các ô, nên phải báo cho từng ô biết để sáng lên
+    val touches = remember { mutableMapOf<AppKey, MutableInteractionSource>() }
+    val touchOn = { app: AppEntry -> touches.getOrPut(app.key) { MutableInteractionSource() } }
     LazyVerticalGrid(
         GridCells.Fixed(Tokens.SortSheet.COLUMNS),
-        Modifier.fillMaxSize().sortGestures(sort, grip, grid, tiles, onHaptic),
+        Modifier.fillMaxSize().sortGestures(sort, grip, grid, tiles, touchOn, onHaptic),
         state = grid,
         contentPadding = PaddingValues(Tokens.SortSheet.panePadding),
         horizontalArrangement = Arrangement.spacedBy(Tokens.SortSheet.cellGap),
         verticalArrangement = Arrangement.spacedBy(Tokens.SortSheet.cellGap),
     ) {
-        items(sort.apps, key = { it.key.toString() }) { app -> AppCell(sort, app, targets) }
+        items(sort.apps, key = { it.key.toString() }) { app -> AppCell(sort, app, touchOn(app), targets) }
     }
 }
 
 /** Chạm và kéo do lưới xử lý, ở đây chỉ khai báo cho trình đọc màn hình. */
 @Composable
-private fun AppCell(sort: SortModel, app: AppEntry, targets: List<Pair<AppCategory, String>>) {
+private fun AppCell(sort: SortModel, app: AppEntry, touch: InteractionSource, targets: List<Pair<AppCategory, String>>) {
     val chosen = sort.isSelected(app)
     val frame = if (chosen) {
         val shape = RoundedCornerShape(Tokens.SortSheet.cellRadius)
@@ -302,7 +309,7 @@ private fun AppCell(sort: SortModel, app: AppEntry, targets: List<Pair<AppCatego
         verticalArrangement = Arrangement.spacedBy(Tokens.SortSheet.labelGap),
     ) {
         Box {
-            AppIcon(app.icon, Tokens.SortSheet.icon, Tokens.SortSheet.iconRadius)
+            AppIcon(app.icon, Tokens.SortSheet.icon, Tokens.SortSheet.iconRadius, Modifier.pressGlow(touch, Tokens.SortSheet.iconRadius))
             if (chosen) {
                 Mark(
                     Tokens.SortSheet.check,
@@ -349,6 +356,7 @@ private fun Modifier.sortGestures(
     grip: Grip,
     grid: LazyGridState,
     tiles: Map<AppCategory, LayoutCoordinates>,
+    touchOn: (AppEntry) -> MutableInteractionSource,
     onHaptic: () -> Unit,
 ): Modifier {
     val haptic by rememberUpdatedState(onHaptic)
@@ -380,7 +388,8 @@ private fun Modifier.sortGestures(
             // Chạm lúc danh sách còn trôi là để dừng lại, không phải để chọn. Phải đọc sau khi chạm, vì trước đó là lúc vừa cuộn xong
             val gliding = grid.isScrollInProgress
             val app = appAt(down.position)
-            when (val end = awaitPress(down.id, down.position, slop, PointerEventPass.Initial)) {
+            val touch = app?.takeIf { !gliding }?.let(touchOn)
+            when (val end = awaitPress(down.id, down.position, slop, PointerEventPass.Initial, touch)) {
                 PressEnd.Up -> if (!gliding && app != null) sort.toggle(app)
                 PressEnd.Held -> if (!gliding && app != null) {
                     haptic()
@@ -496,7 +505,7 @@ private fun Tile(sort: SortModel, group: AppCategory?, modifier: Modifier) {
             .height(Tokens.SortSheet.tileHeight)
             .alpha(if (sort.lift != null && !sort.accepts(group)) Tokens.SortSheet.CLOSED_ALPHA else 1f)
             .tile(sort.lookOf(group))
-            .press(role = Role.Tab) { sort.tapGroup(group) }
+            .press(role = Role.Tab, radius = Tokens.Radius.listPane) { sort.tapGroup(group) }
             .semantics {
                 contentDescription = spoken
                 selected = viewed

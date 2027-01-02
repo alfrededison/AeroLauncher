@@ -3,6 +3,7 @@ package com.alfrededison.aerolauncher.desktop
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -28,6 +29,14 @@ class DesktopState(pageCount: Int = 1) {
         private set
 
     private var dragging by mutableStateOf(false)
+    private val touches = mutableMapOf<Long, MutableInteractionSource>()
+
+    /** Báo khi có ngón tay trên ô [item], để ô sáng lên. Mọi ô dùng chung một chỗ nhận chạm nên không tự biết được. */
+    fun touchOn(item: Long): MutableInteractionSource = touches.getOrPut(item) { MutableInteractionSource() }
+
+    /** Báo khi có ngón tay trên nút gỡ hay nút chỉnh sửa. Mỗi lúc chỉ một ô có các nút này. */
+    val removeTouch = MutableInteractionSource()
+    val configureTouch = MutableInteractionSource()
 
     /** Độ trôi của hình nền, từ 0 ở trang đầu đến 1 ở trang cuối. */
     val wallpaperProgress: Float

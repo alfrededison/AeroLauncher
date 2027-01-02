@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +33,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -43,6 +46,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import com.alfrededison.aerolauncher.R
 import com.alfrededison.aerolauncher.design.AeroText
 import com.alfrededison.aerolauncher.design.Tokens
 import kotlin.math.roundToInt
@@ -57,14 +61,20 @@ fun Modifier.plate(fill: Color, radius: Dp, border: Color = Tokens.Control.borde
 fun Modifier.plateIf(on: Boolean, radius: Dp, fill: Color = Tokens.Control.fillSelected): Modifier =
     if (on) plate(fill, radius) else this
 
-/** Nút to trên taskbar khi sắp xếp và trong cài đặt. [solid] là nút chính, nền trắng. */
+/**
+ * Nút to trên taskbar khi sắp xếp và trong cài đặt. [solid] là nút chính, nền trắng.
+ * [waiting] là đã bấm và đang chờ màn hình của hệ thống mở ra, lúc đó nút nhấp nháy và không nhận thêm lần bấm nào.
+ */
 @Composable
-fun BarButton(onClick: () -> Unit, solid: Boolean = false, content: @Composable RowScope.() -> Unit) {
+fun BarButton(onClick: () -> Unit, solid: Boolean = false, waiting: Boolean = false, content: @Composable RowScope.() -> Unit) {
+    val opening = stringResource(R.string.opening)
     Row(
         Modifier
             .height(Tokens.Edit.barButtonHeight)
             .plate(if (solid) Tokens.Control.solid else Tokens.Control.fill, Tokens.Radius.largeButton)
-            .press(onClick = onClick)
+            .glowWhile(waiting, Tokens.Radius.largeButton)
+            .semantics { if (waiting) stateDescription = opening }
+            .press(radius = Tokens.Radius.largeButton) { if (!waiting) onClick() }
             .padding(horizontal = Tokens.Edit.barButtonPadding),
         horizontalArrangement = Arrangement.spacedBy(Tokens.Edit.barButtonGap),
         verticalAlignment = Alignment.CenterVertically,
@@ -93,7 +103,7 @@ fun Segment(label: String, chosen: Boolean, onClick: () -> Unit) {
             .height(Tokens.Control.touch)
             .plateIf(chosen, Tokens.Radius.largeButton, Tokens.Control.fillPressed)
             .semantics { selected = chosen }
-            .press(role = Role.RadioButton, onClick = onClick)
+            .press(role = Role.RadioButton, radius = Tokens.Radius.largeButton, onClick = onClick)
             .padding(horizontal = Tokens.SettingsSheet.segmentPadding),
         contentAlignment = Alignment.Center,
     ) {
@@ -110,6 +120,7 @@ fun Switch(on: Boolean, label: String, onChange: (Boolean) -> Unit) {
         tween(Tokens.SettingsSheet.SWITCH_MS),
         label = "switch",
     )
+    val touch = remember { MutableInteractionSource() }
     Box(
         Modifier
             .size(Tokens.SettingsSheet.switchWidth, Tokens.Control.touch)
@@ -117,13 +128,14 @@ fun Switch(on: Boolean, label: String, onChange: (Boolean) -> Unit) {
                 contentDescription = label
                 toggleableState = ToggleableState(on)
             }
-            .press(role = Role.Switch) { onChange(!on) },
+            .press(role = Role.Switch, source = touch) { onChange(!on) },
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
             Modifier
                 .size(Tokens.SettingsSheet.switchWidth, Tokens.SettingsSheet.switchHeight)
                 .plate(if (on) Tokens.Palette.accent else Tokens.SettingsSheet.switchOff, Tokens.SettingsSheet.switchRadius)
+                .pressGlow(touch, Tokens.SettingsSheet.switchRadius)
                 .padding(Tokens.SettingsSheet.switchPadding),
         ) {
             Box(
@@ -190,18 +202,20 @@ fun Slider(value: Int, max: Int, label: String, valueText: String, grip: Grip, o
 fun SheetHeader(title: String, closeLabel: String, onClose: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.height(Tokens.Sheet.headerHeight).padding(start = Tokens.Sheet.headerStart)) {
         BasicText(title, Modifier.weight(1f).align(Alignment.CenterVertically), style = AeroText.title)
+        val touch = remember { MutableInteractionSource() }
         val shape = RoundedCornerShape(bottomStart = Tokens.Sheet.closeRadius, bottomEnd = Tokens.Sheet.closeRadius)
         Box(
             Modifier
                 .size(Tokens.Sheet.closeWidth, Tokens.Sheet.headerHeight)
                 .semantics { contentDescription = closeLabel }
-                .press(onClick = onClose),
+                .press(source = touch, onClick = onClose),
         ) {
             Box(
                 Modifier
                     .size(Tokens.Sheet.closeWidth, Tokens.Sheet.closeHeight)
                     .background(Tokens.Sheet.closeFill, shape)
-                    .border(Tokens.Control.borderWidth, Tokens.Sheet.closeBorder, shape),
+                    .border(Tokens.Control.borderWidth, Tokens.Sheet.closeBorder, shape)
+                    .pressGlow(touch, Tokens.Sheet.closeRadius),
                 contentAlignment = Alignment.Center,
             ) { Glyph(Glyphs.close, Tokens.Sheet.closeGlyph) }
         }

@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -25,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -35,11 +36,10 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.VectorPainter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -56,8 +56,10 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.round
 import androidx.compose.ui.zIndex
 import com.alfrededison.aerolauncher.R
 import com.alfrededison.aerolauncher.design.AeroText
@@ -72,8 +74,11 @@ import com.alfrededison.aerolauncher.layout.ItemContent
 import com.alfrededison.aerolauncher.model.Edge
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.ui.AppIcon
+import com.alfrededison.aerolauncher.ui.Glyph
 import com.alfrededison.aerolauncher.ui.Glyphs
 import com.alfrededison.aerolauncher.perf.PerformanceWidget
+import com.alfrededison.aerolauncher.ui.plate
+import com.alfrededison.aerolauncher.ui.pressGlow
 import com.alfrededison.aerolauncher.wallpaper.Wallpaper
 import com.alfrededison.aerolauncher.widgets.isBuiltIn
 
@@ -241,6 +246,7 @@ private fun ItemView(
     val spoken = if (badge > 0) pluralStringResource(R.plurals.badge_label, badge, label, badge) else label
     val remove = stringResource(R.string.menu_remove)
     val configure = stringResource(R.string.widget_configure)
+    val touch = model.desktop.touchOn(item.id)
     val hidden = page != model.desktop.page || model.overview || model.panel != null
     val configurable = remember(item.content) { item.widget?.let(model.widgets::canConfigure) == true }
     Box(
@@ -284,13 +290,12 @@ private fun ItemView(
                         true
                     },
                 )
-            }
-            .then(if (chosen) Modifier.selection(alone, resizable = item.widget != null, configurable) else Modifier),
+            },
     ) {
         val framed = model.editing && !model.overview && !chosen
         when (val content = item.content) {
-            is ItemContent.App -> IconContent(model, model.app(content.key)?.icon, label, badge, framed)
-            is ItemContent.Shortcut -> IconContent(model, model.iconOf(content), label, badge, framed)
+            is ItemContent.App -> IconContent(model, model.app(content.key)?.icon, label, badge, framed, touch)
+            is ItemContent.Shortcut -> IconContent(model, model.iconOf(content), label, badge, framed, touch)
             is ItemContent.Widget -> WidgetContent(
                 model,
                 item,
@@ -298,11 +303,13 @@ private fun ItemView(
                 label,
                 with(density) { bounds.size.toDpSize() },
                 hidden,
+                touch,
                 Modifier.widgetGlass(wallpaper, style, placer) {
                     if (lifted || placer.isVisible(page)) placement() else null
                 },
             )
         }
+        if (chosen) Selection(model.desktop, alone, resizable = item.widget != null, configurable)
     }
 }
 
@@ -311,7 +318,14 @@ private fun Modifier.itemSemantics(whole: Boolean, properties: SemanticsProperty
     if (whole) clearAndSetSemantics(properties) else semantics(properties = properties)
 
 @Composable
-private fun IconContent(model: LauncherModel, icon: ImageBitmap?, label: String, badge: Int, framed: Boolean) {
+private fun IconContent(
+    model: LauncherModel,
+    icon: ImageBitmap?,
+    label: String,
+    badge: Int,
+    framed: Boolean,
+    touch: InteractionSource,
+) {
     Column(
         Modifier
             .fillMaxSize()
@@ -325,7 +339,7 @@ private fun IconContent(model: LauncherModel, icon: ImageBitmap?, label: String,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Tokens.Desktop.iconLabelGap),
     ) {
-        AppIcon(icon, Tokens.Desktop.icon, Tokens.Radius.desktopIcon, badge = badge)
+        AppIcon(icon, Tokens.Desktop.icon, Tokens.Radius.desktopIcon, Modifier.pressGlow(touch, Tokens.Radius.desktopIcon), badge)
         if (model.settings.showLabels) {
             BasicText(
                 label,
@@ -346,12 +360,13 @@ private fun WidgetContent(
     label: String,
     size: DpSize,
     hidden: Boolean,
+    touch: InteractionSource,
     glass: Modifier,
 ) {
     val ready = remember(content) { model.isWidgetReady(item) }
     // App tự tô nền thì không vẽ kính nữa, vì chỉ lộ ra ở bốn góc
     val bare = ready && !content.provider.isBuiltIn && content.appWidgetId?.let(model.widgets::paintsBackground) != false
-    Box(Modifier.fillMaxSize().then(if (bare) Modifier else glass), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().then(if (bare) Modifier else glass).pressGlow(touch, Tokens.Radius.widget), contentAlignment = Alignment.Center) {
         if (content.provider.isBuiltIn) {
             PerformanceWidget(model, item.cell, size, Modifier.fillMaxSize(), hidden)
         } else if (ready) {
@@ -388,19 +403,38 @@ private fun Modifier.widgetGlass(
 
 /** Viền xanh quanh ô đang chọn. Chọn một ô thì có thêm nút gỡ, và nếu là widget thì có 4 tay nắm cùng nút chỉnh sửa. */
 @Composable
-private fun Modifier.selection(alone: Boolean, resizable: Boolean, configurable: Boolean): Modifier {
-    val pencil = rememberVectorPainter(Glyphs.edit)
-    val cross = rememberVectorPainter(Glyphs.remove)
-    return drawWithContent {
-        drawContent()
-        val bounds = Rect(Offset.Zero, size)
-        val line = Tokens.Edit.selectionWidth.toPx()
-        ring(bounds.inflate(line / 2), Tokens.Edit.selectionRadius.toPx() + line / 2, line, Tokens.Edit.selection)
-        if (!alone) return@drawWithContent
-        if (resizable) for (edge in Edge.entries) handle(handleCenter(bounds, edge))
-        cornerButton(removeCenter(bounds, this), Tokens.Edit.remove, cross)
-        if (configurable) cornerButton(configureCenter(bounds, this), Tokens.Edit.configure, pencil)
+private fun Selection(desktop: DesktopState, alone: Boolean, resizable: Boolean, configurable: Boolean) {
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            val bounds = Rect(Offset.Zero, size)
+            val line = Tokens.Edit.selectionWidth.toPx()
+            ring(bounds.inflate(line / 2), Tokens.Edit.selectionRadius.toPx() + line / 2, line, Tokens.Edit.selection)
+            if (alone && resizable) for (edge in Edge.entries) handle(handleCenter(bounds, edge))
+        },
+    ) {
+        if (!alone) return@Box
+        CornerButton(Glyphs.remove, Tokens.Edit.remove, desktop.removeTouch, ::removeCenter)
+        if (configurable) CornerButton(Glyphs.edit, Tokens.Edit.configure, desktop.configureTouch, ::configureCenter)
     }
+}
+
+/** Chỉ để nhìn, còn chạm thì [desktopGestures] nhận và báo qua [touch]. [centerIn] là tâm nút trong khung của ô. */
+@Composable
+private fun CornerButton(icon: ImageVector, fill: Color, touch: InteractionSource, centerIn: (Rect, Density) -> Offset) {
+    Box(
+        Modifier
+            .layout { measurable, room ->
+                val button = measurable.measure(Constraints())
+                layout(room.maxWidth, room.maxHeight) {
+                    val center = centerIn(Rect(0f, 0f, room.maxWidth.toFloat(), room.maxHeight.toFloat()), this@layout)
+                    button.place((center - Offset(button.width / 2f, button.height / 2f)).round())
+                }
+            }
+            .size(Tokens.Edit.removeButton)
+            .plate(fill, Tokens.Edit.removeRadius, Tokens.Edit.removeBorder)
+            .pressGlow(touch, Tokens.Edit.removeRadius),
+        contentAlignment = Alignment.Center,
+    ) { Glyph(icon, Tokens.Edit.removeGlyph) }
 }
 
 private fun DrawScope.handle(center: Offset) {
@@ -409,16 +443,6 @@ private fun DrawScope.handle(center: Offset) {
     val radius = Tokens.Edit.handleRadius.toPx()
     square(center, half + line, radius + line, Tokens.Edit.handleRing)
     square(center, half, radius, Color.White)
-}
-
-private fun DrawScope.cornerButton(center: Offset, fill: Color, icon: VectorPainter) {
-    val half = Tokens.Edit.removeButton.toPx() / 2
-    val radius = Tokens.Edit.removeRadius.toPx()
-    val line = Tokens.Control.borderWidth.toPx()
-    square(center, half, radius, fill)
-    ring(Rect(center, half).deflate(line / 2), radius - line / 2, line, Tokens.Edit.removeBorder)
-    val glyph = Tokens.Edit.removeGlyph.toPx()
-    translate(center.x - glyph / 2, center.y - glyph / 2) { with(icon) { draw(Size(glyph, glyph)) } }
 }
 
 private fun DrawScope.square(center: Offset, half: Float, radius: Float, color: Color) =

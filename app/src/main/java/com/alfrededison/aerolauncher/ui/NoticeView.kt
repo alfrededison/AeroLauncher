@@ -16,6 +16,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -206,17 +207,19 @@ private fun NoticeView(
 /** Nền trắng chữ tối như nút Xong, để ánh sáng chạy phía sau không làm mờ nút. Vùng chạm cao hơn phần nhìn thấy. */
 @Composable
 private fun UndoButton(active: Boolean, onUndo: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
     Box(
         Modifier
             .padding(start = Tokens.Toast.undoGap)
             .height(Tokens.Control.touch)
-            .press(enabled = active, onClick = onUndo),
+            .press(enabled = active, source = touch, onClick = onUndo),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
                 .heightIn(min = Tokens.Toast.undoHeight)
                 .plate(Tokens.Control.solid, Tokens.Radius.button)
+                .pressGlow(touch, Tokens.Radius.button)
                 .padding(horizontal = Tokens.Toast.undoPadding),
             contentAlignment = Alignment.Center,
         ) {

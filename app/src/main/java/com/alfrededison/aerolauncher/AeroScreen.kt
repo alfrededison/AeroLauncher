@@ -61,8 +61,10 @@ import com.alfrededison.aerolauncher.sheet.PerformanceSheet
 import com.alfrededison.aerolauncher.sheet.SettingsSheet
 import com.alfrededison.aerolauncher.sheet.SortPile
 import com.alfrededison.aerolauncher.sheet.SortSheet
+import com.alfrededison.aerolauncher.sheet.SystemPickers
 import com.alfrededison.aerolauncher.sheet.WidgetSheet
 import com.alfrededison.aerolauncher.sheet.performanceSheetHeight
+import com.alfrededison.aerolauncher.sheet.rememberSystemPickers
 import com.alfrededison.aerolauncher.start.StartMenu
 import com.alfrededison.aerolauncher.taskbar.Taskbar
 import com.alfrededison.aerolauncher.ui.GlassPanel
@@ -85,6 +87,7 @@ fun AeroScreen(model: LauncherModel, wallpaperDispatcher: CoroutineDispatcher = 
     BackHandler { model.back() }
     model.desktop.Settle()
     MeasurePerformance(model)
+    val pickers = rememberSystemPickers(model)
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
@@ -130,7 +133,7 @@ fun AeroScreen(model: LauncherModel, wallpaperDispatcher: CoroutineDispatcher = 
             }
 
             model.panel?.let {
-                PanelLayer(model, it, geometry, style, backdrop, hold)
+                PanelLayer(model, pickers, it, geometry, style, backdrop, hold)
             }
 
             Taskbar(
@@ -181,6 +184,7 @@ private fun Modifier.watchTouches(onTouch: (down: Boolean) -> Unit) = pointerInp
 @Composable
 private fun BoxScope.PanelLayer(
     model: LauncherModel,
+    pickers: SystemPickers,
     panel: Panel,
     geometry: DesktopGeometry,
     style: GlassStyle,
@@ -221,7 +225,7 @@ private fun BoxScope.PanelLayer(
         when (panel) {
             is Panel.Start -> StartMenu(model, panel.pick, typing, onHaptic)
             Panel.Widgets -> WidgetSheet(model, geometry.metrics, style)
-            Panel.Settings -> SettingsSheet(model)
+            Panel.Settings -> SettingsSheet(model, pickers)
             Panel.Sort -> SortSheet(model, onHaptic)
             Panel.History -> HistorySheet(model)
             Panel.Performance -> PerformanceSheet(model)

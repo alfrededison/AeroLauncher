@@ -179,6 +179,7 @@
     <string name="history_yesterday">Yesterday</string>
     <string name="desktop_badges_ask">AeroLauncher needs notification access. Turn this on to open the phone\'s settings.</string>
     <string name="desktop_layout">Layout</string>
+    <string name="opening">Opening…</string>
     <string name="desktop_backup">Back up</string>
     <string name="desktop_restore">Restore</string>
     <string name="desktop_version">Version</string>

@@ -3,6 +3,7 @@ package com.alfrededison.aerolauncher.perf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -57,6 +58,7 @@ import com.alfrededison.aerolauncher.layout.Cell
 import com.alfrededison.aerolauncher.model.LauncherModel
 import com.alfrededison.aerolauncher.ui.PressEnd
 import com.alfrededison.aerolauncher.ui.awaitPress
+import com.alfrededison.aerolauncher.ui.pressGlow
 
 /** Bố cục theo cỡ ô: số cột và số nửa hàng. */
 enum class PerfLayout {
@@ -219,6 +221,7 @@ private class PerfScope(
     @Composable
     fun Modifier.opens(metric: Metric, spoken: String = spoken(metric)): Modifier {
         val open by rememberUpdatedState(onOpen)
+        val touch = remember { MutableInteractionSource() }
         return clearAndSetSemantics {
             if (hidden) hideFromAccessibility()
             role = Role.Button
@@ -227,12 +230,12 @@ private class PerfScope(
                 open(metric)
                 true
             }
-        }.pointerInput(metric) {
+        }.pressGlow(touch, Tokens.Radius.button).pointerInput(metric) {
             // Không dùng clickable: vuốt lên trong lòng một ô cao vẫn bị nó tính là chạm
             val slop = Tokens.Gesture.longPressSlop.toPx()
             awaitEachGesture {
                 val down = awaitFirstDown()
-                if (awaitPress(down.id, down.position, slop, PointerEventPass.Main) == PressEnd.Up) open(metric)
+                if (awaitPress(down.id, down.position, slop, PointerEventPass.Main, touch) == PressEnd.Up) open(metric)
             }
         }
     }

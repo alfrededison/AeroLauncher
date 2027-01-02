@@ -1,16 +1,12 @@
 package com.alfrededison.aerolauncher.sheet
 
-import android.content.Context
 import android.graphics.ImageDecoder
-import android.net.Uri
 import android.util.Log
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,7 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,7 +46,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -58,6 +53,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.alfrededison.aerolauncher.BuildConfig
@@ -82,19 +78,20 @@ import com.alfrededison.aerolauncher.ui.SheetHeader
 import com.alfrededison.aerolauncher.ui.Slider
 import com.alfrededison.aerolauncher.ui.Switch
 import com.alfrededison.aerolauncher.ui.bleed
+import com.alfrededison.aerolauncher.ui.glowWhile
 import com.alfrededison.aerolauncher.ui.plate
 import com.alfrededison.aerolauncher.ui.press
+import com.alfrededison.aerolauncher.ui.pressGlow
 import com.alfrededison.aerolauncher.wallpaper.decodeThumbnail
 import java.io.IOException
 import kotlin.math.ceil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Bảng cài đặt ở nửa dưới màn hình. Thay đổi hiện ngay trên desktop phía sau. */
 @Composable
-fun SettingsSheet(model: LauncherModel, modifier: Modifier = Modifier) {
+fun SettingsSheet(model: LauncherModel, pickers: SystemPickers, modifier: Modifier = Modifier) {
     Column(modifier.padding(bottom = Tokens.SettingsSheet.bottomPadding)) {
         SheetHeader(
             stringResource(R.string.settings_title),
@@ -114,10 +111,10 @@ fun SettingsSheet(model: LauncherModel, modifier: Modifier = Modifier) {
                 ),
         ) {
             when (model.settingsTab) {
-                SettingsTab.Look -> LookTab(model)
+                SettingsTab.Look -> LookTab(model, pickers)
                 SettingsTab.Taskbar -> TaskbarTab(model)
                 SettingsTab.Search -> SearchTab(model)
-                SettingsTab.Desktop -> DesktopTab(model)
+                SettingsTab.Desktop -> DesktopTab(model, pickers)
             }
         }
     }
@@ -160,7 +157,7 @@ private fun Tabs(current: SettingsTab, onChange: (SettingsTab) -> Unit) {
 // Giao diện
 
 @Composable
-private fun LookTab(model: LauncherModel) {
+private fun LookTab(model: LauncherModel, pickers: SystemPickers) {
     val settings = model.settings
     val onChange = model::change
     val glass = settings.glass
@@ -175,6 +172,7 @@ private fun LookTab(model: LauncherModel) {
         Tokens.Glass.tints.forEachIndexed { index, tint ->
             val name = stringResource(names[index])
             val chosen = tint == glass.tint
+            val touch = remember { MutableInteractionSource() }
             Box(
                 Modifier
                     .size(Tokens.SettingsSheet.tintWidth, Tokens.Control.touch)
@@ -182,14 +180,15 @@ private fun LookTab(model: LauncherModel) {
                         contentDescription = name
                         selected = chosen
                     }
-                    .press(role = Role.RadioButton) { change(glass.copy(tint = tint)) },
+                    .press(role = Role.RadioButton, source = touch) { change(glass.copy(tint = tint)) },
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
                     Modifier
                         .size(Tokens.SettingsSheet.tintSwatchWidth, Tokens.SettingsSheet.tintSwatchHeight)
                         .picked(chosen)
-                        .background(tint, RoundedCornerShape(Tokens.Radius.largeButton)),
+                        .background(tint, RoundedCornerShape(Tokens.Radius.largeButton))
+                        .pressGlow(touch, Tokens.Radius.largeButton),
                 )
             }
         }
@@ -207,17 +206,14 @@ private fun LookTab(model: LauncherModel) {
         Modifier.height(Tokens.SettingsSheet.wallpaperTitle),
         style = AeroText.row,
     )
-    Wallpapers(model)
+    Wallpapers(model, pickers)
 }
 
 /** Các hình có sẵn, những ảnh đã thêm, và ô thêm ảnh luôn ở cuối. */
 @Composable
-private fun Wallpapers(model: LauncherModel) {
+private fun Wallpapers(model: LauncherModel, pickers: SystemPickers) {
     val settings = model.settings
     val photos = settings.ownWallpapers
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) model.addWallpaper(uri)
-    }
     val builtIn = WallpaperChoice.entries.filter { it.image != null }
     val current = settings.ownWallpaper.takeIf { settings.wallpaper == WallpaperChoice.Own }
     // Ảnh đang dùng đứng ở ô thứ ba, để luôn thấy ô ngay sau nó: ảnh kế tiếp hoặc ô thêm ảnh
@@ -259,22 +255,38 @@ private fun Wallpapers(model: LauncherModel) {
                 }
             }
             item(key = WallpaperChoice.Own.name) {
-                WallpaperTile(stringResource(WallpaperChoice.Own.label), Thumbnail.None, chosen = null, tile) {
-                    pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }
+                WallpaperTile(
+                    stringResource(WallpaperChoice.Own.label),
+                    Thumbnail.None,
+                    chosen = null,
+                    tile,
+                    waiting = pickers.waiting == Picker.Photo,
+                ) { pickers.open(Picker.Photo) }
             }
         }
     }
 }
 
-/** [chosen] là null với ô chỉ để bấm, không phải một lựa chọn. */
+/** [chosen] là null với ô chỉ để bấm, không phải một lựa chọn. [waiting] như ở [BarButton]. */
 @Composable
-private fun WallpaperTile(label: String, image: Thumbnail, chosen: Boolean?, modifier: Modifier, onClick: () -> Unit) {
+private fun WallpaperTile(
+    label: String,
+    image: Thumbnail,
+    chosen: Boolean?,
+    modifier: Modifier,
+    waiting: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val touch = remember { MutableInteractionSource() }
+    val opening = stringResource(R.string.opening)
     val shape = RoundedCornerShape(Tokens.Radius.largeButton)
     Column(
         modifier
-            .semantics(mergeDescendants = true) { if (chosen != null) selected = chosen }
-            .press(role = if (chosen != null) Role.RadioButton else Role.Button, onClick = onClick),
+            .semantics(mergeDescendants = true) {
+                if (chosen != null) selected = chosen
+                if (waiting) stateDescription = opening
+            }
+            .press(role = if (chosen != null) Role.RadioButton else Role.Button, source = touch) { if (!waiting) onClick() },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Tokens.SettingsSheet.wallpaperGap),
     ) {
@@ -283,6 +295,8 @@ private fun WallpaperTile(label: String, image: Thumbnail, chosen: Boolean?, mod
                 .fillMaxWidth()
                 .height(Tokens.SettingsSheet.wallpaperHeight)
                 .picked(chosen == true)
+                .glowWhile(waiting, Tokens.Radius.largeButton)
+                .pressGlow(touch, Tokens.Radius.largeButton)
                 .background(Tokens.Palette.wallpaperFallback, shape)
                 .clip(shape),
             contentAlignment = Alignment.Center,
@@ -306,6 +320,7 @@ private fun WallpaperTile(label: String, image: Thumbnail, chosen: Boolean?, mod
 @Composable
 private fun RemovePhoto(number: Int, modifier: Modifier, onClick: () -> Unit) {
     val label = stringResource(R.string.wallpaper_photo_remove, number)
+    val touch = remember { MutableInteractionSource() }
     // Vùng chạm rộng hơn nút, cùng tâm
     val shift = Tokens.SettingsSheet.photoRemoveOverhang +
         (Tokens.SettingsSheet.photoRemoveTouch - Tokens.SettingsSheet.photoRemove) / 2
@@ -314,13 +329,14 @@ private fun RemovePhoto(number: Int, modifier: Modifier, onClick: () -> Unit) {
             .offset(x = shift, y = -shift)
             .size(Tokens.SettingsSheet.photoRemoveTouch)
             .semantics { contentDescription = label }
-            .press(onClick = onClick),
+            .press(source = touch, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
                 .size(Tokens.SettingsSheet.photoRemove)
-                .plate(Tokens.Edit.remove, Tokens.Edit.removeRadius, Tokens.Edit.removeBorder),
+                .plate(Tokens.Edit.remove, Tokens.Edit.removeRadius, Tokens.Edit.removeBorder)
+                .pressGlow(touch, Tokens.Edit.removeRadius),
             contentAlignment = Alignment.Center,
         ) { Glyph(Glyphs.remove, Tokens.SettingsSheet.photoRemoveGlyph) }
     }
@@ -441,9 +457,9 @@ private fun PinRow(app: AppEntry, first: Boolean, model: LauncherModel) {
         Box(
             Modifier
                 .size(Tokens.Control.touch)
-                .alpha(if (first) Tokens.SettingsSheet.DISABLED_ALPHA else 1f)
                 .semantics { contentDescription = up }
-                .press(enabled = !first) { model.movePinEarlier(app.key) },
+                .press(enabled = !first) { model.movePinEarlier(app.key) }
+                .alpha(if (first) Tokens.SettingsSheet.DISABLED_ALPHA else 1f),
             contentAlignment = Alignment.Center,
         ) { Glyph(Glyphs.up, Tokens.StartMenu.backspaceGlyph) }
         Box(
@@ -490,15 +506,7 @@ private fun SearchTab(model: LauncherModel) {
 // Desktop
 
 @Composable
-private fun DesktopTab(model: LauncherModel) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_TYPE)) { uri ->
-        if (uri != null) scope.launch { model.backupDone(context.write(uri, model.backup())) }
-    }
-    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch { model.restore(context.read(uri)) }
-    }
+private fun DesktopTab(model: LauncherModel, pickers: SystemPickers) {
     ToggleRow(R.string.desktop_labels, null, model.settings.showLabels) {
         model.change(model.settings.copy(showLabels = it))
     }
@@ -528,50 +536,17 @@ private fun DesktopTab(model: LauncherModel) {
     GroupLine()
     SectionTitle(R.string.desktop_layout)
     Row(horizontalArrangement = Arrangement.spacedBy(Tokens.StartMenu.gap)) {
-        BarButton({ save.launch(BACKUP_NAME) }) { BasicText(stringResource(R.string.desktop_backup), style = AeroText.button) }
-        // Nhiều trình quản lý file không nhận ra .json, nên cho chọn mọi loại rồi tự kiểm tra
-        BarButton({ open.launch(arrayOf("*/*")) }) { BasicText(stringResource(R.string.desktop_restore), style = AeroText.button) }
+        for ((picker, label) in listOf(Picker.Backup to R.string.desktop_backup, Picker.Restore to R.string.desktop_restore)) {
+            BarButton({ pickers.open(picker) }, waiting = pickers.waiting == picker) {
+                BasicText(stringResource(label), style = AeroText.button)
+            }
+        }
     }
     SectionTitle(R.string.desktop_version)
     BasicText(versionText(BuildConfig.VERSION_NAME, BuildConfig.COMMIT_SHA), style = AeroText.row)
 }
 
 internal fun versionText(version: String, commit: String) = if (commit.isEmpty()) version else "$version ($commit)"
-
-private const val BACKUP_TYPE = "application/json"
-private const val BACKUP_NAME = "aerolauncher.json"
-
-/** File sao lưu thật chỉ vài KB. Lớn hơn mức này thì chắc chắn chọn nhầm. */
-private const val MAX_BACKUP_BYTES = 1 shl 20
-
-private suspend fun Context.write(uri: Uri, text: String): Boolean = withContext(Dispatchers.IO) {
-    try {
-        val stream = contentResolver.openOutputStream(uri, "wt") ?: return@withContext false
-        stream.use { it.write(text.toByteArray()) }
-        true
-    } catch (e: IOException) {
-        Log.w("AeroBackup", "Không ghi được bản sao lưu", e)
-        false
-    }
-}
-
-private suspend fun Context.read(uri: Uri): String? = withContext(Dispatchers.IO) {
-    try {
-        contentResolver.openInputStream(uri)?.use { stream ->
-            val bytes = ByteArray(MAX_BACKUP_BYTES + 1)
-            var size = 0
-            while (size < bytes.size) {
-                val read = stream.read(bytes, size, bytes.size - size)
-                if (read < 0) break
-                size += read
-            }
-            if (size <= MAX_BACKUP_BYTES) String(bytes, 0, size) else null
-        }
-    } catch (e: IOException) {
-        Log.w("AeroBackup", "Không đọc được bản sao lưu", e)
-        null
-    }
-}
 
 // Dùng chung
 

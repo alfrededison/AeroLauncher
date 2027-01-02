@@ -3,6 +3,9 @@ package com.alfrededison.aerolauncher.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.Interaction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -22,15 +25,24 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import com.alfrededison.aerolauncher.design.Tokens
 
-/** Bấm được, không có hiệu ứng gợn sóng. */
-fun Modifier.press(enabled: Boolean = true, role: Role = Role.Button, onClick: () -> Unit): Modifier =
-    clickable(interactionSource = null, indication = null, enabled = enabled, role = role, onClick = onClick)
+/**
+ * Bấm được, và sáng lên khi bấm. [radius] là độ bo góc của nút.
+ * Truyền [source] khi phần nhìn thấy nhỏ hơn vùng chạm, lúc đó phần nhìn thấy tự sáng bằng [pressGlow].
+ */
+fun Modifier.press(
+    enabled: Boolean = true,
+    role: Role = Role.Button,
+    radius: Dp = Tokens.Radius.button,
+    source: MutableInteractionSource? = null,
+    onClick: () -> Unit,
+): Modifier = clickable(source, if (source == null) PressGlow(radius) else null, enabled = enabled, role = role, onClick = onClick)
 
-/** Chạm thì [onTap], giữ thì [onHold] với chỗ ngón tay trên màn hình. Cuộn danh sách vẫn được. */
+/** Chạm thì [onTap], giữ thì [onHold] với chỗ ngón tay trên màn hình. Cuộn danh sách vẫn được. [source] báo khi có ngón tay. */
 @Composable
-fun Modifier.tapOrHold(onTap: () -> Unit, onHold: (Offset) -> Unit): Modifier {
+fun Modifier.tapOrHold(source: MutableInteractionSource, onTap: () -> Unit, onHold: (Offset) -> Unit): Modifier {
     val tap by rememberUpdatedState(onTap)
     val hold by rememberUpdatedState(onHold)
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
@@ -46,11 +58,11 @@ fun Modifier.tapOrHold(onTap: () -> Unit, onHold: (Offset) -> Unit): Modifier {
                 true
             }
         }
-        .pointerInput(Unit) {
+        .pointerInput(source) {
             val slop = Tokens.Gesture.longPressSlop.toPx()
             awaitEachGesture {
                 val down = awaitFirstDown()
-                when (val end = awaitPress(down.id, down.position, slop, PointerEventPass.Main)) {
+                when (awaitPress(down.id, down.position, slop, PointerEventPass.Main, source)) {
                     PressEnd.Up -> tap()
                     PressEnd.Held -> {
                         place[0]?.let { hold(it.localToRoot(down.position)) }
@@ -71,6 +83,38 @@ internal sealed interface PressEnd {
 
     /** Thành phần khác hoặc hệ thống đã lấy thao tác này. */
     data object Lost : PressEnd
+}
+
+/** Ngón tay vừa đặt xuống, chưa biết là chạm hay cuộn. */
+internal data object Landed : Interaction
+
+/** Báo là có ngón tay đặt ở [at] trong lúc [isTap] chạy. [isTap] trả về true nếu đó là một lần chạm. */
+internal inline fun MutableInteractionSource.pressed(at: Offset, isTap: () -> Boolean) {
+    val press = PressInteraction.Press(at)
+    tryEmit(Landed)
+    var tapped = false
+    try {
+        tapped = isTap()
+    } finally {
+        tryEmit(if (tapped) PressInteraction.Release(press) else PressInteraction.Cancel(press))
+    }
+}
+
+/** Như [awaitPress] bên dưới, và báo cho [source], nếu có, để nút sáng lên trong lúc chờ. */
+internal suspend fun AwaitPointerEventScope.awaitPress(
+    id: PointerId,
+    from: Offset,
+    slop: Float,
+    pass: PointerEventPass,
+    source: MutableInteractionSource?,
+): PressEnd {
+    if (source == null) return awaitPress(id, from, slop, pass)
+    var end: PressEnd = PressEnd.Lost
+    source.pressed(from) {
+        end = awaitPress(id, from, slop, pass)
+        end == PressEnd.Up
+    }
+    return end
 }
 
 /** Chờ xem một lần đặt tay là chạm, giữ hay kéo. */

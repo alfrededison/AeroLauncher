@@ -3,6 +3,7 @@ package com.alfrededison.aerolauncher.taskbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -65,6 +67,7 @@ import com.alfrededison.aerolauncher.ui.bleed
 import com.alfrededison.aerolauncher.ui.plate
 import com.alfrededison.aerolauncher.ui.plateIf
 import com.alfrededison.aerolauncher.ui.press
+import com.alfrededison.aerolauncher.ui.pressGlow
 import com.alfrededison.aerolauncher.ui.tapOrHold
 import com.alfrededison.aerolauncher.wallpaper.Wallpaper
 
@@ -112,6 +115,7 @@ private fun RowScope.Tasks(
     StartButton(size.start, model.panel is Panel.Start, model::toggleStart)
     Spacer(Modifier.width(Tokens.Taskbar.startGap))
     val viewAll = stringResource(R.string.overview_button)
+    val viewAllTouch = remember { MutableInteractionSource() }
     Box(
         Modifier
             .size(size.taskViewWidth, size.cellHeight)
@@ -120,12 +124,15 @@ private fun RowScope.Tasks(
                 role = Role.Button
                 selected = model.overview
             }
-            .press(onClick = model::toggleOverview),
+            .press(source = viewAllTouch, onClick = model::toggleOverview),
         contentAlignment = Alignment.Center,
     ) {
         // Vùng chạm cao bằng ô app, còn nền sáng thì vuông
         Box(
-            Modifier.size(size.taskViewWidth).plateIf(model.overview, Tokens.Radius.button, Tokens.Control.fillPressed),
+            Modifier
+                .size(size.taskViewWidth)
+                .plateIf(model.overview, Tokens.Radius.button, Tokens.Control.fillPressed)
+                .pressGlow(viewAllTouch, Tokens.Radius.button),
             contentAlignment = Alignment.Center,
         ) { Glyph(Glyphs.taskView, size.icon * Tokens.Taskbar.TASK_VIEW_GLYPH_RATIO) }
     }
@@ -199,6 +206,7 @@ private fun TaskButton(
     onHold: (Offset) -> Unit,
 ) {
     val label = if (recent) stringResource(R.string.task_recent, app.label) else app.label
+    val touch = remember { MutableInteractionSource() }
     Box(
         Modifier
             .size(size.cellWidth, size.cellHeight)
@@ -206,10 +214,16 @@ private fun TaskButton(
                 contentDescription = label
                 role = Role.Button
             }
-            .tapOrHold(onOpen, onHold),
+            .tapOrHold(touch, onOpen, onHold),
         contentAlignment = Alignment.Center,
     ) {
-        AppIcon(app.icon, size.icon, size.iconRadius, Modifier.offset(y = -Tokens.Taskbar.iconLift / 2), badge)
+        AppIcon(
+            app.icon,
+            size.icon,
+            size.iconRadius,
+            Modifier.offset(y = -Tokens.Taskbar.iconLift / 2).pressGlow(touch, size.iconRadius),
+            badge,
+        )
         // Launcher không biết app ghim đã bị đóng chưa, nên chỉ app không ghim mới có vạch
         if (recent) {
             Box(
@@ -247,7 +261,7 @@ private fun RowScope.EditButtons(model: LauncherModel, geometry: DesktopGeometry
                 .size(Tokens.Edit.barButtonHeight)
                 .plate(Tokens.Control.fill, Tokens.Radius.largeButton)
                 .semantics { contentDescription = undo }
-                .press(onClick = model::undoEdit),
+                .press(radius = Tokens.Radius.largeButton, onClick = model::undoEdit),
             contentAlignment = Alignment.Center,
         ) { Glyph(Glyphs.barUndo, Tokens.Edit.barGlyph) }
     }
