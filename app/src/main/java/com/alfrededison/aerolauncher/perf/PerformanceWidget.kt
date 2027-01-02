@@ -546,8 +546,8 @@ private fun PerfScope.BottomLine(rest: List<Metric>) {
                     first,
                     if (unit) stringResource(R.string.perf_mbs, strong) else strong,
                     text.lineStrong,
-                    aside.takeIf { fits(first, strong, it) },
                     Modifier.weight(1f, fill = false),
+                    aside.takeIf { fits(first, strong, it) },
                 )
                 if (second != null && fits(first, strong, bottomSample(second), second)) BottomNote(second, bottomWords(second), text.line)
             }
@@ -567,7 +567,7 @@ private fun PerfScope.bottomWords(metric: Metric): String = when (metric) {
 private fun PerfScope.bottomSample(metric: Metric) = if (metric == Metric.Network) sampleSpeeds() else bottomWords(metric)
 
 @Composable
-private fun PerfScope.BottomNote(metric: Metric, words: String, style: TextStyle, aside: String? = null, modifier: Modifier = Modifier) {
+private fun PerfScope.BottomNote(metric: Metric, words: String, style: TextStyle, modifier: Modifier = Modifier, aside: String? = null) {
     val tone = signal(metric).mark
     Row(
         modifier.opens(metric),
