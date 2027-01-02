@@ -78,6 +78,7 @@ import com.alfrededison.aerolauncher.perf.spot
 import com.alfrededison.aerolauncher.perf.tone
 import com.alfrededison.aerolauncher.perf.withUnit
 import com.alfrededison.aerolauncher.ui.AppIcon
+import com.alfrededison.aerolauncher.ui.Grip
 import com.alfrededison.aerolauncher.ui.Segment
 import com.alfrededison.aerolauncher.ui.SheetHeader
 import com.alfrededison.aerolauncher.ui.Switch
@@ -434,7 +435,8 @@ private fun NowPane(model: LauncherModel, metric: Metric, reading: PerfReading, 
         }
     }
     detail.chart?.let {
-        ChartBox(performance.history, it, if (withApps) Tokens.Performance.sheetChartWithApps else Tokens.Performance.sheetChart)
+        val height = if (withApps) Tokens.Performance.sheetChartWithApps else Tokens.Performance.sheetChart
+        ChartBox(performance.history, it, height, model.grip)
     }
     detail.bar?.let { PerfBar(it, Tone.Normal, Tokens.Performance.barSheet, Modifier.fillMaxWidth()) }
     ShowToggle(model, metric)
@@ -456,12 +458,12 @@ private fun NowPane(model: LauncherModel, metric: Metric, reading: PerfReading, 
 
 /** Biểu đồ 60 giây vừa qua. */
 @Composable
-private fun ChartBox(points: List<PerfPoint>, spec: ChartSpec, height: Dp) {
+private fun ChartBox(points: List<PerfPoint>, spec: ChartSpec, height: Dp, grip: Grip) {
     val now = stringResource(R.string.perf_now)
     val ago = stringResource(R.string.perf_ago)
     fun valueOf(point: PerfPoint) = spec.lines.firstNotNullOfOrNull { it.value(point) }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.Performance.markGap)) {
-        ChartFrame(plotsOf(points, spec.lines, spec.range), spec.top, height, stringResource(R.string.perf_60s_ago), now) { x ->
+        ChartFrame(plotsOf(points, spec.lines, spec.range), spec.top, height, stringResource(R.string.perf_60s_ago), now, grip) { x ->
             // Chỗ ngón tay đứng yên nhưng biểu đồ vẫn trôi khi đang giữ
             val latest = points.lastOrNull() ?: return@ChartFrame null
             val at = latest.at - ((1 - x) * Tokens.Performance.CHART_SECONDS * 1000).toLong()
@@ -486,7 +488,15 @@ private class Probe(val spot: Offset, val tip: String)
 
 /** Khung biểu đồ. Đặt ngón tay lên thì xem được số ở từng lúc, [probeAt] nhận chỗ ngón tay theo bề ngang, từ 0 tới 1. */
 @Composable
-private fun ChartFrame(plots: List<Plot>, top: String, height: Dp, from: String, to: String, probeAt: (Float) -> Probe?) {
+private fun ChartFrame(
+    plots: List<Plot>,
+    top: String,
+    height: Dp,
+    from: String,
+    to: String,
+    grip: Grip,
+    probeAt: (Float) -> Probe?,
+) {
     var finger by remember { mutableStateOf<Float?>(null) }
     val probe = finger?.let(probeAt)
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.Performance.markGap)) {
@@ -506,7 +516,7 @@ private fun ChartFrame(plots: List<Plot>, top: String, height: Dp, from: String,
                             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                             if (!change.pressed) break
                             change.consume()
-                            finger = share(change.position.x)
+                            finger = share(change.position.x + grip.drift.x)
                         }
                         finger = null
                     }

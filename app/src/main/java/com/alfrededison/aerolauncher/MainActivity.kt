@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.os.CancellationSignal
 import android.provider.Settings
 import android.util.Log
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -77,6 +78,11 @@ class MainActivity : ComponentActivity(), LauncherActions {
         } else {
             bars.hide(WindowInsetsCompat.Type.navigationBars())
         }
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        app.model.grip.steady(event)
+        return super.dispatchTouchEvent(event)
     }
 
     override fun onStart() {

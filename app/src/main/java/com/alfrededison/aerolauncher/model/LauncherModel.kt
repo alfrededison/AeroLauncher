@@ -57,6 +57,7 @@ import com.alfrededison.aerolauncher.layout.place
 import com.alfrededison.aerolauncher.wallpaper.OwnWallpaper
 import com.alfrededison.aerolauncher.perf.Metric
 import com.alfrededison.aerolauncher.perf.Performance
+import com.alfrededison.aerolauncher.ui.Grip
 import com.alfrededison.aerolauncher.widgets.WidgetChoice
 import com.alfrededison.aerolauncher.widgets.WidgetRequest
 import com.alfrededison.aerolauncher.widgets.Widgets
@@ -127,6 +128,7 @@ class LauncherModel(
     var layout by mutableStateOf(Layout(listOf(Desktop(0, "")), emptyList(), emptyList()))
         private set
     val desktop = DesktopState()
+    val grip = Grip()
 
     var apps by mutableStateOf<List<AppEntry>>(emptyList())
         private set

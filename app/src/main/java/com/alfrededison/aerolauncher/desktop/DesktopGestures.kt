@@ -180,9 +180,10 @@ private suspend fun AwaitPointerEventScope.lift(
         if (now != side || restart) flipAt = time + Tokens.Gesture.DRAG_EDGE_DWELL_MS
         side = now
     }
-    var x = movedTo.x
+    val start = movedTo + model.grip.drift
+    var x = start.x
     var time = currentEvent.changes.maxOf { it.uptimeMillis }
-    model.moveLift(movedTo)
+    model.moveLift(start)
     watch(x, time, restart = false)
     while (true) {
         val wait = if (side == 0) Long.MAX_VALUE else (flipAt - time).coerceAtLeast(1)
@@ -195,13 +196,14 @@ private suspend fun AwaitPointerEventScope.lift(
                 watch(x, time, restart = true)
             }
             is PointerInputChange -> {
-                x = change.position.x
+                val finger = change.position + model.grip.drift
+                x = finger.x
                 time = change.uptimeMillis
                 if (change.changedToUp()) {
                     model.dropLift()
                     return
                 }
-                model.moveLift(change.position)
+                model.moveLift(finger)
                 watch(x, time, restart = false)
             }
             else -> {
