@@ -175,6 +175,38 @@ object Tokens {
         const val MAX_NAME_LENGTH = 18
     }
 
+    /** Thư mục trên desktop. Chưa có trong bản thiết kế. */
+    object Folder {
+        const val MAX_NAME_LENGTH = 18
+
+        /** Ô kính ngoài desktop, bên trong là vài icon đầu tiên. */
+        val fill = Color(0xFF0E1F4C).copy(alpha = .5f)
+        val border = Color.White.copy(alpha = .42f)
+        const val PREVIEW_COLUMNS = 2
+        const val PREVIEW_COUNT = 4
+
+        /** Cỡ icon nhỏ và khoảng hở, tính theo cạnh của ô. */
+        const val PREVIEW_ICON = .36f
+        const val PREVIEW_GAP = .07f
+        const val PREVIEW_RADIUS = .22f
+
+        /** Bảng hiện ra khi mở. */
+        val width = 372.dp
+        val margin = 12.dp
+        val padding = 10.dp
+        val titleHeight = 44.dp
+        val titleStart = 8.dp
+        const val COLUMNS = 4
+        val cellHeight = 92.dp
+
+        /** Nhiều hàng hơn thì cuộn. Lẻ nửa hàng để thấy là còn nữa. */
+        const val MAX_ROWS = 4.5f
+
+        /** Kéo app tới gần mép trên hoặc mép dưới của lưới chừng này thì lưới tự cuộn, tính theo giây. */
+        val scrollEdge = 32.dp
+        val scrollSpeed = 420.dp
+    }
+
     /** Lưới đặt icon và widget, trên khung 412 x 869. */
     object Grid {
         val cellWidth = 100.dp
@@ -267,6 +299,10 @@ object Tokens {
         val deleteTouch = 44.dp
         val deleteX = (-26).dp
         val deleteY = (-18).dp
+
+        /** Nút ngôi nhà ở góc trên trái, đối xứng với nút xóa. Chưa có trong bản thiết kế. */
+        val homeChosen = Color(0xFF1B6FA0)
+        val homeIdle = Color(0xFF05101C).copy(alpha = .55f)
         val addFill = Color.White.copy(alpha = .07f)
         val addBorder = Color.White.copy(alpha = .55f)
         val addBorderWidth = 1.5.dp
@@ -901,5 +937,8 @@ object Tokens {
         val longPressSlop = 10.dp
         val dragEdgeWidth = 16.dp
         const val DRAG_EDGE_DWELL_MS = 550L
+
+        /** Giữ yên trên một icon khác chừng này thì gom vào thư mục, nhanh hơn thì chỉ đổi chỗ. */
+        const val FOLDER_DWELL_MS = 500L
     }
 }

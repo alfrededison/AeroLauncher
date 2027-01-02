@@ -12,7 +12,10 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-/** Bản sao bố cục dạng JSON: các desktop, các ô và app ghim. File cũ không có `startPins`. */
+/**
+ * Bản sao bố cục dạng JSON: các desktop, các ô và app ghim. File cũ không có `startPins`.
+ * `home` là id của desktop mặc định, không có khi chưa chọn.
+ */
 object Backup {
     private const val VERSION = 1
 
@@ -23,6 +26,7 @@ object Backup {
         .put("items", layout.items.toJson(::itemToJson))
         .put("pins", layout.pins.toJson(::keyToJson))
         .put("startPins", layout.startPins.toJson(::keyToJson))
+        .put("home", layout.home)
         .toString(2)
 
     /** Trả về null khi file không phải bản sao lưu đọc được. */
@@ -39,7 +43,8 @@ object Backup {
             items.all { it.desktop in ids && it.cell.width > 0 && it.cell.height > 0 }
         if (sound) {
             val startPins = root.optJSONArray("startPins")?.map(::keyFromJson).orEmpty()
-            Layout(desktops, items, root.getJSONArray("pins").map(::keyFromJson), startPins).fitPins()
+            val home = if (root.has("home")) root.getLong("home").takeIf { it in ids } else null
+            Layout(desktops, items, root.getJSONArray("pins").map(::keyFromJson), startPins, home).fitPins()
         } else {
             null
         }
@@ -54,25 +59,39 @@ object Backup {
         .put("row", item.cell.row)
         .put("width", item.cell.width)
         .put("height", item.cell.height)
-        .apply {
-            when (val content = item.content) {
-                is ItemContent.App -> put("app", keyToJson(content.key))
-                is ItemContent.Shortcut -> put("shortcut", shortcutToJson(content))
-                is ItemContent.Widget -> put("widget", keyToJson(content.provider)).put("appWidgetId", content.appWidgetId)
-            }
+        .putContent(item.content)
+
+    private fun JSONObject.putContent(content: ItemContent): JSONObject = when (content) {
+        is ItemContent.App -> put("app", keyToJson(content.key))
+        is ItemContent.Shortcut -> put("shortcut", shortcutToJson(content))
+        is ItemContent.Widget -> put("widget", keyToJson(content.provider)).put("appWidgetId", content.appWidgetId)
+        is ItemContent.Folder -> {
+            val contents = content.contents.toJson { JSONObject().putContent(it) }
+            put("folder", JSONObject().put("name", content.name).put("contents", contents))
         }
+    }
 
     private fun itemFromJson(json: JSONObject): DesktopItem {
         val content = when {
-            json.has("app") -> ItemContent.App(keyFromJson(json.getJSONObject("app")))
-            json.has("shortcut") -> shortcutFromJson(json.getJSONObject("shortcut"))
-            else -> {
+            json.has("folder") -> folderFromJson(json.getJSONObject("folder"))
+            json.has("widget") -> {
                 val id = if (json.has("appWidgetId")) json.getInt("appWidgetId") else null
                 ItemContent.Widget(keyFromJson(json.getJSONObject("widget")), id)
             }
+            else -> iconFromJson(json)
         }
         val cell = Cell(json.getInt("column"), json.getInt("row"), json.getInt("width"), json.getInt("height"))
         return DesktopItem(json.getLong("id"), json.getLong("desktop"), cell, content)
+    }
+
+    private fun iconFromJson(json: JSONObject): ItemContent =
+        if (json.has("shortcut")) shortcutFromJson(json.getJSONObject("shortcut"))
+        else ItemContent.App(keyFromJson(json.getJSONObject("app")))
+
+    private fun folderFromJson(json: JSONObject): ItemContent {
+        val contents = json.getJSONArray("contents").map(::iconFromJson).distinct()
+        if (contents.size < 2) throw JSONException("Thư mục phải có ít nhất hai thứ")
+        return ItemContent.Folder(json.getString("name").take(Tokens.Folder.MAX_NAME_LENGTH), contents)
     }
 
     private fun shortcutToJson(shortcut: ItemContent.Shortcut) = JSONObject()

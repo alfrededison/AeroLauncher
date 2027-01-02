@@ -38,12 +38,29 @@ sealed interface ItemContent {
 
     /** [appWidgetId] là null khi widget chưa được gắn, ví dụ sau khi khôi phục bố cục. */
     data class Widget(val provider: AppKey, val appWidgetId: Int?) : ItemContent
+
+    /** Thư mục gom ít nhất hai app hoặc lối tắt, không lồng nhau. */
+    data class Folder(val name: String, val contents: List<ItemContent>) : ItemContent
 }
 
 data class DesktopItem(val id: Long, val desktop: Long, val cell: Cell, val content: ItemContent) {
     val widget get() = content as? ItemContent.Widget
     val app get() = (content as? ItemContent.App)?.key
     val shortcut get() = content as? ItemContent.Shortcut
+    val folder get() = content as? ItemContent.Folder
+
+    /** Những thứ nằm trong ô: mọi thứ trong thư mục, hoặc chính nội dung của ô. */
+    val contents get() = folder?.contents ?: listOf(content)
+
+    /**
+     * Ô này sau khi chỉ còn chứa [contents]. Từ hai thứ trở lên thì là thư mục, tên mới là [name] nếu trước đó
+     * chưa phải thư mục. Còn một thứ thì thành icon thường, không còn gì thì null.
+     */
+    fun holding(contents: List<ItemContent>, name: String = ""): DesktopItem? = when (contents.size) {
+        0 -> null
+        1 -> copy(content = contents.single())
+        else -> copy(content = ItemContent.Folder(folder?.name ?: name, contents))
+    }
 }
 
 data class Desktop(val id: Long, val name: String)
@@ -56,7 +73,11 @@ data class Layout(
     val pins: List<AppKey>,
     /** App ghim đầu menu Start. */
     val startPins: List<AppKey> = emptyList(),
+    /** Desktop mặc định. Null là chưa chọn, khi đó lấy desktop đầu. */
+    val home: Long? = null,
 ) {
+    val homeIndex get() = desktops.indexOfFirst { it.id == home }.coerceAtLeast(0)
+
     fun itemsOn(desktop: Long) = items.filter { it.desktop == desktop }
 
     fun pinsAt(place: PinPlace) = when (place) {

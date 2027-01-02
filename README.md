@@ -13,7 +13,10 @@ A desktop-style home screen for Android: icons and widgets across several deskto
 ### Desktop
 
 - Several desktops; swipe sideways to switch. The button next to Start shows them all, so you can add, rename or delete one.
+- Pick the default desktop: tap the house on it in that same view. Home goes back to it, and so does a restart. Until you choose, it is the first one.
 - Hold an empty spot to add an app, add a widget or arrange things. Drag icons and widgets to a new spot, to another desktop or down to the taskbar.
+- Folders: drag an icon onto another one and hold still for a moment until the other icon lights up, then let go. Drop it sooner and the two just swap places. Add more the same way, several at once if you like.
+- Tap a folder to open it, tap its name to rename it. Hold an app inside and drag it to change the order, or drag it out of the folder to put it on the desktop, in another folder or on the taskbar. A folder left with one app turns back into an icon.
 - Apps can add their own shortcuts to the desktop, such as Password Manager from Chrome or a single device from SmartThings.
 - While arranging, hold an item to select several, then drag them together.
 - Every widget can be resized. Widgets that have their own settings can be edited after you add them.
