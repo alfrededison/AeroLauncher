@@ -32,9 +32,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -43,9 +45,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import com.alfrededison.aerolauncher.R
 import com.alfrededison.aerolauncher.design.AeroText
@@ -62,7 +66,7 @@ import com.alfrededison.aerolauncher.ui.pressed
 import kotlin.math.roundToInt
 
 /**
- * Phần bấm được của màn hình xem tất cả desktop: tên, nút xóa, nút thêm và kéo đổi thứ tự.
+ * Phần bấm được của màn hình xem tất cả desktop: tên, nút chọn làm mặc định, nút xóa, nút thêm và kéo đổi thứ tự.
  * Hình thu nhỏ là chính các trang thật do [DesktopPages] vẽ bên dưới.
  */
 @Composable
@@ -110,7 +114,10 @@ fun Overview(model: LauncherModel, geometry: DesktopGeometry, placer: PagePlacer
                             if (renaming == desktop.id) renaming = null
                         },
                     )
-                    if (desktops.size > 1) DeleteButton(desktop, grid, spot) { model.removeDesktop(desktop.id) }
+                    if (desktops.size > 1) {
+                        HomeButton(desktop, chosen = index == model.layout.homeIndex, spot) { model.setHome(desktop.id) }
+                        DeleteButton(desktop, grid, spot) { model.removeDesktop(desktop.id) }
+                    }
                 }
             }
         }
@@ -240,15 +247,40 @@ private fun ThumbName(
     }
 }
 
+/** Chọn desktop mặc định, ở góc đối diện nút xóa. */
 @Composable
-private fun DeleteButton(desktop: Desktop, grid: OverviewGrid, spot: () -> Offset, onClick: () -> Unit) {
-    val label = stringResource(R.string.overview_delete, desktop.name)
+private fun HomeButton(desktop: Desktop, chosen: Boolean, spot: () -> Offset, onClick: () -> Unit) = CornerButton(
+    stringResource(R.string.overview_home, desktop.name),
+    Glyphs.home,
+    if (chosen) Tokens.Overview.homeChosen else Tokens.Overview.homeIdle,
+    { spot() + Offset(-(Tokens.Overview.deleteX + Tokens.Overview.deleteTouch).toPx(), Tokens.Overview.deleteY.toPx()) },
+    onClick,
+    Modifier.semantics { selected = chosen },
+)
+
+@Composable
+private fun DeleteButton(desktop: Desktop, grid: OverviewGrid, spot: () -> Offset, onClick: () -> Unit) = CornerButton(
+    stringResource(R.string.overview_delete, desktop.name),
+    Glyphs.remove,
+    Tokens.Edit.remove,
+    { spot() + Offset(grid.thumb.width + Tokens.Overview.deleteX.toPx(), Tokens.Overview.deleteY.toPx()) },
+    onClick,
+)
+
+/** Nút nhỏ ở góc hình thu nhỏ. [corner] là góc trên trái của vùng chạm. */
+@Composable
+private fun CornerButton(
+    label: String,
+    glyph: ImageVector,
+    fill: Color,
+    corner: Density.() -> Offset,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val touch = remember { MutableInteractionSource() }
     Box(
-        Modifier
-            .offset {
-                (spot() + Offset(grid.thumb.width + Tokens.Overview.deleteX.toPx(), Tokens.Overview.deleteY.toPx())).toIntOffset()
-            }
+        modifier
+            .offset { corner().toIntOffset() }
             .size(Tokens.Overview.deleteTouch)
             .semantics { contentDescription = label }
             .press(source = touch, onClick = onClick),
@@ -257,10 +289,10 @@ private fun DeleteButton(desktop: Desktop, grid: OverviewGrid, spot: () -> Offse
         Box(
             Modifier
                 .size(Tokens.Overview.delete)
-                .plate(Tokens.Edit.remove, Tokens.Edit.removeRadius, Tokens.Edit.removeBorder)
+                .plate(fill, Tokens.Edit.removeRadius, Tokens.Edit.removeBorder)
                 .pressGlow(touch, Tokens.Edit.removeRadius),
             contentAlignment = Alignment.Center,
-        ) { Glyph(Glyphs.remove, Tokens.Overview.deleteGlyph) }
+        ) { Glyph(glyph, Tokens.Overview.deleteGlyph) }
     }
 }
 

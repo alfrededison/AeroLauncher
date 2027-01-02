@@ -23,6 +23,7 @@
     <string name="overview_open">Mở desktop %1$s</string>
     <string name="overview_rename">Đổi tên %1$s</string>
     <string name="overview_delete">Xóa desktop %1$s</string>
+    <string name="overview_home">Đặt %1$s làm desktop mặc định</string>
     <string name="overview_add">Thêm desktop</string>
 
     <!-- Taskbar -->
@@ -190,6 +191,7 @@
     <string name="notice_no_room">Desktop này không đủ chỗ</string>
     <string name="notice_all_full">Các desktop đều đã đầy</string>
     <string name="notice_desktop_removed">Đã xóa desktop %1$s</string>
+    <string name="notice_home_desktop">Nút Home giờ sẽ mở desktop %1$s</string>
     <string name="notice_cannot_open">Không mở được %1$s</string>
     <string name="notice_shortcut_failed">Không thêm được lối tắt này</string>
     <string name="notice_shortcut_gone">Lối tắt %1$s đã mất, hãy thêm lại</string>

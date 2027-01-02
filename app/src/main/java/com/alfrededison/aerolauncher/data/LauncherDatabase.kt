@@ -1,6 +1,7 @@
 package com.alfrededison.aerolauncher.data
 
 import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Embedded
@@ -20,7 +21,12 @@ import com.alfrededison.aerolauncher.layout.Layout
 import com.alfrededison.aerolauncher.layout.ShortcutKey
 
 @Entity(tableName = "desktop")
-data class DesktopRow(@PrimaryKey val id: Long, val position: Int, val name: String)
+data class DesktopRow(
+    @PrimaryKey val id: Long,
+    val position: Int,
+    val name: String,
+    @ColumnInfo(defaultValue = "0") val isHome: Boolean = false,
+)
 
 /**
  * Một ô trên desktop. [isWidget] cho biết [key] là app hay là nơi cung cấp widget.
@@ -95,8 +101,9 @@ abstract class LauncherDao {
     /** Null khi chưa lưu lần nào. */
     @Transaction
     open suspend fun layout(): Layout? {
-        val desktops = desktops().map { Desktop(it.id, it.name) }
-        if (desktops.isEmpty()) return null
+        val desktopRows = desktops()
+        if (desktopRows.isEmpty()) return null
+        val desktops = desktopRows.map { Desktop(it.id, it.name) }
         val items = items().map {
             val content = when {
                 it.isWidget -> ItemContent.Widget(it.key, it.appWidgetId)
@@ -106,7 +113,7 @@ abstract class LauncherDao {
             }
             DesktopItem(it.id, it.desktop, it.cell, content)
         }
-        return Layout(desktops, items, pins().map { it.key }, startPins().map { it.key })
+        return Layout(desktops, items, pins().map { it.key }, startPins().map { it.key }, desktopRows.find { it.isHome }?.id)
     }
 
     /** Bố cục chỉ vài chục dòng, nên ghi lại toàn bộ trong một giao dịch cho chắc. */
@@ -116,7 +123,7 @@ abstract class LauncherDao {
         clearItems()
         clearPins()
         clearStartPins()
-        insertDesktops(layout.desktops.mapIndexed { index, it -> DesktopRow(it.id, index, it.name) })
+        insertDesktops(layout.desktops.mapIndexed { index, it -> DesktopRow(it.id, index, it.name, it.id == layout.home) })
         insertItems(
             layout.items.map {
                 when (val content = it.content) {
@@ -142,8 +149,8 @@ abstract class LauncherDao {
 
 @Database(
     entities = [DesktopRow::class, ItemRow::class, PinRow::class, StartPinRow::class, UsageRow::class],
-    version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    version = 4,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class LauncherDatabase : RoomDatabase() {
     abstract fun dao(): LauncherDao

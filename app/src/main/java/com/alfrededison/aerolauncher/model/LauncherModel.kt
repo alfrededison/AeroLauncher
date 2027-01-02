@@ -302,7 +302,7 @@ class LauncherModel(
         val first = (saved ?: firstLayout()).fitPins()
         lastId = (first.desktops.map { it.id } + first.items.map { it.id }).maxOrNull() ?: 0
         layout = first
-        desktop.jump(first.desktops.size, 0)
+        desktop.jump(first.desktops.size, first.homeIndex)
         ready = true
         if (saved == null) update(first)
         dropUninstalled()
@@ -658,11 +658,11 @@ class LauncherModel(
         closeTopmost()
     }
 
-    /** Bấm Home khi đang ở launcher: đóng những gì đang mở, nếu không thì về desktop đầu. */
+    /** Bấm Home khi đang ở launcher: đóng những gì đang mở, nếu không thì về desktop mặc định. */
     fun home() {
         val open = holdMenu != null || panel != null || overview || editing
         if (!open) {
-            desktop.settle(0)
+            desktop.settle(layout.homeIndex)
             return
         }
         cancelLift()
@@ -1127,19 +1127,35 @@ class LauncherModel(
         desktop.jump(desktops.size, desktops.indexOfFirst { it.id == current })
     }
 
+    /** Chọn desktop hiện ra khi bấm Home và khi launcher khởi động. */
+    fun setHome(id: Long) {
+        val home = layout.desktops.find { it.id == id } ?: return
+        update(layout.copy(home = id))
+        say(text(R.string.notice_home_desktop, home.name))
+    }
+
     fun removeDesktop(id: Long) {
         val index = layout.desktops.indexOfFirst { it.id == id }
         if (index < 0 || layout.desktops.size == 1) return
         val gone = layout.desktops[index]
         val items = layout.itemsOn(id)
         val page = desktop.page
-        update(layout.copy(desktops = layout.desktops - gone, items = layout.items - items.toSet()))
+        val wasHome = layout.home == id
+        update(
+            layout.copy(
+                desktops = layout.desktops - gone,
+                items = layout.items - items.toSet(),
+                home = layout.home.takeIf { !wasHome },
+            ),
+        )
         desktop.jump(layout.desktops.size, if (page > index) page - 1 else page)
         say(
             text(R.string.notice_desktop_removed, gone.name),
             undo = {
                 val desktops = layout.desktops.toMutableList().apply { add(index.coerceAtMost(size), gone) }
-                update(layout.copy(desktops = desktops, items = layout.items + items))
+                // Đã chọn desktop mặc định khác trong lúc chờ thì giữ desktop đó
+                val home = layout.home ?: id.takeIf { wasHome }
+                update(layout.copy(desktops = desktops, items = layout.items + items, home = home))
                 desktop.jump(desktops.size, page)
             },
             removed = items,
@@ -1229,7 +1245,7 @@ class LauncherModel(
         }
         val restored = read.copy(items = items)
         update(geometry?.let { restored.fitTo(it.grid, factory) } ?: restored)
-        desktop.jump(layout.desktops.size, 0)
+        desktop.jump(layout.desktops.size, layout.homeIndex)
         dropUninstalled()
         catalog.pin(layout.shortcutKeys())
         say(

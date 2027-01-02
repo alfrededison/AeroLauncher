@@ -147,6 +147,18 @@ class StorageTest {
     }
 
     @Test
+    fun `luu va sao luu desktop mac dinh`() = runBlocking {
+        val layout = Sample.layout.copy(home = 20)
+        assertEquals(layout, Backup.read(Backup.write(layout)))
+        store.saveLayout(layout)
+        assertEquals(20L, store.layout()!!.home)
+        store.saveLayout(Sample.layout)
+        assertNull(store.layout()!!.home)
+        val backup = Backup.write(layout)
+        assertNull("Desktop mặc định không có thật", Backup.read(backup.replace("\"home\": 20", "\"home\": 99"))!!.home)
+    }
+
+    @Test
     fun `sao luu roi khoi phuc`() {
         val unbound = Sample.layout.items.last().copy(id = 999, content = ItemContent.Widget(Sample.Kind.Battery.key, null))
         val layout = Sample.layout.copy(items = Sample.layout.items + unbound)

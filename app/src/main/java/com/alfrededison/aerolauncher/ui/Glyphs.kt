@@ -47,6 +47,7 @@ object Glyphs {
     val close = line("M6 6l12 12M18 6L6 18", 2f)
     val remove = line("M6 6l12 12M18 6L6 18", 2.2f)
     val edit = line("M4 20l1-4.5L15.5 5l3.5 3.5L8.5 19zM13 7.5l3.5 3.5", 2f)
+    val home = line("M4 11.5L12 4.5l8 7M6.5 9.8V19.5h11V9.8", 2.1f)
     val up = line("M6 14l6-6 6 6", 1.9f)
     val search = line("M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L21 21", 1.8f)
     val backspace = line("M8 5h13v14H8l-6-7zM12 9.5l5 5M17 9.5l-5 5", 1.7f)

@@ -56,7 +56,11 @@ data class Layout(
     val pins: List<AppKey>,
     /** App ghim đầu menu Start. */
     val startPins: List<AppKey> = emptyList(),
+    /** Desktop mặc định. Null là chưa chọn, khi đó lấy desktop đầu. */
+    val home: Long? = null,
 ) {
+    val homeIndex get() = desktops.indexOfFirst { it.id == home }.coerceAtLeast(0)
+
     fun itemsOn(desktop: Long) = items.filter { it.desktop == desktop }
 
     fun pinsAt(place: PinPlace) = when (place) {

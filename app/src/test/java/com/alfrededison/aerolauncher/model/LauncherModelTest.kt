@@ -1079,4 +1079,39 @@ class LauncherModelTest {
         time += Duration.ofDays(70).toMillis()
         assertTrue(model.usageLevels().getValue(Sample.key("Zalo")) < 1)
     }
+
+    @Test
+    fun `chon desktop mac dinh`() {
+        val model = model()
+        assertEquals("Chưa chọn thì là desktop đầu", 0, model.layout.homeIndex)
+        model.setHome(30)
+        assertEquals("Nút Home giờ sẽ mở desktop Giải trí", model.notice!!.text)
+        assertEquals("Chọn thì chưa chuyển trang", 0, model.desktop.page)
+        model.home()
+        assertEquals(2, model.desktop.page)
+
+        // Đổi chỗ thì vẫn là desktop đó
+        model.moveDesktop(30, 0)
+        model.desktop.jump(3, 2)
+        model.home()
+        assertEquals(0, model.desktop.page)
+        model.moveDesktop(30, 1)
+        settle()
+        assertEquals("Khởi động lại thì mở desktop mặc định", 1, model(null).desktop.page)
+
+        // Xóa thì về desktop đầu, hoàn tác thì trở lại
+        model.removeDesktop(30)
+        assertNull(model.layout.home)
+        model.undo()
+        assertEquals(30L, model.layout.home)
+        model.removeDesktop(30)
+        model.setHome(20)
+        assertEquals(20L, model.layout.home)
+
+        val copy = model.backup()
+        model.setHome(10)
+        model.restore(copy)
+        assertEquals(20L, model.layout.home)
+        assertEquals(1, model.desktop.page)
+    }
 }

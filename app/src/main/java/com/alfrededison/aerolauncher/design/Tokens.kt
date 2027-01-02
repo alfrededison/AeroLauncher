@@ -267,6 +267,10 @@ object Tokens {
         val deleteTouch = 44.dp
         val deleteX = (-26).dp
         val deleteY = (-18).dp
+
+        /** Nút ngôi nhà ở góc trên trái, đối xứng với nút xóa. Chưa có trong bản thiết kế. */
+        val homeChosen = Color(0xFF1B6FA0)
+        val homeIdle = Color(0xFF05101C).copy(alpha = .55f)
         val addFill = Color.White.copy(alpha = .07f)
         val addBorder = Color.White.copy(alpha = .55f)
         val addBorderWidth = 1.5.dp

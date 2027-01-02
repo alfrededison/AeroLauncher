@@ -25,6 +25,7 @@
     <string name="overview_open">Open desktop %1$s</string>
     <string name="overview_rename">Rename %1$s</string>
     <string name="overview_delete">Delete desktop %1$s</string>
+    <string name="overview_home">Make %1$s the default desktop</string>
     <string name="overview_add">Add desktop</string>
 
     <!-- Taskbar -->
@@ -202,6 +203,7 @@
     <string name="notice_no_room">Not enough room on this desktop</string>
     <string name="notice_all_full">All desktops are full</string>
     <string name="notice_desktop_removed">Deleted desktop %1$s</string>
+    <string name="notice_home_desktop">Home now opens %1$s</string>
     <string name="notice_cannot_open">Could not open %1$s</string>
     <string name="notice_shortcut_failed">Could not add this shortcut</string>
     <string name="notice_shortcut_gone">The %1$s shortcut is gone. Add it again</string>
